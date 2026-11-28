@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.1.0] — 2026-11-28
+
 ### Added
 
 - **`ROBOT_DATAPOINT_FIELDS`** (fleetless/fleetless#1262): the datapoint fields
