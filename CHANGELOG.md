@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.2.0] — 2026-11-28
+
 ### Added
 
 - **A live start the robot refuses ends with a reason** (fleetless/fleetless#1126).
