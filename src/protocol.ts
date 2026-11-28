@@ -445,6 +445,10 @@ export const bridgeLinkMode = z.object({
 })
 export type BridgeLinkMode = z.infer<typeof bridgeLinkMode>
 
+/** Why the bridge's failsafe watchdog failed; one list for the frame and `bridge_state`. */
+export const failsafeWatchdogReason = z.enum(['self_test', 'late_fire', 'not_alive', 'crashed'])
+export type FailsafeWatchdogReason = z.infer<typeof failsafeWatchdogReason>
+
 /**
  * The state of the bridge's failsafe watchdog, the one that publishes a
  * publisher's `failsafe` message when a client falls silent. Sent once after
@@ -452,10 +456,6 @@ export type BridgeLinkMode = z.infer<typeof bridgeLinkMode>
  * it into `bridge_state.failsafe`. While the state is `failed` the bridge
  * takes no publishes; a failsafe it cannot promise on time is not one.
  */
-/** Why the bridge's failsafe watchdog failed; one list for the frame and `bridge_state`. */
-export const failsafeWatchdogReason = z.enum(['self_test', 'late_fire', 'not_alive', 'crashed'])
-export type FailsafeWatchdogReason = z.infer<typeof failsafeWatchdogReason>
-
 export const bridgeFailsafeWatchdog = z.object({
   type: z.literal('failsafe_watchdog'),
   state: z.enum(['ok', 'failed']).meta({ description: '`ok`: the watchdog passed its self-test and holds its bound, and the bridge takes publishes; `failed`: it does not, and the bridge refuses every publish until it recovers.' }),
