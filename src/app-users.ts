@@ -850,12 +850,12 @@ export const DEFAULT_MAIL_TEMPLATES: Record<MailTemplateKind, { subject: string,
     subject: "You're invited to {{ app.name }}",
     text: `Hello {{ user.display_name | default: user.email }},
 
-{{ org.name }} has invited you to {{ app.name }} as {{ role.name }}.
+The invitation is from {{ org.name }}. Accept it to join {{ app.name }} as {{ role.name }}.
 
 Accept the invitation:
 {{ link }}
 
-The link works for the next {% if expires_in_hours >= 48 %}{{ expires_in_hours | divided_by: 24 }} days{% elsif expires_in_hours == 1 %}1 hour{% else %}{{ expires_in_hours }} hours{% endif %}. If you were not expecting this invitation, ignore this mail — no account is created until you accept.
+The link works for {% if expires_in_hours >= 48 %}{{ expires_in_hours | divided_by: 24 }} days{% elsif expires_in_hours == 1 %}1 hour{% else %}{{ expires_in_hours }} hours{% endif %}. If you were not expecting this invitation, ignore this mail: no account is created until you accept.
 ${APP_LEGAL_MAIL_FOOTER}
 `,
     html: DEFAULT_MAIL_HTML.invite,
@@ -867,7 +867,7 @@ ${APP_LEGAL_MAIL_FOOTER}
 Confirm this address so you can sign in to {{ app.name }}:
 {{ link }}
 
-The link works for the next {% if expires_in_hours >= 48 %}{{ expires_in_hours | divided_by: 24 }} days{% elsif expires_in_hours == 1 %}1 hour{% else %}{{ expires_in_hours }} hours{% endif %}. If you did not create this account, ignore this mail — the account stays unconfirmed and cannot be used.
+The link works for {% if expires_in_hours >= 48 %}{{ expires_in_hours | divided_by: 24 }} days{% elsif expires_in_hours == 1 %}1 hour{% else %}{{ expires_in_hours }} hours{% endif %}. If you did not create this account, ignore this mail: the account stays unconfirmed and cannot be used.
 ${APP_LEGAL_MAIL_FOOTER}
 `,
     html: DEFAULT_MAIL_HTML.verify,
@@ -881,7 +881,7 @@ Someone asked to reset the password for this address at {{ app.name }}.
 Choose a new password:
 {{ link }}
 
-The link works for the next {% if expires_in_hours >= 48 %}{{ expires_in_hours | divided_by: 24 }} days{% elsif expires_in_hours == 1 %}1 hour{% else %}{{ expires_in_hours }} hours{% endif %}. If it was not you, ignore this mail — your current password keeps working and nothing changes.
+The link works for {% if expires_in_hours >= 48 %}{{ expires_in_hours | divided_by: 24 }} days{% elsif expires_in_hours == 1 %}1 hour{% else %}{{ expires_in_hours }} hours{% endif %}. If it was not you, ignore this mail: your current password keeps working and nothing changes.
 ${APP_LEGAL_MAIL_FOOTER}
 `,
     html: DEFAULT_MAIL_HTML.reset,
