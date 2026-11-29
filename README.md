@@ -28,7 +28,7 @@ client in another language, or a bridge of your own.
 | `artifacts/openapi.json` | The OpenAPI 3.1 description of the REST API. |
 | `artifacts/routes.json` | Every route with its request and response schema names, and the notes that explain each one. |
 | `artifacts/schema/*.json` | One JSON Schema per wire shape, as **a receiver validates an incoming document**. |
-| `artifacts/schema-outgoing/*.json` | The twelve frames a bridge **sends**, as the sender must produce them. |
+| `artifacts/schema-outgoing/*.json` | The seventeen frames a bridge **sends**, as the sender must produce them. |
 
 ## 🚀 Getting started
 
@@ -68,7 +68,7 @@ be an instance of the one copy of zod in your tree.
 unknown keys rather than refuse them, so these documents omit
 `additionalProperties: false`, and a field with a default is not required.
 
-`artifacts/schema-outgoing/` is what a sender must produce, for the twelve
+`artifacts/schema-outgoing/` is what a sender must produce, for the seventeen
 frames a bridge sends to the cloud. Checked against the relaxed schema, a
 misspelled key in an outgoing frame passes and is then silently dropped by the
 server, which is a bug nobody reports because nothing fails.
@@ -80,8 +80,8 @@ one to remember.
 ## 🔢 Versioning
 
 Semantic versioning over the wire shapes. A change that makes a previously
-valid message invalid — a new required field, a narrowed bound, a removed enum
-member — is a major. A new optional field, a new enum member a client may
+valid message invalid (a new required field, a narrowed bound, a removed enum
+member) is a major. A new optional field, a new enum member a client may
 ignore, or a better description is a minor or a patch.
 
 Pin an exact version. These shapes describe a running server, and "compatible

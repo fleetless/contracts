@@ -17,13 +17,13 @@ unless you ask us not to.
 ## What is in scope
 
 This repository is a schema library: it defines the wire shapes of the
-Fleetless API and the bridge–cloud protocol as zod schemas, and exports them
+Fleetless API and the bridge-cloud protocol as zod schemas, and exports them
 as JSON Schema and OpenAPI documents under `artifacts/`.
 
 **A wrong schema is a security report.** A schema that accepts a value that
-should never reach a server — an identifier escaping its own grammar, a
+should never reach a server (an identifier escaping its own grammar, a
 missing bound, a union admitting a shape the API does not expect, a field a
-validator lets through unchecked — is a vulnerability in this package, even
+validator lets through unchecked) is a vulnerability in this package, even
 though nothing here executes it. So is a generated artifact that disagrees
 with the zod schema it came from: non-TypeScript consumers validate against
 the artifact and never see the zod.
@@ -40,7 +40,7 @@ So, in scope:
 
 **The Fleetless cloud is not in this repository.** A server that fails to
 enforce a schema, an authentication or authorisation flaw, a rate limit, a
-data leak from an API endpoint — none of that lives here, and none of it can
+data leak from an API endpoint: none of that lives here, and none of it can
 be fixed by a change to this package. Report it to the same address, say
 which service you were looking at, and we will route it. This repository's
 issue tracker is not where they get tracked.
@@ -51,5 +51,5 @@ documentation site, and any deployment of Fleetless operated by someone else.
 ## Supported versions
 
 The latest published minor of `@fleetless/contracts` gets fixes. Older minors
-don't — a security fix is released as a new patch on the current minor, and
+don't: a security fix is released as a new patch on the current minor, and
 since consumers pin exact versions, upgrading is the remedy.
