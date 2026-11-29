@@ -74,8 +74,7 @@ misspelled key in an outgoing frame passes and is then silently dropped by the
 server, which is a bug nobody reports because nothing fails.
 
 So: validate what you **receive** against `schema/`, and what you **send**
-against `schema-outgoing/`. If you are writing a bridge, this paragraph is the
-one to remember.
+against `schema-outgoing/`.
 
 ## 🔢 Versioning
 
