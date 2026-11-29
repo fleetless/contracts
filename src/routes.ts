@@ -3829,8 +3829,9 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'Basic stays free for every payer. The start decides in this request, VIES included: a busy VIES is retried for up to 15 seconds ' +
       "before the answer. An Owner's body that parses is first saved as the org's checkout draft (`GET /api/billing/checkout-draft`), before " +
-      'the paid-plans and Terms gates, whatever the start then decides; `tier_required`, `forbidden`, `support_forbidden`, ' +
-      '`rate_limited` and `billing_unavailable` come before the save and keep nothing. ' +
+      'the paid-plans and Terms gates, whatever the start then decides. Nothing is kept for a caller who is not an Owner ' +
+      '(`tier_required`), a synthetic organization (`forbidden`), a support session (`support_forbidden`), the rate limit ' +
+      '(`rate_limited`) or a cloud without payments (`billing_unavailable`). ' +
       '`eligible` (201) records the pending billing account and a checkout intent, freezes the EUR quote and carries its C.4 display, ' +
       'Cache-Control: no-store: show `display.snapshot.declaration.text` directly above one button labelled `action_label`; that one ' +
       'click is `POST /api/billing/intents/:id/confirm` with the display\'s `confirmation_proof`. `vies_unavailable`, `invalid_vat_id` ' +
@@ -3861,7 +3862,7 @@ export const ROUTES: readonly RouteEntry[] = [
     params: [], query: null, request: null, response: checkoutDraftResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required'], transport: 'http',
     notes:
-      '`draft` is the last body `POST /api/billing/checkout` received that its schema accepted, saved whatever it decided, and deleted once the checkout is ' +
+      "`draft` is the last Owner's body `POST /api/billing/checkout` received that its schema accepted and that reached the save (see that route), saved whatever it decided, and deleted once the checkout is " +
       "paid. Without one, `prefill` carries the org's earlier billing details; both are `null` for a first purchase, never both set. " +
       'A reload, a new tab or a return from Mollie fills the form from here. Reading changes nothing.',
   },
