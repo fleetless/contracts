@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.4.0] — 2026-11-29
+
 ### Added
 
 - **`legal_acceptance_required`, a refusal the cloud already answered**
