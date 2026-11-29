@@ -7684,7 +7684,7 @@
     "/api/robots/{id}/introspection": {
       "get": {
         "operationId": "get_api_robots_id_introspection",
-        "summary": "Reads the cached ROS graph of a robot and whether it is stale.",
+        "summary": "Reads the cached ROS graph of a robot and whether it is stale, filtered and paged when asked.",
         "tags": [
           "robots"
         ],
@@ -7702,6 +7702,115 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "A ROS namespace. An entry matches when its name equals it or continues it after a `/`, so `/arm` matches `/arm/joint_states` but not `/arm2/joint_states`. A trailing `/` is ignored.",
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Only these lists: `topics`, `services`, `actions`, comma-separated or repeated.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "names",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Exact names, 1 to 200, comma-separated or repeated. The answer adds `missing`: the names in none of the selected lists. A name asked for here is shown even when internal entries are hidden.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$",
+              "description": "An exact type name, `sensor_msgs/msg/Image`. An entry matches when its `types` contain it."
+            }
+          },
+          {
+            "name": "include_internal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Whether the parameter services every node carries and `/rosout` and `/parameter_events` are listed. Default `true`.",
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "The most entries a page holds, 1 to 1000. Without it, every match. Topics come first, then services, then actions, each sorted by name.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,4}$"
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The `next_cursor` of the previous page. A cursor from an older snapshot answers `400 invalid_cursor`."
+            }
           }
         ],
         "responses": {
@@ -7716,7 +7825,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `validation_error`, `invalid_cursor`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7726,7 +7835,75 @@
             }
           }
         },
-        "description": "A robot that has never been introspected answers `200` with a **`null` body**, not a `404`: an enrichment that has not happened yet is not a missing resource. The response schema describes the non-null case. `stale` is true whenever the bridge is offline — the snapshot survives a disconnect, since a robot that has never connected is still configurable."
+        "description": "A robot that has never been introspected answers `200` with a **`null` body**, not a `404`: an enrichment that has not happened yet is not a missing resource. The response schema describes the non-null case. `stale` is true whenever the bridge is offline — the snapshot survives a disconnect, since a robot that has never connected is still configurable. **Without a query parameter the answer is the whole graph in the stored order, as before the filters existed.** Any parameter sorts each list by name and adds `total` and `next_cursor`; `names` adds `missing` (fleetless/fleetless issue 897). A cursor from a graph that has been replaced since answers `400 invalid_cursor`: start again without one."
+      }
+    },
+    "/api/robots/{id}/introspection/summary": {
+      "get": {
+        "operationId": "get_api_robots_id_introspection_summary",
+        "summary": "Counts the cached ROS graph of a robot per list and per namespace.",
+        "tags": [
+          "robots"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The robot's uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_internal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Whether the internal entries are counted. Default `true`; `internal_hidden` counts what was left out.",
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/introspection-summary-response"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `validation_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "A robot that has never been introspected answers `200` with a **`null` body**, as `GET /api/robots/:id/introspection` does. A plain read of the stored graph; the robot need not be online. The entries themselves come from `GET /api/robots/:id/introspection` with `names` or `prefix` (fleetless/fleetless issue 897)."
       }
     },
     "/api/robots/{id}/introspection/refresh": {
@@ -7780,7 +7957,7 @@
     "/api/robots/{id}/types": {
       "get": {
         "operationId": "get_api_robots_id_types",
-        "summary": "Lists every ROS message type definition stored for the robot.",
+        "summary": "Lists the ROS message type definitions stored for the robot, filtered and paged when asked.",
         "tags": [
           "robots"
         ],
@@ -7798,6 +7975,86 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "names",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Exact type names, 1 to 200, comma-separated or repeated. The answer adds `missing`: the names with no stored definition.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "description": "Only type names that start with it: a package such as `sensor_msgs/` or `control_msgs/action/`."
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Default `true`. `false` answers each type as its `name` and `kind` only, without its field trees.",
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "The most definitions a page holds, 1 to 1000, sorted by name. Without it, every match.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,4}$"
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The `next_cursor` of the previous page."
+            }
           }
         ],
         "responses": {
@@ -7806,13 +8063,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/types-response"
+                  "$ref": "#/components/schemas/types-list-response"
                 }
               }
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `validation_error`, `invalid_cursor`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7822,7 +8079,7 @@
             }
           }
         },
-        "description": "A plain read with no bridge involved — the robot need not be online."
+        "description": "A plain read with no bridge involved — the robot need not be online. **Without a query parameter the answer is every stored definition, as before the filters existed.** Any parameter sorts by name and adds `total` and `next_cursor`; `names` adds `missing`; `fields=false` answers `{ name, kind }` per type instead of its field trees (fleetless/fleetless issue 897)."
       }
     },
     "/api/robots/{id}/types/fetch": {
@@ -41784,12 +42041,224 @@
             "items": {
               "type": "string"
             }
+          },
+          "missing": {
+            "description": "The asked `names` that matched nothing, sorted. Only present when `names` was sent.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "next_cursor": {
+            "description": "Send it as `cursor` for the next page. `null` on the last page. Present whenever a parameter was sent.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "description": "The matching entries across all pages. Present whenever a parameter was sent.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "graph",
           "fetched_at",
           "stale"
+        ],
+        "additionalProperties": false
+      },
+      "introspection-summary-response": {
+        "type": "object",
+        "properties": {
+          "fetched_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "bridge_version": {
+            "description": "The bridge version the graph was read under. `null` for a snapshot older than this field. Absent when the server predates this field.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "types_fetched_at": {
+            "description": "When the types of this snapshot were read and replaced the stored definitions. `null` while they have not been, or when reading them failed: the stored definitions are then the older ones. Absent when the server predates this field.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unresolved_types": {
+            "description": "The type names the robot could not resolve when the types of this snapshot were read, sorted; empty when every one resolved, or when they have not been read. Absent when the server predates this field.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "topics": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "services": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "actions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "topics",
+              "services",
+              "actions"
+            ],
+            "additionalProperties": false,
+            "description": "Entries per list, without the internal ones unless they were included."
+          },
+          "namespaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "topics": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "services": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "actions": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "namespace": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "topics",
+                "services",
+                "actions",
+                "namespace"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Entries per first name segment (`/arm`, `/camera`; `/` for a name of one segment), sorted by namespace, at most 100. The rest are folded into `other`."
+          },
+          "other": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "topics": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "services": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "actions": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "namespaces": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "topics",
+                  "services",
+                  "actions",
+                  "namespaces"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The namespaces past the first 100 and their entries, summed. `null` when nothing was folded."
+          },
+          "internal_hidden": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many internal entries were left out: the parameter services every node carries, `/rosout` and `/parameter_events`. `0` when they were included."
+          },
+          "omitted": {
+            "description": "How many entries of each list the bridge left out because the graph did not fit `BRIDGE_FRAME_MAX_BYTES`; absent when the graph is complete.",
+            "type": "object",
+            "properties": {
+              "topics": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "services": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "actions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "topics",
+              "services",
+              "actions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "fetched_at",
+          "stale",
+          "counts",
+          "namespaces",
+          "other",
+          "internal_hidden"
         ],
         "additionalProperties": false
       },
@@ -56314,14 +56783,153 @@
         ],
         "additionalProperties": false
       },
-      "types-response": {
-        "type": "object",
-        "properties": {
-          "types": {
-            "type": "array",
-            "items": {
-              "oneOf": [
-                {
+      "types-list-response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "types": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "msg"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/types-list-response--__schema0"
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "kind",
+                        "fields"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "srv"
+                        },
+                        "request": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/types-list-response--__schema0"
+                          }
+                        },
+                        "response": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/types-list-response--__schema0"
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "kind",
+                        "request",
+                        "response"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "action"
+                        },
+                        "goal": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/types-list-response--__schema0"
+                          }
+                        },
+                        "result": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/types-list-response--__schema0"
+                          }
+                        },
+                        "feedback": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/types-list-response--__schema0"
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "kind",
+                        "goal",
+                        "result",
+                        "feedback"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "missing": {
+                "description": "The asked `names` that matched nothing, sorted. Only present when `names` was sent.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "next_cursor": {
+                "description": "Send it as `cursor` for the next page. `null` on the last page. Present whenever a parameter was sent.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "total": {
+                "description": "The matching definitions across all pages. Present whenever a parameter was sent.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "types"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "types": {
+                "type": "array",
+                "items": {
                   "type": "object",
                   "properties": {
                     "name": {
@@ -56331,105 +56939,53 @@
                     },
                     "kind": {
                       "type": "string",
-                      "const": "msg"
-                    },
-                    "fields": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/types-response--__schema0"
-                      }
+                      "enum": [
+                        "msg",
+                        "srv",
+                        "action"
+                      ]
                     }
                   },
                   "required": [
                     "name",
-                    "kind",
-                    "fields"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string",
-                      "maxLength": 255,
-                      "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "const": "srv"
-                    },
-                    "request": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/types-response--__schema0"
-                      }
-                    },
-                    "response": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/types-response--__schema0"
-                      }
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "kind",
-                    "request",
-                    "response"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string",
-                      "maxLength": 255,
-                      "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "const": "action"
-                    },
-                    "goal": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/types-response--__schema0"
-                      }
-                    },
-                    "result": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/types-response--__schema0"
-                      }
-                    },
-                    "feedback": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/types-response--__schema0"
-                      }
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "kind",
-                    "goal",
-                    "result",
-                    "feedback"
+                    "kind"
                   ],
                   "additionalProperties": false
                 }
-              ]
-            }
+              },
+              "missing": {
+                "description": "The asked `names` that matched nothing, sorted. Only present when `names` was sent.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "next_cursor": {
+                "description": "Send it as `cursor` for the next page. `null` on the last page. Present whenever a parameter was sent.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "total": {
+                "description": "The matching definitions across all pages. Present whenever a parameter was sent.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "types"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "types"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "types-response--__schema0": {
+      "types-list-response--__schema0": {
         "type": "object",
         "properties": {
           "name": {
@@ -56450,7 +57006,7 @@
               {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/types-response--__schema0"
+                  "$ref": "#/components/schemas/types-list-response--__schema0"
                 }
               },
               {

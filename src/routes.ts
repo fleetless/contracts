@@ -166,6 +166,7 @@ import {
   waitlistRequest,
   webauthnOptionsResponse,
 } from './identity.js'
+import { introspectionQuery, introspectionSummaryQuery, typesQuery } from './introspection.js'
 import { jobRunListResponse, jobRunQuery, jobRunSummary, jobRunSummaryQuery } from './jobs.js'
 import { legalAcceptanceListQuery, legalAcceptanceListResponse } from './legal-acceptances.js'
 import {
@@ -230,6 +231,7 @@ import {
   historyQuery,
   historyResponse,
   introspectionResponse,
+  introspectionSummaryResponse,
   invokeOrServiceResponse,
   invokeRequest,
   jobResponse,
@@ -259,7 +261,7 @@ import {
   robotListResponse,
   slugUsageResponse,
   snapshotMetaResponse,
-  typesResponse,
+  typesListResponse,
 } from './rest.js'
 
 export type RouteMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -3231,15 +3233,30 @@ export const ROUTES: readonly RouteEntry[] = [
   /* ------------------------------------------------- robots (introspection) */
   {
     method: 'GET', path: '/api/robots/:id/introspection', section: 'robots',
-    summary: 'Reads the cached ROS graph of a robot and whether it is stale.',
+    summary: 'Reads the cached ROS graph of a robot and whether it is stale, filtered and paged when asked.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
-    query: null, request: null, response: introspectionResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
+    query: introspectionQuery, request: null, response: introspectionResponse,
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'validation_error', 'invalid_cursor'], transport: 'http',
     notes:
       'A robot that has never been introspected answers `200` with a **`null` body**, not a `404`: an enrichment that has not happened yet is ' +
       'not a missing resource. The response schema describes the non-null case. `stale` is true whenever the bridge is offline — the snapshot ' +
-      'survives a disconnect, since a robot that has never connected is still configurable.',
+      'survives a disconnect, since a robot that has never connected is still configurable. **Without a query parameter the answer is the ' +
+      'whole graph in the stored order, as before the filters existed.** Any parameter sorts each list by name and adds `total` and ' +
+      '`next_cursor`; `names` adds `missing` (fleetless/fleetless issue 897). A cursor from a graph that has been replaced since answers ' +
+      '`400 invalid_cursor`: start again without one.',
+  },
+  {
+    method: 'GET', path: '/api/robots/:id/introspection/summary', section: 'robots',
+    summary: 'Counts the cached ROS graph of a robot per list and per namespace.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
+    query: introspectionSummaryQuery, request: null, response: introspectionSummaryResponse,
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'validation_error'], transport: 'http',
+    notes:
+      'A robot that has never been introspected answers `200` with a **`null` body**, as `GET /api/robots/:id/introspection` does. A plain ' +
+      'read of the stored graph; the robot need not be online. The entries themselves come from `GET /api/robots/:id/introspection` with ' +
+      '`names` or `prefix` (fleetless/fleetless issue 897).',
   },
   {
     method: 'POST', path: '/api/robots/:id/introspection/refresh', section: 'robots',
@@ -3254,12 +3271,15 @@ export const ROUTES: readonly RouteEntry[] = [
   },
   {
     method: 'GET', path: '/api/robots/:id/types', section: 'robots',
-    summary: 'Lists every ROS message type definition stored for the robot.',
+    summary: 'Lists the ROS message type definitions stored for the robot, filtered and paged when asked.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
-    query: null, request: null, response: typesResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
-    notes: 'A plain read with no bridge involved — the robot need not be online.',
+    query: typesQuery, request: null, response: typesListResponse,
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'validation_error', 'invalid_cursor'], transport: 'http',
+    notes:
+      'A plain read with no bridge involved — the robot need not be online. **Without a query parameter the answer is every stored ' +
+      'definition, as before the filters existed.** Any parameter sorts by name and adds `total` and `next_cursor`; `names` adds `missing`; ' +
+      '`fields=false` answers `{ name, kind }` per type instead of its field trees (fleetless/fleetless issue 897).',
   },
   {
     method: 'POST', path: '/api/robots/:id/types/fetch', section: 'robots',

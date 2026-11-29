@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "names": {
+      "description": "Exact type names, 1 to 200, comma-separated or repeated. The answer adds `missing`: the names with no stored definition.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "prefix": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "description": "Only type names that start with it: a package such as `sensor_msgs/` or `control_msgs/action/`."
+    },
+    "fields": {
+      "description": "Default `true`. `false` answers each type as its `name` and `kind` only, without its field trees.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      ]
+    },
+    "limit": {
+      "description": "The most definitions a page holds, 1 to 1000, sorted by name. Without it, every match.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{1,4}$"
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      ]
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "The `next_cursor` of the previous page."
+    }
+  },
+  "additionalProperties": false
+}

@@ -107,6 +107,30 @@
           }
         ]
       }
+    },
+    "missing": {
+      "description": "The asked `names` that matched nothing, sorted. Only present when `names` was sent.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_cursor": {
+      "description": "Send it as `cursor` for the next page. `null` on the last page. Present whenever a parameter was sent.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "total": {
+      "description": "The matching definitions across all pages. Present whenever a parameter was sent.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
     }
   },
   "required": [

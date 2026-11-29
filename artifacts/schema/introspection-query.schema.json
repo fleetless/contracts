@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "prefix": {
+      "description": "A ROS namespace. An entry matches when its name equals it or continues it after a `/`, so `/arm` matches `/arm/joint_states` but not `/arm2/joint_states`. A trailing `/` is ignored.",
+      "type": "string",
+      "maxLength": 256
+    },
+    "kinds": {
+      "description": "Only these lists: `topics`, `services`, `actions`, comma-separated or repeated.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "names": {
+      "description": "Exact names, 1 to 200, comma-separated or repeated. The answer adds `missing`: the names in none of the selected lists. A name asked for here is shown even when internal entries are hidden.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "type": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$",
+      "description": "An exact type name, `sensor_msgs/msg/Image`. An entry matches when its `types` contain it."
+    },
+    "include_internal": {
+      "description": "Whether the parameter services every node carries and `/rosout` and `/parameter_events` are listed. Default `true`.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      ]
+    },
+    "limit": {
+      "description": "The most entries a page holds, 1 to 1000. Without it, every match. Topics come first, then services, then actions, each sorted by name.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{1,4}$"
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      ]
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "The `next_cursor` of the previous page. A cursor from an older snapshot answers `400 invalid_cursor`."
+    }
+  },
+  "additionalProperties": false
+}

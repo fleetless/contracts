@@ -76,7 +76,7 @@ import {
 } from '../src/rest.js'
 import { robotConfigDoc, datapointConfig, validationIssue, configState, cameraSource, LOW_BANDWIDTH_DEFAULTS, LIVE_DEFAULTS, LIVE_BOUNDS, ROBOT_DATAPOINT_FIELDS } from '../src/config.js'
 import { AUDIT_RETENTION_DAYS } from '../src/audit.js'
-import { rosGraph, typeDefinition } from '../src/introspection.js'
+import { introspectionQuery, introspectionSummaryQuery, rosGraph, typeDefinition, typesQuery } from '../src/introspection.js'
 import {
   robot,
   createRobotRequest,
@@ -358,6 +358,7 @@ import {
   configVersionsResponse,
   fetchTypesRequest,
   fetchTypesResponse,
+  introspectionSummaryResponse,
   jointStatePutRequest,
   jointStatePutResponse,
   putConfigDraftRequest,
@@ -366,6 +367,8 @@ import {
   releaseLiveQuery,
   robotJobsResponse,
   typesResponse,
+  typeNamesResponse,
+  typesListResponse,
 } from '../src/rest.js'
 import {
   historyQuery,
@@ -945,6 +948,12 @@ export const exportedSchemas = {
   'config-versions-response': configVersionsResponse, // GET /api/robots/:id/config/versions
   'config-version-response': configVersionResponse, // GET /api/robots/:id/config/versions/:v
   'types-response': typesResponse, // GET /api/robots/:id/types
+  'type-names-response': typeNamesResponse, // GET /api/robots/:id/types?fields=false
+  'types-list-response': typesListResponse, // GET /api/robots/:id/types
+  'types-query': typesQuery, // GET /api/robots/:id/types
+  'introspection-query': introspectionQuery, // GET /api/robots/:id/introspection
+  'introspection-summary-query': introspectionSummaryQuery, // GET /api/robots/:id/introspection/summary
+  'introspection-summary-response': introspectionSummaryResponse, // GET /api/robots/:id/introspection/summary
   'fetch-types-request': fetchTypesRequest, // POST /api/robots/:id/types/fetch
   'fetch-types-response': fetchTypesResponse, // POST /api/robots/:id/types/fetch
   'robot-jobs-response': robotJobsResponse, // GET /api/robots/:id/jobs
@@ -1238,6 +1247,7 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'history-query', 'invoke-request', 'publish-request',
   'job-run-query', 'job-run-summary-query', 'legal-acceptance-list-query',
   'org-latency-query', 'audit-query', 'org-usage-query',
+  'introspection-query', 'introspection-summary-query', 'types-query',
   'patch-org-request', 'patch-auth-me-request',
   'patch-robot-request', 'rename-slug-request',
   'put-datapoint-display-request',
@@ -1370,6 +1380,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'oauth-redirect-response', 'oauth-token-response', 'support-token-response', 'support-renew-fail-refusal', 'dynamic-client-registration-response',
   'authorization-server-metadata', 'protected-resource-metadata',
   'config-versions-response', 'config-version-response', 'types-response', 'fetch-types-response',
+  'type-names-response', 'types-list-response', 'introspection-summary-response',
   'robot-jobs-response', 'asset-sync-response', 'assets-clear-response',
   'invoke-or-service-response', 'history-response',
   'app-list-response', 'server-key-list-response',

@@ -607,6 +607,14 @@ export const ERROR_CODES = [
    * refused before any lookup — so it leaks nothing that `not_found` did not.
    */
   'invalid_uuid',
+  /**
+   * A paging `cursor` the server cannot continue from: malformed, made for
+   * another list, or from a stored ROS graph that has been replaced since
+   * (fleetless/fleetless#897). The answer is to start again without one; a
+   * page that silently continued over a new graph would skip or repeat
+   * entries without saying so.
+   */
+  'invalid_cursor',
   // Identity, and the limit that has to exist before it.
   /**
    * Too many attempts. The details carry `retry_after_ms`, for the reason

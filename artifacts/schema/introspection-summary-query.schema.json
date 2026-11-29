@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "include_internal": {
+      "description": "Whether the internal entries are counted. Default `true`; `internal_hidden` counts what was left out.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}
