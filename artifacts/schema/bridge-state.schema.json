@@ -67,7 +67,7 @@
       ]
     },
     "failsafe_lateness_ms": {
-      "description": "The lateness that made `failsafe` `failed`, in milliseconds after the deadline, where the bridge knows it (`self_test`, `late_fire`); `null` otherwise. Bridge-reported. Optional for older observations.",
+      "description": "The lateness that made `failsafe` `failed`, in milliseconds after the deadline, where the bridge knows it (`late_fire`, and a `self_test` that ran late); `null` otherwise. Bridge-reported. Optional for older observations.",
       "anyOf": [
         {
           "type": "number",

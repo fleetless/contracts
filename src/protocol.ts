@@ -459,8 +459,8 @@ export type FailsafeWatchdogReason = z.infer<typeof failsafeWatchdogReason>
 export const bridgeFailsafeWatchdog = z.object({
   type: z.literal('failsafe_watchdog'),
   state: z.enum(['ok', 'failed']).meta({ description: '`ok`: the watchdog passed its self-test and holds its bound, and the bridge takes publishes; `failed`: it does not, and the bridge refuses every publish until it recovers.' }),
-  reason: failsafeWatchdogReason.nullable().meta({ description: 'Why the state is `failed`; `null` with `ok`. `self_test`: the start-up self-test ran past the bound; `late_fire`: a failsafe went out past the bound; `not_alive`: the watchdog stopped answering; `crashed`: it failed twice within a minute or exited.' }),
-  lateness_ms: z.number().nonnegative().nullable().meta({ description: 'The lateness that decided the state, in milliseconds after the deadline: the self-test\'s or the late failsafe\'s; `null` for `not_alive` and `crashed`.' }),
+  reason: failsafeWatchdogReason.nullable().meta({ description: 'Why the state is `failed`; `null` with `ok`. `self_test`: the failsafe process did not start, did not answer its self-test, or its start-up self-test ran past the 10 ms bound (only then with `lateness_ms`); `late_fire`: a failsafe went out more than 10 ms after its deadline (with `lateness_ms`); `not_alive`: a second without a word from the failsafe process; `crashed`: the process ended, or it reported two errors within 60 s.' }),
+  lateness_ms: z.number().nonnegative().nullable().meta({ description: 'The lateness that decided the state, in milliseconds after the deadline: with `ok` the self-test\'s it passed; with `failed` the self-test\'s that ran late, or the late failsafe\'s. `null` for `not_alive`, `crashed`, and a `self_test` whose process did not start or did not answer.' }),
   at_ms: z.number().int().nonnegative().meta({ description: 'Bridge time of the state change, epoch milliseconds.' }),
 })
 export type BridgeFailsafeWatchdog = z.infer<typeof bridgeFailsafeWatchdog>
@@ -850,7 +850,7 @@ export const bridgeState = z.object({
   health_reason: z.enum(['job_query_unanswered']).nullable().optional().meta({ description: 'Cloud-observed connection health: `job_query_unanswered` after a bridge ignores held-job queries; `null` on an ordinary connect or disconnect. Optional for older observations.' }),
   failsafe: z.enum(['ok', 'failed']).nullable().optional().meta({ description: 'The bridge\'s failsafe watchdog: `failed` while the bridge takes no publishes because it cannot promise a failsafe on time; `null` until the bridge states it. Bridge-reported. Optional for older observations.' }),
   failsafe_reason: failsafeWatchdogReason.nullable().optional().meta({ description: 'Why `failsafe` is `failed`, as the bridge stated it: `self_test`, `late_fire`, `not_alive` or `crashed`; `null` otherwise. Bridge-reported. Optional for older observations.' }),
-  failsafe_lateness_ms: z.number().nonnegative().nullable().optional().meta({ description: 'The lateness that made `failsafe` `failed`, in milliseconds after the deadline, where the bridge knows it (`self_test`, `late_fire`); `null` otherwise. Bridge-reported. Optional for older observations.' }),
+  failsafe_lateness_ms: z.number().nonnegative().nullable().optional().meta({ description: 'The lateness that made `failsafe` `failed`, in milliseconds after the deadline, where the bridge knows it (`late_fire`, and a `self_test` that ran late); `null` otherwise. Bridge-reported. Optional for older observations.' }),
 })
 export type BridgeState = z.infer<typeof bridgeState>
 
