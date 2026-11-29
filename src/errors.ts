@@ -1266,9 +1266,13 @@ export const ERROR_CODES = [
    * sessions in either mode. The explicit exceptions are `GET /api/auth/me`
    * and `POST /api/auth/support/end`. These operation classes cover the
    * session's own sign-in/account surface, instance licence recovery and
-   * system endpoints. Edit mode otherwise carries the organisation Owner's
-   * rights, including member administration, credential rotation and billing;
-   * there is no additional per-route deny list.
+   * system endpoints. Also refused in either mode: the routes whose effect is
+   * a customer declaration (the checkout, an intent's display, the billing
+   * change, the payment method, cancel, resume, a plan change and its
+   * withdrawal, the legal offers' display and decisions, the organization's
+   * deletion), the Owner-only reads of those declarations, recovering a
+   * robot's job, and starting a live camera. Edit mode otherwise carries the organisation Owner's rights,
+   * including member administration and credential rotation.
    *
    * Distinct from `support_read_only`, which is about a session's mode on a
    * route it could otherwise reach: this is a route no support session
@@ -1310,29 +1314,22 @@ export const ERROR_CODES = [
    */
   'plan_purchase_closed',
 
-  // 2026-11-29 — refusals the cloud already answered without a code here (fleetless/fleetless#1291, André's
-  // decision: all four named, these two as new codes). Before the collections, whose codes a test holds to be the last.
+  // 2026-11-29 — a refusal the cloud already answered without a code here (fleetless/fleetless#1291, André's
+  // decision). Before the collections, whose codes a test holds to be the last. An instance's own 423 is not a
+  // public code; public clients tolerate codes they do not know.
   /**
    * `403`: an Owner of this organization must accept the current Terms before
    * this request: a customer order (the checkout start, an intent's display
    * and confirm, a paid change), a plan change, or inviting another Owner.
    * Answered only where the cloud's Terms gate is on, and before the request
-   * is decided: nothing is stored or charged. Not `forbidden`: the caller's
-   * role is not what is refused, an Owner who has not accepted gets the same
-   * answer. Accept the Terms in the console, then send the request again. No
-   * details payload.
+   * is decided: nothing is decided or charged. The checkout still keeps a body
+   * its schema accepts as the draft, so the form is there after the Terms.
+   * Not `forbidden`: it is the organization's acceptance that is missing, not
+   * the caller's right; every caller gets it until an Owner accepts the
+   * current Terms, on the billing routes before `tier_required`. Accept the
+   * Terms in the console, then send the request again. No details payload.
    */
   'legal_acceptance_required',
-  /**
-   * `423`: this is a single-organization Enterprise instance whose licence
-   * has lapsed, so its administration is read-only until the licence is
-   * renewed. Every route the cloud classes as administration answers it
-   * before the request is validated or anything is written; reads, sign-in
-   * and robot traffic go on. Never answered by a multi-tenant cloud such as
-   * fleetless.dev. Retrying does not help until the licence is renewed. No
-   * details payload.
-   */
-  'instance_read_only',
 
   // 2026-11-04 — app collections.
   /**

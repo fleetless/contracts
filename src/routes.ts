@@ -1843,7 +1843,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Invites an address onto the team and returns the accept link.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 201,
     params: [], query: null, request: createTeamInviteRequest, response: teamInvite,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'email_taken', 'legal_acceptance_required'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'email_taken', 'plan_limit', 'forbidden', 'support_forbidden', 'support_read_only', 'legal_acceptance_required'], transport: 'http',
     notes:
       '**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into ' +
       'a different space. `tier` is required, because "I did not think about it" and "I meant developer" must not be the same request on the ' +
@@ -3824,11 +3824,13 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: "Decides a company's first paid plan and returns its order summary to confirm.",
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 201,
     params: [], query: null, request: checkoutRequest, response: checkoutStartResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', 'instance_read_only', ...BILLING_OFF, ...MOLLIE],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...MOLLIE],
     transport: 'http',
     notes:
       'Basic stays free for every payer. The start decides in this request, VIES included: a busy VIES is retried for up to 15 seconds ' +
-      "before the answer. A body that parses is first saved as the org's checkout draft (`GET /api/billing/checkout-draft`), whatever the answer. " +
+      "before the answer. An Owner's body that parses is first saved as the org's checkout draft (`GET /api/billing/checkout-draft`), before " +
+      'the paid-plans and Terms gates, whatever the start then decides; `tier_required`, `forbidden`, `support_forbidden`, ' +
+      '`rate_limited` and `billing_unavailable` come before the save and keep nothing. ' +
       '`eligible` (201) records the pending billing account and a checkout intent, freezes the EUR quote and carries its C.4 display, ' +
       'Cache-Control: no-store: show `display.snapshot.declaration.text` directly above one button labelled `action_label`; that one ' +
       'click is `POST /api/billing/intents/:id/confirm` with the display\'s `confirmation_proof`. `vies_unavailable`, `invalid_vat_id` ' +
@@ -3844,8 +3846,9 @@ export const ROUTES: readonly RouteEntry[] = [
       'Hosted payment offers card, PayPal or Apple Pay; its return is <console>/settings/billing?checkout=<checkout_id>. Rate limited ' +
       'on billing.checkout_start. An active/past_due account uses billing/change. ' +
       '`400 validation_error` starts nothing; `details.fields` names each field: a body the schema refuses, which stores nothing, ' +
-      "not even the draft (`rule` the schema's issue code, `field` its path or `body`; a missing VAT ID, Tax ID or US state is " +
-      '`rule: custom` with `message` `vat_id_required`, `tax_id_required` or `us_state_required`); a `billing.company_name` or ' +
+      "not even the draft (`rule` the schema's issue code, `field` its path or `body`; a missing VAT ID or Tax ID, or a US state that " +
+      'is not two capital letters, is `rule: custom` with `message` `vat_id_required`, `tax_id_required` or `us_state_required`); ' +
+      'a `billing.company_name` or ' +
       '`billing.address` text field that is only dashes, dots or spaces after trimming (`rule: placeholder`, one entry per field); ' +
       '`addons` sent with a plan other than Pro, even empty (`field: addons`, `rule: pro_only`); an add-on count above 0 ' +
       '(`field: addons`, `rule: retired`): add-ons are not offered any more. After `placeholder`, `pro_only` or `retired` the body\'s ' +
@@ -3945,7 +3948,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: "Edits the company's billing details; details a purchase would refuse are not saved.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: billingDetailsUpdate, response: billingView,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'validation_error', 'not_found', 'target_state_conflict', 'instance_read_only'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_read_only', 'validation_error', 'not_found', 'target_state_conflict'], transport: 'http',
     notes:
       '404 not_found when no billing account exists. Send only the fields that change: company name, full address with state, Tax ID, ' +
       'VAT ID, invoice email. The merged company is decided as a checkout decides its buyer, and saved only when a purchase would ' +
