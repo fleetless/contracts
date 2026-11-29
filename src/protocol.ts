@@ -383,9 +383,12 @@ export type DatapointFrame = z.infer<typeof datapointFrame>
  * exposed without a `field`. Sending it would close the robot's socket (the
  * cloud refuses a frame over 2 MiB with 1009), and the bridge would reconnect
  * into the same value. So the value is a gap, and this frame says so: at most
- * once a minute per slug, on the telemetry tier, never behind buffered
- * history. The cloud shows it as the datapoint's resource health
- * (`state: 'too_large'`) until the next value arrives.
+ * once a minute per slug and source (live or buffered) while its values stay
+ * too large, and again right after a value that fit, on the telemetry tier,
+ * never behind buffered history. The cloud shows it as the datapoint's
+ * resource health (`state: 'too_large'`) when the dropped value is the newest
+ * it has heard of, until a value captured after it arrives
+ * (fleetless/fleetless#1301).
  *
  * Always sent; an older cloud ignores a frame type it does not know.
  * `reason` is an enum of one so a later reason is additive.
