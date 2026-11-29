@@ -11,19 +11,19 @@ version.
 
 ### Added
 
-- **Two refusal codes the cloud already answered** (fleetless/fleetless#1291).
-  Additive; a consumer that switches over `ErrorCode` has two more values.
-  - `legal_acceptance_required` (`403`): an Owner must accept the current
-    Terms first. Listed on `POST /api/billing/checkout`,
-    `POST /api/billing/intents/:id/display` and `/confirm`,
-    `POST /api/billing/change`, `POST /api/org/plan/change/prepare`,
-    `PUT /api/org/plan/change` and `POST /api/org/invitations` (an Owner
-    invite).
-  - `instance_read_only` (`423`): a single-organization Enterprise instance
-    whose licence has lapsed refuses administration until it is renewed.
-    Listed on `PATCH /api/billing/details` and `POST /api/billing/checkout`.
-  - Both routes also list `forbidden` (a synthetic organization), and the
-    checkout `support_forbidden`.
+- **`legal_acceptance_required`, a refusal the cloud already answered**
+  (fleetless/fleetless#1291). `403`: an Owner must accept the current Terms
+  first. Listed on `POST /api/billing/checkout`,
+  `POST /api/billing/intents/:id/display` and `/confirm`,
+  `POST /api/billing/change`, `POST /api/org/plan/change/prepare`,
+  `PUT /api/org/plan/change` and `POST /api/org/invitations` (an Owner
+  invite). Additive; a consumer that switches over `ErrorCode` has one more
+  value.
+- The routes now also list the known refusals they answer: `forbidden` (a
+  synthetic organization) on both billing-details routes, `support_forbidden`
+  on the checkout, `support_read_only` on `PATCH /api/billing/details`, and
+  `plan_limit`, `forbidden`, `support_forbidden` and `support_read_only` on
+  `POST /api/org/invitations`.
 
 ### Fixed
 

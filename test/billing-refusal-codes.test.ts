@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest'
 import { ERROR_CODES, ROUTES } from '../src/index.js'
 
-// fleetless/fleetless#1291 (André, 2026-11-29: all four named, the two unknown ones as new codes): the refusals the cloud
+// fleetless/fleetless#1291 (André, 2026-11-29: every refusal named; the Terms refusal a new code, the instance's 423 kept
+// out of the public codes): the refusals the cloud
 // already answered on the routes that take billing details, named where it answers them.
 const listing = (code: string) => ROUTES
   .filter((r) => (r.errors as readonly string[]).includes(code))
@@ -16,11 +17,11 @@ const errorsOf = (key: string) => {
 }
 
 describe('the refusals of the billing-details and checkout routes', () => {
-  it('registers legal_acceptance_required and instance_read_only, before the collections', () => {
+  it('registers legal_acceptance_required before the collections, and keeps the instance\'s 423 private', () => {
     const codes: readonly string[] = ERROR_CODES
     expect(codes).toContain('legal_acceptance_required')
-    expect(codes).toContain('instance_read_only')
-    expect(codes.indexOf('instance_read_only')).toBeLessThan(codes.indexOf('record_referenced'))
+    expect(codes.indexOf('legal_acceptance_required')).toBeLessThan(codes.indexOf('record_referenced'))
+    expect(codes).not.toContain('instance_read_only')
   })
 
   it('lists legal_acceptance_required on exactly the routes behind the cloud\'s Terms gate', () => {
@@ -35,10 +36,14 @@ describe('the refusals of the billing-details and checkout routes', () => {
     ])
   })
 
-  it('names the synthetic-org, support and read-only-instance refusals on the two routes', () => {
-    expect(errorsOf('POST /api/billing/checkout')).toEqual(expect.arrayContaining(['forbidden', 'support_forbidden', 'instance_read_only']))
-    expect(errorsOf('PATCH /api/billing/details')).toEqual(expect.arrayContaining(['forbidden', 'instance_read_only']))
-    // A support session reaches the details edit in edit mode; it is never support_forbidden there.
+  it('names the synthetic-org and support refusals where the cloud answers them', () => {
+    // The checkout is a customer declaration: support_forbidden in either mode.
+    expect(errorsOf('POST /api/billing/checkout')).toEqual(expect.arrayContaining(['forbidden', 'support_forbidden']))
+    expect(errorsOf('POST /api/billing/checkout')).not.toContain('support_read_only')
+    // The details edit is administration: support_read_only in read mode, let through in edit mode.
+    expect(errorsOf('PATCH /api/billing/details')).toEqual(expect.arrayContaining(['forbidden', 'support_read_only']))
     expect(errorsOf('PATCH /api/billing/details')).not.toContain('support_forbidden')
+    // The invite decides support by its body (an Owner invite is a declaration) and counts the seats.
+    expect(errorsOf('POST /api/org/invitations')).toEqual(expect.arrayContaining(['plan_limit', 'forbidden', 'support_forbidden', 'support_read_only']))
   })
 })
