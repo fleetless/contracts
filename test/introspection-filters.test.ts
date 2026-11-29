@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import {
   ERROR_CODES,
   INTERNAL_PARAMETER_SERVICES,
@@ -26,6 +27,19 @@ describe('introspectionQuery', () => {
     expect(introspectionQuery.parse({ names: '/a,/b,/a' }).names).toEqual(['/a', '/b'])
     expect(introspectionQuery.parse({ names: ['/a', '/b'] }).names).toEqual(['/a', '/b'])
     expect(introspectionQuery.parse({ kinds: 'topics,actions' }).kinds).toEqual(['topics', 'actions'])
+  })
+
+  it('combines repeated keys with comma lists in them', () => {
+    expect(introspectionQuery.parse({ names: ['/a,/b', '/c'] }).names).toEqual(['/a', '/b', '/c'])
+  })
+
+  it('publishes the list item rule and the bounds in its input schema, as MCP lists them', () => {
+    const schema = z.toJSONSchema(introspectionQuery, { target: 'draft-7', io: 'input', unrepresentable: 'any' }) as {
+      properties: Record<string, { anyOf: Array<Record<string, unknown>> }>
+    }
+    expect(schema.properties.kinds!.anyOf[0]).toMatchObject({ type: 'array', minItems: 1, maxItems: 3, items: { enum: ['topics', 'services', 'actions'] } })
+    expect(schema.properties.names!.anyOf[0]).toMatchObject({ type: 'array', minItems: 1, maxItems: INTROSPECTION_LIMITS.namesMax })
+    expect(schema.properties.limit!.anyOf[0]).toMatchObject({ type: 'integer', minimum: 1, maximum: INTROSPECTION_LIMITS.limitMax })
   })
 
   it('reads a flag as the query string or MCP sends it', () => {
@@ -95,6 +109,25 @@ describe('the answers', () => {
     expect(typeNamesResponse.safeParse(names).success).toBe(true)
     expect(typesListResponse.safeParse(names).success).toBe(true)
     expect(typesListResponse.safeParse({ types: [{ name: 'std_msgs/msg/String', kind: 'msg', fields: [] }] }).success).toBe(true)
+  })
+
+  it('never reads a broken full-definitions body as names and kinds', () => {
+    // A nested field without `fields: null` fails `typeDefinition`; a
+    // stripping header would have accepted the body and dropped its trees.
+    const broken = { types: [{ name: 'std_msgs/msg/String', kind: 'msg', fields: [{ name: 'data', type: 'string', array: false }] }] }
+    expect(typesListResponse.safeParse(broken).success).toBe(false)
+  })
+
+  it('lists at most the namespace limit one by one', () => {
+    const summary = {
+      fetched_at: '2026-11-29T00:00:00.000Z',
+      stale: false,
+      counts: { topics: 0, services: 0, actions: 0 },
+      namespaces: Array.from({ length: INTROSPECTION_LIMITS.namespacesMax + 1 }, (_, i) => ({ namespace: `/n${i}`, topics: 1, services: 0, actions: 0 })),
+      other: null,
+      internal_hidden: 0,
+    }
+    expect(introspectionSummaryResponse.safeParse(summary).success).toBe(false)
   })
 
   it('summarise per list and namespace, with the fold and the hidden count', () => {

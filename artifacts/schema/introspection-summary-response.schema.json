@@ -74,6 +74,7 @@
       "description": "Entries per list, without the internal ones unless they were included."
     },
     "namespaces": {
+      "maxItems": 100,
       "type": "array",
       "items": {
         "type": "object",

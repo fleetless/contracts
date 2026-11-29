@@ -185,8 +185,12 @@ export type IntrospectionKind = z.infer<typeof introspectionKind>
  */
 function wireList<T extends z.ZodType<string, string>>(item: T, max: number) {
   return z
-    .union([z.array(z.string()), z.string()])
-    .transform((v) => [...new Set(Array.isArray(v) ? v : v.split(','))])
+    // The typed array first: it is what MCP's listing and the published input
+    // schema show, with its item rule and bounds (contracts#120 review B). The
+    // untyped array is repeated keys whose values may themselves be comma
+    // lists (`?names=/a,/b&names=/c`): both forms combine.
+    .union([z.array(item).min(1).max(max), z.array(z.string()), z.string()])
+    .transform((v) => [...new Set((Array.isArray(v) ? v : [v]).flatMap((part) => part.split(',')))])
     .pipe(z.array(item).min(1).max(max))
 }
 
@@ -198,7 +202,7 @@ const wireFlag = z.union([z.boolean(), z.enum(['true', 'false'])]).transform((v)
  * the reason `wireList` puts the array first.
  */
 const introspectionLimit = z
-  .union([z.number().int(), z.string().regex(/^\d{1,4}$/)])
+  .union([z.number().int().min(1).max(INTROSPECTION_LIMITS.limitMax), z.string().regex(/^\d{1,4}$/)])
   .transform((v) => Number(v))
   .pipe(z.number().int().min(1).max(INTROSPECTION_LIMITS.limitMax))
 
@@ -279,8 +283,14 @@ export const typesQuery = z
   .strict()
 export type TypesQuery = z.infer<typeof typesQuery>
 
-/** A type as `fields=false` lists it: what it is called and what it is, without its trees. */
-export const typeHeader = z.object({
+/**
+ * A type as `fields=false` lists it: what it is called and what it is, without
+ * its trees. **Strict**, so a full definition never parses as one: inside
+ * `typesListResponse` a stripping object would accept a broken definitions
+ * body as names and kinds and drop its trees in silence (contracts#120
+ * review B).
+ */
+export const typeHeader = z.strictObject({
   name: rosTypeName.meta({ description: 'The type name, `pkg/msg/Type`, `pkg/srv/Type` or `pkg/action/Type`.' }),
   kind: z.enum(['msg', 'srv', 'action']).meta({ description: 'Whether it is a message, a service or an action, as in `typeDefinition`.' }),
 })
