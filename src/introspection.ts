@@ -178,13 +178,14 @@ export type IntrospectionKind = z.infer<typeof introspectionKind>
 
 /**
  * A list as a query string carries it: one comma-separated value or the key
- * repeated. MCP sends a JSON array, which is the second branch. ROS names and
+ * repeated, which arrives as an array. MCP sends a JSON array. ROS names and
  * type names cannot contain a comma, so the split never cuts one. Duplicates
- * are dropped.
+ * are dropped. **The array branch comes first**: an MCP listing that names one
+ * type per parameter takes the first, and a model should see a list.
  */
 function wireList<T extends z.ZodType<string, string>>(item: T, max: number) {
   return z
-    .union([z.string(), z.array(z.string())])
+    .union([z.array(z.string()), z.string()])
     .transform((v) => [...new Set(Array.isArray(v) ? v : v.split(','))])
     .pipe(z.array(item).min(1).max(max))
 }
@@ -192,9 +193,12 @@ function wireList<T extends z.ZodType<string, string>>(item: T, max: number) {
 /** `true` or `false`, as a query string (`"true"`) or MCP (`true`) carries it. */
 const wireFlag = z.union([z.boolean(), z.enum(['true', 'false'])]).transform((v) => v === true || v === 'true')
 
-/** A page size, the shape `auditQuery.limit` has: the input branch is the wire. */
+/**
+ * A page size, the shape `auditQuery.limit` has, with the number first for
+ * the reason `wireList` puts the array first.
+ */
 const introspectionLimit = z
-  .union([z.string().regex(/^\d{1,4}$/), z.number().int()])
+  .union([z.number().int(), z.string().regex(/^\d{1,4}$/)])
   .transform((v) => Number(v))
   .pipe(z.number().int().min(1).max(INTROSPECTION_LIMITS.limitMax))
 
