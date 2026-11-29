@@ -11,6 +11,19 @@
       "description": "Only these lists: `topics`, `services`, `actions`, comma-separated or repeated.",
       "anyOf": [
         {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "topics",
+              "services",
+              "actions"
+            ]
+          }
+        },
+        {
           "type": "array",
           "items": {
             "type": "string"
@@ -24,6 +37,16 @@
     "names": {
       "description": "Exact names, 1 to 200, comma-separated or repeated. The answer adds `missing`: the names in none of the selected lists. A name asked for here is shown even when internal entries are hidden.",
       "anyOf": [
+        {
+          "minItems": 1,
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^\\/[A-Za-z_][A-Za-z0-9_]*(?:\\/[A-Za-z_][A-Za-z0-9_]*)*$"
+          }
+        },
         {
           "type": "array",
           "items": {
@@ -61,8 +84,8 @@
       "anyOf": [
         {
           "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
+          "minimum": 1,
+          "maximum": 1000
         },
         {
           "type": "string",

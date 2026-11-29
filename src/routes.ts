@@ -3244,7 +3244,7 @@ export const ROUTES: readonly RouteEntry[] = [
       'survives a disconnect, since a robot that has never connected is still configurable. **Without a query parameter the answer is the ' +
       'whole graph in the stored order, as before the filters existed.** Any parameter sorts each list by name and adds `total` and ' +
       '`next_cursor`; `names` adds `missing` (fleetless/fleetless issue 897). A cursor from a graph that has been replaced since answers ' +
-      '`400 invalid_cursor`: start again without one.',
+      '`400 invalid_cursor`: start again without one. An unknown query parameter answers `400 validation_error`, where it was ignored before.',
   },
   {
     method: 'GET', path: '/api/robots/:id/introspection/summary', section: 'robots',
@@ -3279,7 +3279,8 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'A plain read with no bridge involved — the robot need not be online. **Without a query parameter the answer is every stored ' +
       'definition, as before the filters existed.** Any parameter sorts by name and adds `total` and `next_cursor`; `names` adds `missing`; ' +
-      '`fields=false` answers `{ name, kind }` per type instead of its field trees (fleetless/fleetless issue 897).',
+      '`fields=false` answers `{ name, kind }` per type instead of its field trees. A cursor made for another list, or malformed, answers ' +
+      '`400 invalid_cursor`; an unknown query parameter answers `400 validation_error` (fleetless/fleetless issue 897).',
   },
   {
     method: 'POST', path: '/api/robots/:id/types/fetch', section: 'robots',

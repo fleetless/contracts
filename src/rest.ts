@@ -408,6 +408,7 @@ export const introspectionSummaryResponse = z.object({
   counts: introspectionCounts.meta({ description: 'Entries per list, without the internal ones unless they were included.' }),
   namespaces: z
     .array(introspectionCounts.extend({ namespace: z.string().min(1).meta({ description: 'The first name segment, `/arm`; `/` for the names of one segment.' }) }))
+    .max(INTROSPECTION_LIMITS.namespacesMax)
     .meta({
       description: `Entries per first name segment (\`/arm\`, \`/camera\`; \`/\` for a name of one segment), sorted by namespace, at most ${INTROSPECTION_LIMITS.namespacesMax}. The rest are folded into \`other\`.`,
     }),

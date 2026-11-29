@@ -6,6 +6,16 @@
       "description": "Exact type names, 1 to 200, comma-separated or repeated. The answer adds `missing`: the names with no stored definition.",
       "anyOf": [
         {
+          "minItems": 1,
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
+          }
+        },
+        {
           "type": "array",
           "items": {
             "type": "string"
@@ -42,8 +52,8 @@
       "anyOf": [
         {
           "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
+          "minimum": 1,
+          "maximum": 1000
         },
         {
           "type": "string",

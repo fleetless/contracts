@@ -45,6 +45,9 @@ version.
     made for another list, or from a graph replaced since.
   - The constants `INTROSPECTION_LIMITS`, `INTERNAL_PARAMETER_SERVICES` and
     `INTERNAL_TOPICS`.
+  - The three queries are strict: a query parameter these routes do not
+    know answers `400 validation_error`, where it used to be ignored. A read
+    with no parameter at all is unchanged.
 
 ### Fixed
 
