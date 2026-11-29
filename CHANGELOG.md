@@ -9,6 +9,14 @@ version.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`configState.applied_version` names its exception**
+  (fleetless/fleetless#1302). While a version that changes what the robot acts
+  on is pending, it is the version the bridge last reported. A later
+  cloud-only version does not count as running before the robot has applied
+  the one ahead of it. Description only; no shape changed.
+
 ## [19.4.1] — 2026-11-29
 
 ### Fixed
