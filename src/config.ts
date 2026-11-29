@@ -2424,7 +2424,7 @@ export const configState = z.object({
   published_version: z.number().int().positive().nullable(),
   published_at: z.iso.datetime().nullable(),
   draft_updated_at: z.iso.datetime().nullable(),
-  applied_version: z.number().int().nonnegative().nullable(),
+  applied_version: z.number().int().nonnegative().nullable().meta({ description: 'The newest published version the robot runs: the version its bridge last reported applied, or a later one that changed only fields the cloud acts on, such as a chart, an alert or a role. Null until the robot\'s bridge has reported since the cloud started.' }),
   applied_ok: z.boolean().nullable(),
   /**
    * The bridge's own `bridgeConfigApplied.errors` (`protocol.ts`), read back
