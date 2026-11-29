@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.3.0] — 2026-11-29
+
 ### Added
 
 - **The bridge says whether its failsafe still holds** (fleetless/fleetless#1124).
