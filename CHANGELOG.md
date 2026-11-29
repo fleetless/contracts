@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.4.1] — 2026-11-29
+
 ### Fixed
 
 - **The default app-mail wording** (fleetless/fleetless#1322).
