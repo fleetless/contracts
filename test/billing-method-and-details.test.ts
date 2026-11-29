@@ -92,6 +92,23 @@ describe('the route entries', () => {
     expect(entry.notes).toContain('lifts the hold')
   })
 
+  // fleetless/fleetless#1291: every 400 rule the cloud answers on the two routes that take billing details is named.
+  it('PATCH /api/billing/details names its 400 rules', () => {
+    const entry = route('PATCH', '/api/billing/details')
+    expect(entry.errors).toContain('validation_error')
+    for (const word of ['400 validation_error', 'rule: placeholder', 'rule: company_only', 'rule: too_big', 'field: vat_id', 'dashes, dots or spaces']) {
+      expect(entry.notes, word).toContain(word)
+    }
+  })
+
+  it('POST /api/billing/checkout names its 400 rules', () => {
+    const entry = route('POST', '/api/billing/checkout')
+    expect(entry.errors).toContain('validation_error')
+    for (const word of ['400 validation_error', 'rule: placeholder', 'rule: pro_only', 'rule: retired', 'field: addons', 'stores nothing but the draft']) {
+      expect(entry.notes, word).toContain(word)
+    }
+  })
+
   it('POST /api/billing/payment-method describes the 0.00 payment and no hold on a new change', () => {
     const entry = route('POST', '/api/billing/payment-method')
     expect(entry.response).toBe(checkoutResponse)
