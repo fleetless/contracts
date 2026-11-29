@@ -60,6 +60,13 @@ version.
   with the rule's name in `message`. The checkout and checkout-draft notes now
   say that only a body the schema accepts is kept as the draft. Notes only: no
   schema changes.
+- **`configState.applied_version` says what it counts**
+  (fleetless/fleetless#1302). It is the newest published version the robot
+  runs: the version its bridge last reported applied, or a later one that
+  changed only fields the cloud acts on, such as a chart, an alert or a role.
+  It had no description, and the cloud answered the bridge's report alone, so
+  a cloud-only publish read as not applied until the robot reconnected. No
+  shape changed.
 
 ## [19.3.0] — 2026-11-29
 
