@@ -11,13 +11,13 @@
       "description": "Only these lists: `topics`, `services`, `actions`, comma-separated or repeated.",
       "anyOf": [
         {
-          "type": "string"
-        },
-        {
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        {
+          "type": "string"
         }
       ]
     },
@@ -25,13 +25,13 @@
       "description": "Exact names, 1 to 200, comma-separated or repeated. The answer adds `missing`: the names in none of the selected lists. A name asked for here is shown even when internal entries are hidden.",
       "anyOf": [
         {
-          "type": "string"
-        },
-        {
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        {
+          "type": "string"
         }
       ]
     },
@@ -60,13 +60,13 @@
       "description": "The most entries a page holds, 1 to 1000. Without it, every match. Topics come first, then services, then actions, each sorted by name.",
       "anyOf": [
         {
-          "type": "string",
-          "pattern": "^\\d{1,4}$"
-        },
-        {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "pattern": "^\\d{1,4}$"
         }
       ]
     },
