@@ -9,6 +9,15 @@ version.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The billing-details and checkout routes name their `400` rules**
+  (fleetless/fleetless#1291). The notes of `PATCH /api/billing/details` name
+  `placeholder` (a name or address field that is only dashes, dots or spaces,
+  #1263), `company_only` and `too_big` at `vat_id`; those of
+  `POST /api/billing/checkout` name `placeholder`, `pro_only` and `retired` at
+  `addons`. Notes only: no schema changes.
+
 ## [19.3.0] — 2026-11-29
 
 ### Added
