@@ -10,7 +10,8 @@
           "name": {
             "type": "string",
             "maxLength": 255,
-            "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
+            "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$",
+            "description": "The type name, `pkg/msg/Type`, `pkg/srv/Type` or `pkg/action/Type`."
           },
           "kind": {
             "type": "string",
@@ -18,7 +19,8 @@
               "msg",
               "srv",
               "action"
-            ]
+            ],
+            "description": "Whether it is a message, a service or an action, as in `typeDefinition`."
           }
         },
         "required": [
@@ -26,7 +28,8 @@
           "kind"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "The matching types by name and kind, sorted by name."
     },
     "missing": {
       "description": "The asked `names` that matched nothing, sorted. Only present when `names` was sent.",

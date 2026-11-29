@@ -42080,10 +42080,12 @@
           "fetched_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+            "description": "When the counted graph was read from the robot."
           },
           "stale": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True while no bridge is connected: the graph is the last one read."
           },
           "bridge_version": {
             "description": "The bridge version the graph was read under. `null` for a snapshot older than this field. Absent when the server predates this field.",
@@ -42122,17 +42124,20 @@
               "topics": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991
+                "maximum": 9007199254740991,
+                "description": "Topics counted."
               },
               "services": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991
+                "maximum": 9007199254740991,
+                "description": "Services counted."
               },
               "actions": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991
+                "maximum": 9007199254740991,
+                "description": "Actions counted."
               }
             },
             "required": [
@@ -42151,21 +42156,25 @@
                 "topics": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991
+                  "maximum": 9007199254740991,
+                  "description": "Topics counted."
                 },
                 "services": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991
+                  "maximum": 9007199254740991,
+                  "description": "Services counted."
                 },
                 "actions": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991
+                  "maximum": 9007199254740991,
+                  "description": "Actions counted."
                 },
                 "namespace": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "The first name segment, `/arm`; `/` for the names of one segment."
                 }
               },
               "required": [
@@ -42186,22 +42195,26 @@
                   "topics": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 9007199254740991,
+                    "description": "Topics counted."
                   },
                   "services": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 9007199254740991,
+                    "description": "Services counted."
                   },
                   "actions": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 9007199254740991,
+                    "description": "Actions counted."
                   },
                   "namespaces": {
                     "type": "integer",
                     "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 9007199254740991,
+                    "description": "How many namespaces were folded in."
                   }
                 },
                 "required": [
@@ -56935,7 +56948,8 @@
                     "name": {
                       "type": "string",
                       "maxLength": 255,
-                      "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$"
+                      "pattern": "^[a-z][a-z0-9_]*\\/(?:msg|srv|action)\\/[A-Za-z][A-Za-z0-9]*$",
+                      "description": "The type name, `pkg/msg/Type`, `pkg/srv/Type` or `pkg/action/Type`."
                     },
                     "kind": {
                       "type": "string",
@@ -56943,7 +56957,8 @@
                         "msg",
                         "srv",
                         "action"
-                      ]
+                      ],
+                      "description": "Whether it is a message, a service or an action, as in `typeDefinition`."
                     }
                   },
                   "required": [
@@ -56951,7 +56966,8 @@
                     "kind"
                   ],
                   "additionalProperties": false
-                }
+                },
+                "description": "The matching types by name and kind, sorted by name."
               },
               "missing": {
                 "description": "The asked `names` that matched nothing, sorted. Only present when `names` was sent.",

@@ -385,7 +385,7 @@ export type TypesResponse = z.infer<typeof typesResponse>
 
 /** `GET /api/robots/:id/types?fields=false`: the names and kinds only. */
 export const typeNamesResponse = z.object({
-  types: z.array(typeHeader),
+  types: z.array(typeHeader).meta({ description: 'The matching types by name and kind, sorted by name.' }),
   ...pageFields('definitions'),
 })
 export type TypeNamesResponse = z.infer<typeof typeNamesResponse>
@@ -400,19 +400,19 @@ export type TypesListResponse = z.infer<typeof typesListResponse>
  * before it asks for entries.
  */
 export const introspectionSummaryResponse = z.object({
-  fetched_at: z.iso.datetime(),
-  stale: z.boolean(),
+  fetched_at: z.iso.datetime().meta({ description: 'When the counted graph was read from the robot.' }),
+  stale: z.boolean().meta({ description: 'True while no bridge is connected: the graph is the last one read.' }),
   bridge_version: introspectionResponse.shape.bridge_version,
   types_fetched_at: introspectionResponse.shape.types_fetched_at,
   unresolved_types: introspectionResponse.shape.unresolved_types,
   counts: introspectionCounts.meta({ description: 'Entries per list, without the internal ones unless they were included.' }),
   namespaces: z
-    .array(introspectionCounts.extend({ namespace: z.string().min(1) }))
+    .array(introspectionCounts.extend({ namespace: z.string().min(1).meta({ description: 'The first name segment, `/arm`; `/` for the names of one segment.' }) }))
     .meta({
       description: `Entries per first name segment (\`/arm\`, \`/camera\`; \`/\` for a name of one segment), sorted by namespace, at most ${INTROSPECTION_LIMITS.namespacesMax}. The rest are folded into \`other\`.`,
     }),
   other: introspectionCounts
-    .extend({ namespaces: z.number().int().positive() })
+    .extend({ namespaces: z.number().int().positive().meta({ description: 'How many namespaces were folded in.' }) })
     .nullable()
     .meta({ description: `The namespaces past the first ${INTROSPECTION_LIMITS.namespacesMax} and their entries, summed. \`null\` when nothing was folded.` }),
   internal_hidden: z.number().int().nonnegative().meta({

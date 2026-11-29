@@ -281,15 +281,15 @@ export type TypesQuery = z.infer<typeof typesQuery>
 
 /** A type as `fields=false` lists it: what it is called and what it is, without its trees. */
 export const typeHeader = z.object({
-  name: rosTypeName,
-  kind: z.enum(['msg', 'srv', 'action']),
+  name: rosTypeName.meta({ description: 'The type name, `pkg/msg/Type`, `pkg/srv/Type` or `pkg/action/Type`.' }),
+  kind: z.enum(['msg', 'srv', 'action']).meta({ description: 'Whether it is a message, a service or an action, as in `typeDefinition`.' }),
 })
 export type TypeHeader = z.infer<typeof typeHeader>
 
 /** Entries per list, after the internal ones were left out or not. */
 export const introspectionCounts = z.object({
-  topics: z.number().int().nonnegative(),
-  services: z.number().int().nonnegative(),
-  actions: z.number().int().nonnegative(),
+  topics: z.number().int().nonnegative().meta({ description: 'Topics counted.' }),
+  services: z.number().int().nonnegative().meta({ description: 'Services counted.' }),
+  actions: z.number().int().nonnegative().meta({ description: 'Actions counted.' }),
 })
 export type IntrospectionCounts = z.infer<typeof introspectionCounts>
