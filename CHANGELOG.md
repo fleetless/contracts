@@ -24,6 +24,27 @@ version.
   on the checkout, `support_read_only` on `PATCH /api/billing/details`, and
   `plan_limit`, `forbidden`, `support_forbidden` and `support_read_only` on
   `POST /api/org/invitations`.
+- **Introspection answers narrow questions** (fleetless/fleetless#897). All
+  of it is additive: a read without parameters answers what it answered
+  before.
+  - `introspectionQuery` on `GET /api/robots/:id/introspection`: `prefix`,
+    `kinds`, `names` (1–200), `type`, `include_internal`, `limit` (1–1000)
+    and `cursor`. A list is a comma list or a repeated key; a flag is
+    `true` or `false`.
+  - `typesQuery` on `GET /api/robots/:id/types`: `names`, `prefix`,
+    `fields`, `limit` and `cursor`. `fields=false` answers
+    `typeNamesResponse`, one `typeHeader` (`name`, `kind`) per type, so the
+    route's response is now `typesListResponse`, the union of the two.
+  - `introspectionResponse` and `typesResponse` gain the optional
+    `missing`, `next_cursor` and `total`.
+  - The new route `GET /api/robots/:id/introspection/summary` takes
+    `introspectionSummaryQuery` and answers `introspectionSummaryResponse`:
+    counts per list and per namespace, `other` for the namespaces past
+    100, and `internal_hidden`.
+  - The new error code `invalid_cursor`, for a cursor that is malformed,
+    made for another list, or from a graph replaced since.
+  - The constants `INTROSPECTION_LIMITS`, `INTERNAL_PARAMETER_SERVICES` and
+    `INTERNAL_TOPICS`.
 
 ### Fixed
 

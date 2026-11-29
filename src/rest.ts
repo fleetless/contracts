@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { bridgeState, MAX_PATIENCE_MS, MIN_PATIENCE_MS } from './protocol.js'
 import { slug, rosTypeName, wireTimestampMs } from './common.js'
 import { configState, rateThrottleHz, robotConfigDoc, snapshotIntervalSeconds, validationIssue } from './config.js'
-import { rosGraph, typeDefinition } from './introspection.js'
+import { INTROSPECTION_LIMITS, introspectionCounts, rosGraph, typeDefinition, typeHeader } from './introspection.js'
 import { job, resultOmitted } from './jobs.js'
 
 /**
@@ -355,13 +355,72 @@ export const introspectionResponse = z.object({
   unresolved_types: z.array(z.string()).optional().meta({
     description: 'The type names the robot could not resolve when the types of this snapshot were read, sorted; empty when every one resolved, or when they have not been read. Absent when the server predates this field.',
   }),
+  ...pageFields('entries'),
 })
 export type IntrospectionResponse = z.infer<typeof introspectionResponse>
 
+/**
+ * The three fields a filtered read adds (fleetless/fleetless#897). All are
+ * absent from a read without parameters, so that answer stays what it was.
+ */
+function pageFields(what: 'entries' | 'definitions') {
+  return {
+    missing: z.array(z.string()).optional().meta({
+      description: 'The asked `names` that matched nothing, sorted. Only present when `names` was sent.',
+    }),
+    next_cursor: z.string().nullable().optional().meta({
+      description: `Send it as \`cursor\` for the next page. \`null\` on the last page. Present whenever a parameter was sent.`,
+    }),
+    total: z.number().int().nonnegative().optional().meta({
+      description: `The matching ${what} across all pages. Present whenever a parameter was sent.`,
+    }),
+  }
+}
+
 export const typesResponse = z.object({
   types: z.array(typeDefinition),
+  ...pageFields('definitions'),
 })
 export type TypesResponse = z.infer<typeof typesResponse>
+
+/** `GET /api/robots/:id/types?fields=false`: the names and kinds only. */
+export const typeNamesResponse = z.object({
+  types: z.array(typeHeader),
+  ...pageFields('definitions'),
+})
+export type TypeNamesResponse = z.infer<typeof typeNamesResponse>
+
+/** What `GET /api/robots/:id/types` answers: full definitions, or with `fields=false` their names and kinds. */
+export const typesListResponse = z.union([typesResponse, typeNamesResponse])
+export type TypesListResponse = z.infer<typeof typesListResponse>
+
+/**
+ * `GET /api/robots/:id/introspection/summary` (fleetless/fleetless#897): what
+ * the stored graph holds, counted, so an agent sees the size of the answer
+ * before it asks for entries.
+ */
+export const introspectionSummaryResponse = z.object({
+  fetched_at: z.iso.datetime(),
+  stale: z.boolean(),
+  bridge_version: introspectionResponse.shape.bridge_version,
+  types_fetched_at: introspectionResponse.shape.types_fetched_at,
+  unresolved_types: introspectionResponse.shape.unresolved_types,
+  counts: introspectionCounts.meta({ description: 'Entries per list, without the internal ones unless they were included.' }),
+  namespaces: z
+    .array(introspectionCounts.extend({ namespace: z.string().min(1) }))
+    .meta({
+      description: `Entries per first name segment (\`/arm\`, \`/camera\`; \`/\` for a name of one segment), sorted by namespace, at most ${INTROSPECTION_LIMITS.namespacesMax}. The rest are folded into \`other\`.`,
+    }),
+  other: introspectionCounts
+    .extend({ namespaces: z.number().int().positive() })
+    .nullable()
+    .meta({ description: `The namespaces past the first ${INTROSPECTION_LIMITS.namespacesMax} and their entries, summed. \`null\` when nothing was folded.` }),
+  internal_hidden: z.number().int().nonnegative().meta({
+    description: 'How many internal entries were left out: the parameter services every node carries, `/rosout` and `/parameter_events`. `0` when they were included.',
+  }),
+  omitted: rosGraph.shape.omitted,
+})
+export type IntrospectionSummaryResponse = z.infer<typeof introspectionSummaryResponse>
 
 /** Fetch (and store) type definitions for this robot from its bridge. */
 export const fetchTypesRequest = z.object({

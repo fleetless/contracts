@@ -346,8 +346,34 @@ export type {
   RoleDefaultsResponse,
   PutRoleDefaultsRequest,
 } from './org-roles.js'
-export { rosGraphEntry, rosGraph, typeField, typeDefinition, parameterFieldsOf } from './introspection.js'
-export type { RosGraphEntry, RosGraph, TypeField, TypeDefinition } from './introspection.js'
+export {
+  rosGraphEntry,
+  rosGraph,
+  typeField,
+  typeDefinition,
+  parameterFieldsOf,
+  INTROSPECTION_LIMITS,
+  INTERNAL_PARAMETER_SERVICES,
+  INTERNAL_TOPICS,
+  introspectionKind,
+  introspectionQuery,
+  introspectionSummaryQuery,
+  typesQuery,
+  typeHeader,
+  introspectionCounts,
+} from './introspection.js'
+export type {
+  RosGraphEntry,
+  RosGraph,
+  TypeField,
+  TypeDefinition,
+  IntrospectionKind,
+  IntrospectionQuery,
+  IntrospectionSummaryQuery,
+  TypesQuery,
+  TypeHeader,
+  IntrospectionCounts,
+} from './introspection.js'
 export {
   robot,
   patchRobotResponse,
@@ -370,7 +396,10 @@ export {
   configVersionsResponse,
   configVersionResponse,
   introspectionResponse,
+  introspectionSummaryResponse,
   typesResponse,
+  typeNamesResponse,
+  typesListResponse,
   fetchTypesRequest,
   fetchTypesResponse,
   datapointDescriptor,
@@ -473,7 +502,10 @@ export type {
   ConfigVersionsResponse,
   ConfigVersionResponse,
   IntrospectionResponse,
+  IntrospectionSummaryResponse,
   TypesResponse,
+  TypeNamesResponse,
+  TypesListResponse,
   FetchTypesRequest,
   FetchTypesResponse,
   DatapointDescriptor,
