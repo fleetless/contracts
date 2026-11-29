@@ -9,6 +9,20 @@ version.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The default app-mail wording** (fleetless/fleetless#1322).
+  `DEFAULT_MAIL_TEMPLATES.invite` says "The invitation is from
+  {{ org.name }}. Accept it to join {{ app.name }} as {{ role.name }}."
+  instead of "{{ org.name }} has invited you to {{ app.name }} as
+  {{ role.name }}.". `invite`, `verify` and `reset` drop "the next" from
+  "The link works for the next …", and a colon replaces the dash before what
+  ignoring the mail leaves as it is. `DEFAULT_MAIL_HTML` is regenerated from
+  the cloud's layout with the same words. `login_code`, every subject and
+  preview, the variables, the lifetimes and the legal footer are unchanged. A
+  custom template is sent as written, so one saved from the old default keeps
+  the old words.
+
 ## [19.4.0] — 2026-11-29
 
 ### Added
