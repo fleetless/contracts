@@ -4244,7 +4244,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `email_taken`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `email_taken`, `legal_acceptance_required`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9956,7 +9956,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `plan_limit`, `target_state_conflict`, `plan_purchase_closed`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `plan_limit`, `target_state_conflict`, `plan_purchase_closed`, `legal_acceptance_required`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10004,7 +10004,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `plan_limit`, `target_state_conflict`, `plan_purchase_closed`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `plan_limit`, `target_state_conflict`, `plan_purchase_closed`, `legal_acceptance_required`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10169,7 +10169,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `plan_limit`, `target_state_conflict`, `rate_limited`, `plan_purchase_closed`, `billing_unavailable`, `payment_provider_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `plan_limit`, `target_state_conflict`, `rate_limited`, `plan_purchase_closed`, `legal_acceptance_required`, `instance_read_only`, `billing_unavailable`, `payment_provider_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10342,7 +10342,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `not_found`, `target_state_conflict`, `plan_purchase_closed`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `not_found`, `target_state_conflict`, `plan_purchase_closed`, `legal_acceptance_required`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10400,7 +10400,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `not_found`, `target_state_conflict`, `plan_limit`, `rate_limited`, `plan_purchase_closed`, `billing_unavailable`, `payment_provider_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `not_found`, `target_state_conflict`, `plan_limit`, `rate_limited`, `plan_purchase_closed`, `legal_acceptance_required`, `billing_unavailable`, `payment_provider_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10544,7 +10544,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `not_found`, `target_state_conflict`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `validation_error`, `not_found`, `target_state_conflict`, `instance_read_only`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10592,7 +10592,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `plan_limit`, `target_state_conflict`, `plan_purchase_closed`, `billing_unavailable`, `payment_provider_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `plan_limit`, `target_state_conflict`, `plan_purchase_closed`, `legal_acceptance_required`, `billing_unavailable`, `payment_provider_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {

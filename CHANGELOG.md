@@ -9,6 +9,22 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **Two refusal codes the cloud already answered** (fleetless/fleetless#1291).
+  Additive; a consumer that switches over `ErrorCode` has two more values.
+  - `legal_acceptance_required` (`403`): an Owner must accept the current
+    Terms first. Listed on `POST /api/billing/checkout`,
+    `POST /api/billing/intents/:id/display` and `/confirm`,
+    `POST /api/billing/change`, `POST /api/org/plan/change/prepare`,
+    `PUT /api/org/plan/change` and `POST /api/org/invitations` (an Owner
+    invite).
+  - `instance_read_only` (`423`): a single-organization Enterprise instance
+    whose licence has lapsed refuses administration until it is renewed.
+    Listed on `PATCH /api/billing/details` and `POST /api/billing/checkout`.
+  - Both routes also list `forbidden` (a synthetic organization), and the
+    checkout `support_forbidden`.
+
 ### Fixed
 
 - **The billing-details and checkout routes name their `400` rules**
