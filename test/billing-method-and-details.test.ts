@@ -96,7 +96,7 @@ describe('the route entries', () => {
   it('PATCH /api/billing/details names its 400 rules', () => {
     const entry = route('PATCH', '/api/billing/details')
     expect(entry.errors).toContain('validation_error')
-    for (const word of ['400 validation_error', 'rule: placeholder', 'rule: company_only', 'rule: too_big', 'field: vat_id', 'dashes, dots or spaces']) {
+    for (const word of ['400 validation_error', 'rule: placeholder', 'rule: company_only', 'rule: too_big', 'field: vat_id', 'dashes, dots or spaces', 'its path or `body`']) {
       expect(entry.notes, word).toContain(word)
     }
   })
@@ -104,9 +104,14 @@ describe('the route entries', () => {
   it('POST /api/billing/checkout names its 400 rules', () => {
     const entry = route('POST', '/api/billing/checkout')
     expect(entry.errors).toContain('validation_error')
-    for (const word of ['400 validation_error', 'rule: placeholder', 'rule: pro_only', 'rule: retired', 'field: addons', 'stores nothing but the draft']) {
+    for (const word of ['400 validation_error', 'rule: placeholder', 'rule: pro_only', 'rule: retired', 'field: addons',
+      // The schema's own refinements arrive as `rule: custom` with the name in `message` (`checkoutRequest`'s superRefine).
+      'rule: custom', 'vat_id_required', 'tax_id_required', 'us_state_required',
+      // `saveCheckoutDraft` keeps only a body that parses.
+      'not even the draft', 'A body that parses is first saved']) {
       expect(entry.notes, word).toContain(word)
     }
+    expect(entry.notes).not.toContain('stores nothing but the draft')
   })
 
   it('POST /api/billing/payment-method describes the 0.00 payment and no hold on a new change', () => {

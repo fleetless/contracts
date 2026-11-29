@@ -3828,7 +3828,7 @@ export const ROUTES: readonly RouteEntry[] = [
     transport: 'http',
     notes:
       'Basic stays free for every payer. The start decides in this request, VIES included: a busy VIES is retried for up to 15 seconds ' +
-      "before the answer. The body is first saved as the org's checkout draft (`GET /api/billing/checkout-draft`), whatever the answer. " +
+      "before the answer. A body that parses is first saved as the org's checkout draft (`GET /api/billing/checkout-draft`), whatever the answer. " +
       '`eligible` (201) records the pending billing account and a checkout intent, freezes the EUR quote and carries its C.4 display, ' +
       'Cache-Control: no-store: show `display.snapshot.declaration.text` directly above one button labelled `action_label`; that one ' +
       'click is `POST /api/billing/intents/:id/confirm` with the display\'s `confirmation_proof`. `vies_unavailable`, `invalid_vat_id` ' +
@@ -3843,11 +3843,13 @@ export const ROUTES: readonly RouteEntry[] = [
       'continue it at `checkout_url`. No payment or acceptance occurs at start, and the deprecated `accept_terms` confirms nothing. ' +
       'Hosted payment offers card, PayPal or Apple Pay; its return is <console>/settings/billing?checkout=<checkout_id>. Rate limited ' +
       'on billing.checkout_start. An active/past_due account uses billing/change. ' +
-      '`400 validation_error` starts nothing and stores nothing but the draft; `details.fields` names each field: ' +
-      "a body the schema refuses (`rule` the schema's issue code, `field` its path, among them `vat_id_required`, `tax_id_required` and " +
-      '`us_state_required`); a `billing.company_name` or `billing.address` field that is only dashes, dots or spaces after trimming ' +
-      '(`rule: placeholder`, one entry per field); add-ons on a plan other than Pro (`field: addons`, `rule: pro_only`); any add-on ' +
-      '(`field: addons`, `rule: retired`): add-ons are not offered any more.',
+      '`400 validation_error` starts nothing; `details.fields` names each field: a body the schema refuses, which stores nothing, ' +
+      "not even the draft (`rule` the schema's issue code, `field` its path or `body`; a missing VAT ID, Tax ID or US state is " +
+      '`rule: custom` with `message` `vat_id_required`, `tax_id_required` or `us_state_required`); a `billing.company_name` or ' +
+      '`billing.address` text field that is only dashes, dots or spaces after trimming (`rule: placeholder`, one entry per field); ' +
+      '`addons` sent with a plan other than Pro, even empty (`field: addons`, `rule: pro_only`); an add-on count above 0 ' +
+      '(`field: addons`, `rule: retired`): add-ons are not offered any more. After `placeholder`, `pro_only` or `retired` the body\'s ' +
+      'plan, cycle and billing are the draft.',
   },
   {
     method: 'GET', path: '/api/billing/checkout-draft', section: 'billing',
@@ -3856,7 +3858,7 @@ export const ROUTES: readonly RouteEntry[] = [
     params: [], query: null, request: null, response: checkoutDraftResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required'], transport: 'http',
     notes:
-      '`draft` is what the last `POST /api/billing/checkout` received, saved whatever it decided, and deleted once the checkout is ' +
+      '`draft` is the last body `POST /api/billing/checkout` received that its schema accepted, saved whatever it decided, and deleted once the checkout is ' +
       "paid. Without one, `prefill` carries the org's earlier billing details; both are `null` for a first purchase, never both set. " +
       'A reload, a new tab or a return from Mollie fills the form from here. Reading changes nothing.',
   },
@@ -3947,7 +3949,7 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       '404 not_found when no billing account exists. Send only the fields that change: company name, full address with state, Tax ID, ' +
       'VAT ID, invoice email. The merged company is decided as a checkout decides its buyer, and saved only when a purchase would ' +
-      'accept it. Every refusal is 409 target_state_conflict with `billingDetailsConflictDetails` and saves nothing: `{ field, rule }` ' +
+      'accept it. Every purchase refusal is 409 target_state_conflict with `billingDetailsConflictDetails` and saves nothing: `{ field, rule }` ' +
       'for a field a purchase refuses (`rule` a `purchaseRefusalRule`; `field` one of `billing.kind`, `billing.vat_id`, ' +
       '`billing.tax_id`, `billing.address.state`, `billing.invoice_email`), `vat_id_invalid` at `billing.vat_id` when VIES does not ' +
       'know the VAT ID; `viesUnavailableDetails` (`field: billing.vat_id`, `rule: vies_unavailable`) when VIES did not answer within ' +
@@ -3961,10 +3963,10 @@ export const ROUTES: readonly RouteEntry[] = [
       'edit creates no payment, activates no plan, pays no invoice, clears no dunning and lifts no lock. A person account from before ' +
       'company-only purchases is saved without these checks; it cannot buy. ' +
       '`400 validation_error` saves nothing; `details.fields` names each field: a body the schema refuses ' +
-      "(`rule` the schema's issue code, `field` its path); a sent `company_name` or `address` field that is only dashes, dots or spaces " +
+      "(`rule` the schema's issue code, `field` its path or `body`); a sent `company_name` or `address` field that is only dashes, dots or spaces " +
       'after trimming (`rule: placeholder`, one entry per field, checked before the account is read, so before the 404); a VAT ID on a ' +
-      "person's details (`field: vat_id`, `rule: company_only`); a VAT ID longer than 20 characters with its country prefix " +
-      '(`field: vat_id`, `rule: too_big`).',
+      "person's details (`field: vat_id`, `rule: company_only`); a VAT ID longer than 20 characters as sent (the schema's) or " +
+      'with its country prefix added (`field: vat_id`, `rule: too_big`).',
   },
   {
     method: 'POST', path: '/api/billing/change', section: 'billing',
