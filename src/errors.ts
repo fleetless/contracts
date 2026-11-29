@@ -1310,6 +1310,30 @@ export const ERROR_CODES = [
    */
   'plan_purchase_closed',
 
+  // 2026-11-29 — refusals the cloud already answered without a code here (fleetless/fleetless#1291, André's
+  // decision: all four named, these two as new codes). Before the collections, whose codes a test holds to be the last.
+  /**
+   * `403`: an Owner of this organization must accept the current Terms before
+   * this request: a customer order (the checkout start, an intent's display
+   * and confirm, a paid change), a plan change, or inviting another Owner.
+   * Answered only where the cloud's Terms gate is on, and before the request
+   * is decided: nothing is stored or charged. Not `forbidden`: the caller's
+   * role is not what is refused, an Owner who has not accepted gets the same
+   * answer. Accept the Terms in the console, then send the request again. No
+   * details payload.
+   */
+  'legal_acceptance_required',
+  /**
+   * `423`: this is a single-organization Enterprise instance whose licence
+   * has lapsed, so its administration is read-only until the licence is
+   * renewed. Every route the cloud classes as administration answers it
+   * before the request is validated or anything is written; reads, sign-in
+   * and robot traffic go on. Never answered by a multi-tenant cloud such as
+   * fleetless.dev. Retrying does not help until the licence is renewed. No
+   * details payload.
+   */
+  'instance_read_only',
+
   // 2026-11-04 — app collections.
   /**
    * `409`: the record cannot be deleted, or an import cannot delete it,

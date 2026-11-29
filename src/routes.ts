@@ -1843,7 +1843,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Invites an address onto the team and returns the accept link.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 201,
     params: [], query: null, request: createTeamInviteRequest, response: teamInvite,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'email_taken'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'email_taken', 'legal_acceptance_required'], transport: 'http',
     notes:
       '**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into ' +
       'a different space. `tier` is required, because "I did not think about it" and "I meant developer" must not be the same request on the ' +
@@ -3727,7 +3727,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Prepares a nonbinding downward-plan decision and its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: planChangePrepareRequest, response: planChangePrepareResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required'], transport: 'http',
     notes: 'Owner only. Persists a prepared change reference and a short-lived display, without mutating the plan, pending_change, or legal acceptance. A same-key, same-input retry while undecided returns the same change_id with a fresh display. A Basic cancellation reason belongs only in the final PUT. ' +
       'A cancellation to Basic never waits for the VAT treatment; a lower paid plan names its gross, so while the account\'s VAT treatment ' +
       'is unresolved this route and the PUT answer 409 target_state_conflict with `{ field: billing.vat_id, rule: purchase_eligibility_pending }`.',
@@ -3737,7 +3737,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: "Confirms a prepared downward-plan decision with its C.4 proof.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: planChangeRequest, response: orgPlan,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required'], transport: 'http',
     notes:
       'Owner tier, and **downward only**: a prior prepare returns change_id and a displayed snapshot; this final PUT requires its confirmation_proof and the same operation_key, target_plan and keep. Only Basic permits cancellation_reason (at most 500 input characters). The reason is final idempotency metadata, not price or legal evidence. An exact replay returns the original result; a changed reason with the same key conflicts before effect. The decision and legal acceptance commit together. This route moves the org to a lower plan or cancels it outright to Basic. It never moves the org ' +
       'up — an upgrade or an add-on goes through the billing routes instead (`POST /api/billing/checkout`, `POST /api/billing/change`). ' +
@@ -3824,7 +3824,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: "Decides a company's first paid plan and returns its order summary to confirm.",
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 201,
     params: [], query: null, request: checkoutRequest, response: checkoutStartResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', ...BILLING_OFF, ...MOLLIE],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', 'instance_read_only', ...BILLING_OFF, ...MOLLIE],
     transport: 'http',
     notes:
       'Basic stays free for every payer. The start decides in this request, VIES included: a busy VIES is retried for up to 15 seconds ' +
@@ -3885,7 +3885,7 @@ export const ROUTES: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [{ name: 'id', description: 'The eligible intent ID returned by checkout or billing change.' }],
     query: null, request: billingDecisionDisplayRequest, response: billingDecisionDisplayResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict', 'plan_purchase_closed'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required'], transport: 'http',
     notes:
       'Owner only, Cache-Control: no-store. Cloud persists the snapshot and proof hash for an eligible current checkout or paid-change ' +
       'intent of this Owner and org. A checkout start already returns its display; this route issues one for a paid change, and a fresh ' +
@@ -3901,7 +3901,7 @@ export const ROUTES: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
     params: [{ name: 'id', description: 'The intent ID returned by the start or lookup response.' }],
     query: null, request: purchaseIntentConfirmRequest, response: purchaseIntentResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict', 'plan_limit', 'rate_limited', 'plan_purchase_closed', ...BILLING_OFF, ...MOLLIE], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict', 'plan_limit', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...MOLLIE], transport: 'http',
     notes:
       'Checkout and paid-change decisions require confirmation_proof along with the operation key, quote revision and buyer fingerprint ' +
       'shown in the persisted C.4 display. Cloud rechecks buyer, quote, selection, legal references, period and current state under the ' +
@@ -3945,7 +3945,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: "Edits the company's billing details; details a purchase would refuse are not saved.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: billingDetailsUpdate, response: billingView,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'validation_error', 'not_found', 'target_state_conflict', 'instance_read_only'], transport: 'http',
     notes:
       '404 not_found when no billing account exists. Send only the fields that change: company name, full address with state, Tax ID, ' +
       'VAT ID, invoice email. The merged company is decided as a checkout decides its buyer, and saved only when a purchase would ' +
@@ -3973,7 +3973,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: "Records a nonbinding paid-change intent for a plan, cycle or add-on target.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: billingChangeRequest, response: billingChangeResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', ...BILLING_OFF, ...MOLLIE],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...MOLLIE],
     transport: 'http',
     notes:
       'The request names an absolute plan/cycle/add-on target and a fresh operation_key per selection. Start is nonbinding for every ' +
