@@ -108,7 +108,7 @@ describe('the route entries', () => {
       // The schema's own refinements arrive as `rule: custom` with the name in `message` (`checkoutRequest`'s superRefine).
       'rule: custom', 'vat_id_required', 'tax_id_required', 'us_state_required',
       // `saveCheckoutDraft` keeps only a body that parses.
-      'not even the draft', 'body that parses is first saved', 'before the paid-plans and Terms gates', 'come before the save and keep nothing']) {
+      'not even the draft', 'body that parses is first saved', 'before the paid-plans and Terms gates', 'Nothing is kept for a caller who is not an Owner']) {
       expect(entry.notes, word).toContain(word)
     }
     expect(entry.notes).not.toContain('stores nothing but the draft')

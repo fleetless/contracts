@@ -1271,8 +1271,12 @@ export const ERROR_CODES = [
    * change, the payment method, cancel, resume, a plan change and its
    * withdrawal, the legal offers' display and decisions, the organization's
    * deletion), the Owner-only reads of those declarations, recovering a
-   * robot's job, and starting a live camera. Edit mode otherwise carries the organisation Owner's rights,
-   * including member administration and credential rotation.
+   * robot's job, and starting a live camera. Also refused, where the request
+   * decides it: an intent's confirm of a checkout or a paid change, an Owner
+   * invite and its reissue (every invite while the cloud's Terms gate is on),
+   * purging collection history, and the controller register. Edit mode
+   * otherwise carries the organisation Owner's rights, including member
+   * administration other than inviting an Owner, and credential rotation.
    *
    * Distinct from `support_read_only`, which is about a session's mode on a
    * route it could otherwise reach: this is a route no support session
@@ -1321,12 +1325,14 @@ export const ERROR_CODES = [
    * `403`: an Owner of this organization must accept the current Terms before
    * this request: a customer order (the checkout start, an intent's display
    * and confirm, a paid change), a plan change, or inviting another Owner.
-   * Answered only where the cloud's Terms gate is on, and before the request
-   * is decided: nothing is decided or charged. The checkout still keeps a body
+   * Answered only where the cloud's Terms gate is on, before anything is
+   * decided or charged. The checkout still keeps a body
    * its schema accepts as the draft, so the form is there after the Terms.
    * Not `forbidden`: it is the organization's acceptance that is missing, not
-   * the caller's right; every caller gets it until an Owner accepts the
-   * current Terms, on the billing routes before `tier_required`. Accept the
+   * the caller's right; on the billing and plan-change routes every caller
+   * gets it, before `tier_required`, until an Owner accepts the current Terms;
+   * on the invite only an Owner inviting another Owner, after `tier_required`.
+   * Accept the
    * Terms in the console, then send the request again. No details payload.
    */
   'legal_acceptance_required',
