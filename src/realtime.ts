@@ -270,8 +270,11 @@ export type SubscribeError = z.infer<typeof subscribeError>
 
 /**
  * One datapoint sample pushed to a subscriber. The current value arrives
- * immediately on subscribe, then every change. `timestamp_ms` semantics as
- * in `datapointValue` (capture time; cloud-observed for `bridge_state`).
+ * immediately on subscribe, then every live value. A value the robot replays
+ * from its buffer after an outage is not pushed, also when it becomes the
+ * current value: it arrives through history (fleetless/fleetless#1301).
+ * `timestamp_ms` semantics as in `datapointValue` (capture time;
+ * cloud-observed for `bridge_state`).
  */
 export const datapointEvent = z.object({
   type: z.literal('datapoint'),
