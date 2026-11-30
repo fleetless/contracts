@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.5.0] — 2026-11-30
+
 ### Added
 
 - **Overview settings per robot** (fleetless/fleetless#1336).
