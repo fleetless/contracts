@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.4.2] — 2026-11-30
+
 ### Changed
 
 - **`LATEST_BRIDGE_VERSION` is 6.6.4** (fleetless/fleetless#1222), the newest
