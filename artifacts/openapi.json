@@ -38653,7 +38653,8 @@
               "properties": {
                 "path": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Where in the document, as a dotted path such as `datapoints.battery.topic`; `(document)` for the whole file."
                 },
                 "slug": {
                   "anyOf": [
@@ -38663,22 +38664,26 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The entry the finding belongs to, or `null` when it belongs to none."
                 },
                 "code": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "A stable code to branch on, such as `unknown_topic`."
                 },
                 "message": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "One sentence for a person."
                 },
                 "severity": {
                   "type": "string",
                   "enum": [
                     "error",
                     "warning"
-                  ]
+                  ],
+                  "description": "`error` blocks a publish; `warning` never does."
                 }
               },
               "required": [
@@ -40042,7 +40047,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "The document the source parses to; `null` for YAML that is not a Fleetless configuration."
           },
           "issues": {
             "type": "array",
@@ -40051,7 +40057,8 @@
               "properties": {
                 "path": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Where in the document, as a dotted path such as `datapoints.battery.topic`; `(document)` for the whole file."
                 },
                 "slug": {
                   "anyOf": [
@@ -40061,22 +40068,26 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The entry the finding belongs to, or `null` when it belongs to none."
                 },
                 "code": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "A stable code to branch on, such as `unknown_topic`."
                 },
                 "message": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "One sentence for a person."
                 },
                 "severity": {
                   "type": "string",
                   "enum": [
                     "error",
                     "warning"
-                  ]
+                  ],
+                  "description": "`error` blocks a publish; `warning` never does."
                 }
               },
               "required": [
@@ -40087,10 +40098,12 @@
                 "severity"
               ],
               "additionalProperties": false
-            }
+            },
+            "description": "Every finding, as the draft would show it after a save."
           },
           "publishable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "`true` when `doc` is not `null` and no issue has `severity: \"error\"`."
           }
         },
         "required": [
@@ -42098,7 +42111,8 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 120
+            "maxLength": 120,
+            "description": "1 to 120 characters, unique among the organization's live tokens."
           },
           "robot_ids": {
             "minItems": 1,
@@ -42112,6 +42126,7 @@
             "description": "Robots of the organization; one of another organization answers `404 not_found`."
           },
           "expires_in_days": {
+            "description": "Days from now, 1 to 365. Not with `expires_at`.",
             "type": "integer",
             "minimum": 1,
             "maximum": 365
@@ -42138,7 +42153,8 @@
               "id": {
                 "type": "string",
                 "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "The token's id: the target of the management routes, and the author id in the configuration history."
               },
               "name": {
                 "type": "string",
@@ -42166,12 +42182,14 @@
               "expires_at": {
                 "type": "string",
                 "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When it stops working; a request after it answers `401 token_expired`."
               },
               "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When an Owner made it."
               },
               "created_by": {
                 "anyOf": [
@@ -42181,12 +42199,14 @@
                       "id": {
                         "type": "string",
                         "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The member's id."
                       },
                       "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 200
+                        "maxLength": 200,
+                        "description": "The member's display name, or the local part of the email address. Never a full address."
                       }
                     },
                     "required": [
@@ -42211,7 +42231,8 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "The last rotation; `null` when it was never rotated."
               },
               "last_used_at": {
                 "anyOf": [
@@ -42251,7 +42272,8 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "`owner` or `plan`; `null` while the token is live."
               }
             },
             "required": [
@@ -42267,7 +42289,8 @@
               "revoked_at",
               "revoked_reason"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "description": "The token's metadata, as the listing shows it."
           },
           "token": {
             "type": "string",
@@ -42673,7 +42696,8 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The token's id: the target of the management routes, and the author id in the configuration history."
           },
           "name": {
             "type": "string",
@@ -42701,12 +42725,14 @@
           "expires_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+            "description": "When it stops working; a request after it answers `401 token_expired`."
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+            "description": "When an Owner made it."
           },
           "created_by": {
             "anyOf": [
@@ -42716,12 +42742,14 @@
                   "id": {
                     "type": "string",
                     "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The member's id."
                   },
                   "name": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "The member's display name, or the local part of the email address. Never a full address."
                   }
                 },
                 "required": [
@@ -42746,7 +42774,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "The last rotation; `null` when it was never rotated."
           },
           "last_used_at": {
             "anyOf": [
@@ -42786,7 +42815,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "`owner` or `plan`; `null` while the token is live."
           }
         },
         "required": [
@@ -42815,7 +42845,8 @@
                 "id": {
                   "type": "string",
                   "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "The token's id: the target of the management routes, and the author id in the configuration history."
                 },
                 "name": {
                   "type": "string",
@@ -42843,12 +42874,14 @@
                 "expires_at": {
                   "type": "string",
                   "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                  "description": "When it stops working; a request after it answers `401 token_expired`."
                 },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                  "description": "When an Owner made it."
                 },
                 "created_by": {
                   "anyOf": [
@@ -42858,12 +42891,14 @@
                         "id": {
                           "type": "string",
                           "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
                         },
                         "name": {
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 200
+                          "maxLength": 200,
+                          "description": "The member's display name, or the local part of the email address. Never a full address."
                         }
                       },
                       "required": [
@@ -42888,7 +42923,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The last rotation; `null` when it was never rotated."
                 },
                 "last_used_at": {
                   "anyOf": [
@@ -42928,7 +42964,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "`owner` or `plan`; `null` while the token is live."
                 }
               },
               "required": [
@@ -42945,7 +42982,8 @@
                 "revoked_reason"
               ],
               "additionalProperties": false
-            }
+            },
+            "description": "Live tokens and those revoked within 90 days, oldest first."
           }
         },
         "required": [
@@ -54007,7 +54045,8 @@
               "properties": {
                 "path": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Where in the document, as a dotted path such as `datapoints.battery.topic`; `(document)` for the whole file."
                 },
                 "slug": {
                   "anyOf": [
@@ -54017,22 +54056,26 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The entry the finding belongs to, or `null` when it belongs to none."
                 },
                 "code": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "A stable code to branch on, such as `unknown_topic`."
                 },
                 "message": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "One sentence for a person."
                 },
                 "severity": {
                   "type": "string",
                   "enum": [
                     "error",
                     "warning"
-                  ]
+                  ],
+                  "description": "`error` blocks a publish; `warning` never does."
                 }
               },
               "required": [
@@ -59572,11 +59615,13 @@
         "type": "object",
         "properties": {
           "name": {
+            "description": "A new name, unique among the organization's live tokens.",
             "type": "string",
             "minLength": 1,
             "maxLength": 120
           },
           "robot_ids": {
+            "description": "The new list of robots, replacing the old one.",
             "minItems": 1,
             "maxItems": 100,
             "type": "array",

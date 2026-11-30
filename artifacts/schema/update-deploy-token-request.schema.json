@@ -3,11 +3,13 @@
   "type": "object",
   "properties": {
     "name": {
+      "description": "A new name, unique among the organization's live tokens.",
       "type": "string",
       "minLength": 1,
       "maxLength": 120
     },
     "robot_ids": {
+      "description": "The new list of robots, replacing the old one.",
       "minItems": 1,
       "maxItems": 100,
       "type": "array",

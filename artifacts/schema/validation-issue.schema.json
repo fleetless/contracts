@@ -4,7 +4,8 @@
   "properties": {
     "path": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Where in the document, as a dotted path such as `datapoints.battery.topic`; `(document)` for the whole file."
     },
     "slug": {
       "anyOf": [
@@ -14,22 +15,26 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "The entry the finding belongs to, or `null` when it belongs to none."
     },
     "code": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "A stable code to branch on, such as `unknown_topic`."
     },
     "message": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "One sentence for a person."
     },
     "severity": {
       "type": "string",
       "enum": [
         "error",
         "warning"
-      ]
+      ],
+      "description": "`error` blocks a publish; `warning` never does."
     }
   },
   "required": [

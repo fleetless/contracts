@@ -33,6 +33,8 @@ version.
   (`{ doc, issues, publishable }`).
 - **`configAuthor.kind`**, optional: `member` or `deploy_token`. Absent means
   a member. For a token, `id` and `name` are the token's.
+- **`validationIssue` describes its fields**: `path`, `slug`, `code`,
+  `message` and `severity`, wherever an issue appears.
 - **Two deletion-journal kinds for deploy tokens.** `journalIntentV2Body`
   gains `deploy_token.revoke` (`org_id`, `token_id`, `reason`: `owner` or
   `plan`) and `deploy_token.rotate_old` (`org_id`, `token_id`,
