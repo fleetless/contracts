@@ -442,6 +442,9 @@ export {
   robotDeleteQuery,
   // Robot rename, slug rename.
   patchRobotRequest,
+  MAX_OVERVIEW_SETTINGS_SLUGS,
+  robotOverviewSettings,
+  patchRobotOverviewSettingsRequest,
   renameSlugRequest,
   renameSlugResponse,
   slugUsageResponse,
@@ -460,6 +463,8 @@ export type {
   OrgHealthQuery,
   RobotDeleteQuery,
   PatchRobotRequest,
+  RobotOverviewSettings,
+  PatchRobotOverviewSettingsRequest,
   RenameSlugRequest,
   RenameSlugResponse,
   SlugUsageResponse,

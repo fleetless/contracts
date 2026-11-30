@@ -9,6 +9,18 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **Overview settings per robot** (fleetless/fleetless#1336).
+  `GET /api/robots/:id/overview-settings` and
+  `PATCH /api/robots/:id/overview-settings` read and change what the
+  Console's Overview of a robot shows, once for the whole organization:
+  `robotOverviewSettings` (`camera`, `datapoints`, `controls`; `null` means
+  never chosen, each list at most 200 slugs) and
+  `patchRobotOverviewSettingsRequest` (every key optional, strict). Slugs are
+  not checked against the published configuration, so an unpublished one is
+  kept.
+
 ## [19.4.2] — 2026-11-30
 
 ### Changed

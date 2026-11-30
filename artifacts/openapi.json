@@ -6844,6 +6844,110 @@
         "description": "A robot outside the caller's org answers `404`, as an unknown id does. A full cascade — everything the robot produced goes, except the audit trail, which is a record of what happened and must survive the thing it happened to. An open live session is `409 robot_in_use` unless `?force=true` is passed, matched as the bare string so the caller has to actually say it. A cascade that fails partway is `500 robot_deletion_partial` with the progress, never a bare `internal_error` that would read as \"nothing happened\"."
       }
     },
+    "/api/robots/{id}/overview-settings": {
+      "get": {
+        "operationId": "get_api_robots_id_overview_settings",
+        "summary": "Reads what the Console's Overview of the robot shows, chosen once for the organization.",
+        "tags": [
+          "robots"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The robot's uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/robot-overview-settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "No choice yet reads as three `null`s. A robot outside the caller's org answers `404`, as an unknown id does."
+      },
+      "patch": {
+        "operationId": "patch_api_robots_id_overview_settings",
+        "summary": "Changes what the Console's Overview of the robot shows, for everyone in the organization.",
+        "tags": [
+          "robots"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The robot's uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/robot-overview-settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `validation_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Answers the whole record after the write. A key present replaces its value, `null` resets it, a missing key leaves it. Lists are de-duplicated, the first occurrence kept. Slugs are not checked against the published configuration. The robot is looked up before the body is parsed, so another org's robot is `404` whether or not the body is also malformed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/patch-robot-overview-settings-request"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/robots/{id}/deletion-preview": {
       "get": {
         "operationId": "get_api_robots_id_deletion_preview",
@@ -46702,6 +46806,62 @@
         },
         "additionalProperties": false
       },
+      "patch-robot-overview-settings-request": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The camera the Overview shows. `null`: never chosen."
+          },
+          "datapoints": {
+            "anyOf": [
+              {
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The datapoints the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none."
+          },
+          "controls": {
+            "anyOf": [
+              {
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The controls the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none."
+          }
+        },
+        "additionalProperties": false
+      },
       "patch-robot-request": {
         "type": "object",
         "properties": {
@@ -56418,6 +56578,67 @@
         },
         "required": [
           "robots"
+        ],
+        "additionalProperties": false
+      },
+      "robot-overview-settings": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The camera the Overview shows. `null`: never chosen."
+          },
+          "datapoints": {
+            "anyOf": [
+              {
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The datapoints the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none."
+          },
+          "controls": {
+            "anyOf": [
+              {
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The controls the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none."
+          }
+        },
+        "required": [
+          "camera",
+          "datapoints",
+          "controls"
         ],
         "additionalProperties": false
       },

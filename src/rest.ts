@@ -2180,6 +2180,40 @@ export type OrgUsageResponse = z.infer<typeof orgUsageResponse>
 export const patchRobotRequest = z.object({ name: z.string().min(1).max(63) }).strict()
 export type PatchRobotRequest = z.infer<typeof patchRobotRequest>
 
+/** The most slugs one list of `robotOverviewSettings` holds. */
+export const MAX_OVERVIEW_SETTINGS_SLUGS = 200
+
+/**
+ * `GET`/`PATCH /api/robots/:id/overview-settings`: what the Console's
+ * Overview of one robot shows, chosen once for the whole organization.
+ *
+ * `null` means "never chosen", not "none": the Console then shows its
+ * default (the first camera; every datapoint and every control). An empty
+ * list is a choice of nothing. The slugs are not checked against the
+ * published configuration: a slug that is not published (yet, or any more)
+ * is kept, so a choice survives a publish that drops a datapoint for a
+ * while.
+ */
+export const robotOverviewSettings = z.object({
+  camera: slug.nullable().meta({ description: 'The camera the Overview shows. `null`: never chosen.' }),
+  datapoints: z.array(slug).max(MAX_OVERVIEW_SETTINGS_SLUGS).nullable().meta({
+    description: 'The datapoints the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none.',
+  }),
+  controls: z.array(slug).max(MAX_OVERVIEW_SETTINGS_SLUGS).nullable().meta({
+    description: 'The controls the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none.',
+  }),
+})
+export type RobotOverviewSettings = z.infer<typeof robotOverviewSettings>
+
+/**
+ * `PATCH /api/robots/:id/overview-settings`. A key present replaces its
+ * value, `null` resets it to "never chosen", a missing key leaves it. Strict:
+ * an unknown key is refused rather than dropped. `{}` is valid and changes
+ * nothing.
+ */
+export const patchRobotOverviewSettingsRequest = robotOverviewSettings.partial().strict()
+export type PatchRobotOverviewSettingsRequest = z.infer<typeof patchRobotOverviewSettingsRequest>
+
 /**
  * `POST /api/robots/:id/config/rename-slug` — atomic server-side rename:
  * rewrites the **draft** config and every app lock naming

@@ -287,7 +287,7 @@ import { invokeOrServiceResponse, historyResponse } from '../src/rest.js'
 import { latencyBucket, robotLatencySeries, orgLatencyQuery, orgLatencyResponse } from '../src/rest.js'
 import { orgUsageQuery, orgUsageResponse } from '../src/rest.js'
 import { orgHealthQuery, patchRobotResponse, robotDeleteQuery, serviceCallResponse } from '../src/rest.js'
-import { patchRobotRequest, renameSlugRequest, renameSlugResponse, slugUsageResponse } from '../src/rest.js'
+import { patchRobotOverviewSettingsRequest, patchRobotRequest, renameSlugRequest, robotOverviewSettings, renameSlugResponse, slugUsageResponse } from '../src/rest.js'
 import { assetSyncRequest, assetSyncResponse, assetsClearResponse, urdfCompleteness } from '../src/assets.js'
 import { updateAppRequest } from '../src/apps.js'
 import {
@@ -784,6 +784,8 @@ export const exportedSchemas = {
   'feedback-request': feedbackRequest,
   'feedback-response': feedbackResponse,
   'patch-robot-request': patchRobotRequest,
+  'robot-overview-settings': robotOverviewSettings,
+  'patch-robot-overview-settings-request': patchRobotOverviewSettingsRequest,
   'rename-slug-request': renameSlugRequest,
   'rename-slug-response': renameSlugResponse,
   'slug-usage-response': slugUsageResponse,
@@ -1249,7 +1251,7 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'org-latency-query', 'audit-query', 'org-usage-query',
   'introspection-query', 'introspection-summary-query', 'types-query',
   'patch-org-request', 'patch-auth-me-request',
-  'patch-robot-request', 'rename-slug-request',
+  'patch-robot-request', 'patch-robot-overview-settings-request', 'rename-slug-request',
   'put-datapoint-display-request',
 
   // --- Request bodies and queries the route manifest names ----------------
@@ -1384,7 +1386,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'robot-jobs-response', 'asset-sync-response', 'assets-clear-response',
   'invoke-or-service-response', 'history-response',
   'app-list-response', 'server-key-list-response',
-  'patch-org-response', 'patch-robot-response',
+  'patch-org-response', 'patch-robot-response', 'robot-overview-settings',
   'joint-state-put-response', 'robot-token-rotate-response', 'service-call-response',
 
   // --- Embedded shapes the SDK re-exports as types -------------------------
