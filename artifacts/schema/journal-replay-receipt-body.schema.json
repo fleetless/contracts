@@ -169,7 +169,9 @@
               "instance.serial_rotate_old",
               "instance.license_revoke",
               "instance.reporter_key_revoke",
-              "instance.instance_key_revoke"
+              "instance.instance_key_revoke",
+              "deploy_token.revoke",
+              "deploy_token.rotate_old"
             ]
           },
           "apply_result": {

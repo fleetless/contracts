@@ -172,6 +172,7 @@ const authorityRequiredKinds = new Set([
   'mcp_client.revoke', 'mcp_central_client.revoke',
   'instance.serial_lock', 'instance.serial_rotate_old', 'instance.license_revoke',
   'instance.reporter_key_revoke', 'instance.instance_key_revoke',
+  'deploy_token.revoke', 'deploy_token.rotate_old',
 ])
 const operationResult = z.strictObject({
   sequence: positiveInteger, operation_id: uuid, kind: intentKind,
