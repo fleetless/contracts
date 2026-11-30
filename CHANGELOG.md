@@ -9,6 +9,14 @@ version.
 
 ## [Unreleased]
 
+### Changed
+
+- **`bridgeFailsafeWatchdog`'s `self_test` covers publishers that were not
+  ready** (fleetless/fleetless#1124). The `reason` and `lateness_ms`
+  descriptions add a failsafe process that did not get its publishers ready
+  within 20 s, and `state`'s `ok` says it got them ready. Text only; no shape
+  changed.
+
 ## [19.5.0] — 2026-11-30
 
 ### Added
