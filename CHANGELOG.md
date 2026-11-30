@@ -16,6 +16,10 @@ version.
   on is pending, it is the version the bridge last reported. A later
   cloud-only version does not count as running before the robot has applied
   the one ahead of it. Description only; no shape changed.
+- **`TERMS_VERSION` and `DPA_VERSION` say they are the first versions**
+  (fleetless/fleetless#1322). They name Terms 1.0 and DPA 1.0, effective
+  1 November 2026, not the versions in force; the cloud names those, and each
+  stored acceptance carries its own reference. Comment only; no value changed.
 
 ## [19.4.1] — 2026-11-29
 
