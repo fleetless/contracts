@@ -26,6 +26,11 @@ export const legalTextReferences = z.object({
 }).strict()
 export type LegalTextReferences = z.infer<typeof legalTextReferences>
 
+/**
+ * The first published Terms and DPA (1.0, effective 1 November 2026), not the versions in force.
+ * The cloud names those for new acceptances, and every stored acceptance carries its own
+ * `legalDocumentReference`, so a new legal version needs no contracts release.
+ */
 export const TERMS_VERSION = '1.0'
 export const TERMS_VERSION_DATE = '2026-11-01'
 export const TERMS_VERSION_URL = 'https://fleetless.dev/terms/v1.0/'
