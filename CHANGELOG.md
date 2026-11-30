@@ -20,6 +20,14 @@ version.
   `patchRobotOverviewSettingsRequest` (every key optional, strict). Slugs are
   not checked against the published configuration, so an unpublished one is
   kept.
+- **Built-in alerts on `bridge_state`** (fleetless/fleetless#1336).
+  `datapointAlertRow` gains `built_in` and `field`, and
+  `orgFiringAlertsResponse` with it. Every robot has two built-in alerts:
+  `robot_offline` (`error`, `field: "online"`, fires 60 s after the
+  connection drops) and `low_bandwidth` (`warning`,
+  `field: "low_bandwidth"`, fires while the robot reports the mode). A
+  configured alert has `built_in: false` and `field: null`, which is also
+  what a row from an older cloud parses to.
 
 ## [19.4.2] — 2026-11-30
 

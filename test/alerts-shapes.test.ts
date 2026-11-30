@@ -169,6 +169,34 @@ describe('alertListResponse / orgFiringAlertsResponse', () => {
   })
 })
 
+describe('built-in alerts: built_in and field', () => {
+  it('a row from a cloud without the fields reads as a configured alert', () => {
+    const parsed = datapointAlert.parse(VALID_ALERT)
+    expect(parsed.built_in).toBe(false)
+    expect(parsed.field).toBeNull()
+  })
+
+  it('a built-in row on bridge_state parses, in both responses', () => {
+    const builtin = {
+      ...VALID_ALERT,
+      slug: 'bridge_state',
+      name: 'Robot offline',
+      severity: 'error' as const,
+      condition: { kind: 'equals' as const, value: false },
+      built_in: true,
+      field: 'online',
+    }
+    expect(datapointAlert.parse(builtin)).toMatchObject({ built_in: true, field: 'online' })
+    expect(alertListResponse.safeParse({ alerts: [builtin] }).success).toBe(true)
+    const firing = orgFiringAlertsResponse.parse({ alerts: [{ ...builtin, state: 'firing', robot_name: 'ranger-x1' }] })
+    expect(firing.alerts[0]).toMatchObject({ built_in: true, field: 'online' })
+  })
+
+  it('refuses an empty field', () => {
+    expect(datapointAlert.safeParse({ ...VALID_ALERT, field: '' }).success).toBe(false)
+  })
+})
+
 describe('datapointDisplay / putDatapointDisplayRequest', () => {
   it('null means auto-scale on both bounds', () => {
     expect(datapointDisplay.parse({ y_min: null, y_max: null })).toEqual({ y_min: null, y_max: null })

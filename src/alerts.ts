@@ -135,6 +135,24 @@ export const datapointAlertRow = z.object({
    */
   last_value: z.unknown().nullable(),
   created_at: z.iso.datetime(),
+  /**
+   * `true` for the two alerts every robot has without any configuration, on
+   * the built-in datapoint `bridge_state`: `robot_offline` ("Robot offline",
+   * `error`, fires 60 s after the connection drops, never for a robot that
+   * never connected) and `low_bandwidth` ("Low bandwidth", `warning`, fires
+   * while the robot reports the mode). They cannot be switched off or tuned,
+   * and no configuration can shadow them: `bridge_state` is a reserved slug.
+   * Defaulted so a row from a cloud older than the field reads as a
+   * configured alert.
+   */
+  built_in: z.boolean().default(false),
+  /**
+   * The field of the datapoint's value the condition reads: `online` or
+   * `low_bandwidth` of `bridge_state` for the built-ins. `null` for a
+   * configured alert, whose field is the datapoint's own (its `field` in the
+   * configuration). Defaulted to `null` for a row from an older cloud.
+   */
+  field: z.string().min(1).nullable().default(null),
 })
 export type DatapointAlertRow = z.infer<typeof datapointAlertRow>
 
