@@ -9,7 +9,9 @@ import { slug } from './common.js'
  * definition and the runtime state (`state`, `state_since`, `last_value`) are
  * read together, and the cloud evaluates it at ingest.
  *
- * **The definitions live in the configuration document.** The alert definition
+ * **The definitions live in the configuration document**, except for the two
+ * built-in alerts on `bridge_state`, which the cloud defines for every robot
+ * (`datapointAlertRow.built_in`). The alert definition
  * is `config.ts`'s `datapointAlert`, nested under the datapoint it watches; the
  * chart bounds are `datapointChart`. They take effect on publish, not
  * immediately — in exchange, every change is versioned, comparable, revertible.
@@ -99,9 +101,11 @@ export type AlertState = z.infer<typeof alertState>
  *
  * **`Row` is a name the shape outgrew**, kept only to keep it apart from
  * `config.ts`'s `datapointAlert`, which is the definition an author writes.
- * Nothing is stored in this shape: the definition comes out of the published
- * document and the runtime state out of `datapoint_alert_state`, and the
- * cloud joins the two per request (`routes/alerts.ts`'s `toWire`).
+ * Nothing is stored in this shape: the definition of a configured alert comes
+ * out of the published document, the definition of the two built-in alerts
+ * on `bridge_state` (`built_in: true`) out of the cloud's code, and the
+ * runtime state out of `datapoint_alert_state`; the cloud joins them per
+ * request (`routes/alerts.ts`'s `toWire`).
  *
  * **There are no mail settings here.** The configuration format has no mail
  * fields, so no alert can send one, and a shape describing recipients would
