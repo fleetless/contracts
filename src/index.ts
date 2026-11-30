@@ -391,6 +391,7 @@ export {
   robotDetailResponse,
   configAuthor,
   configDraftResponse,
+  configDraftTypeFetch,
   putConfigDraftRequest,
   publishConfigResponse,
   configVersionsResponse,

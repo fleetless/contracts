@@ -9,6 +9,16 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`type_fetch` on a draft answer** (fleetless/fleetless#898).
+  `configDraftResponse` gains an optional `type_fetch`
+  (`configDraftTypeFetch`): `fetched`, `unresolved` and `pending` list the
+  message types the draft names that the cloud had not stored, by what the
+  request did about them, and `robot` says whether it could ask (`online`,
+  `offline`). Absent when nothing was missing, and from a server that
+  predates the field.
+
 ### Changed
 
 - **`bridgeFailsafeWatchdog`'s `self_test` covers publishers that were not
