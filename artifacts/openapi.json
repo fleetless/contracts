@@ -38375,6 +38375,48 @@
               ],
               "additionalProperties": false
             }
+          },
+          "type_fetch": {
+            "description": "Which message types the draft names were missing, and what this request did about them. Absent when nothing was missing or the draft is not a document. Absent when the server predates this field.",
+            "type": "object",
+            "properties": {
+              "fetched": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types read from the robot in this request and stored. Their fields are checked in `issues`."
+              },
+              "unresolved": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Not asked again until the robot reconnects."
+              },
+              "pending": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types still missing and not read in this request: the robot is offline, the 20-type bound was reached, or the 5 s ran out. The next read or save continues with them."
+              },
+              "robot": {
+                "type": "string",
+                "enum": [
+                  "online",
+                  "offline"
+                ],
+                "description": "`offline`: nothing was asked, and every missing type is in `pending`."
+              }
+            },
+            "required": [
+              "fetched",
+              "unresolved",
+              "pending",
+              "robot"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
