@@ -2408,11 +2408,11 @@ export type RobotConfigDoc = z.infer<typeof robotConfigDoc>
  * must stay possible.
  */
 export const validationIssue = z.object({
-  path: z.string().min(1),
-  slug: z.string().nullable(),
-  code: z.string().min(1),
-  message: z.string().min(1),
-  severity: z.enum(['error', 'warning']),
+  path: z.string().min(1).meta({ description: 'Where in the document, as a dotted path such as `datapoints.battery.topic`; `(document)` for the whole file.' }),
+  slug: z.string().nullable().meta({ description: 'The entry the finding belongs to, or `null` when it belongs to none.' }),
+  code: z.string().min(1).meta({ description: 'A stable code to branch on, such as `unknown_topic`.' }),
+  message: z.string().min(1).meta({ description: 'One sentence for a person.' }),
+  severity: z.enum(['error', 'warning']).meta({ description: '`error` blocks a publish; `warning` never does.' }),
 })
 export type ValidationIssue = z.infer<typeof validationIssue>
 

@@ -2307,8 +2307,8 @@ export type SlugUsageResponse = z.infer<typeof slugUsageResponse>
  * publish of this source would let through.
  */
 export const configValidateResponse = z.object({
-  doc: robotConfigDoc.nullable(),
-  issues: z.array(validationIssue),
-  publishable: z.boolean(),
+  doc: robotConfigDoc.nullable().meta({ description: 'The document the source parses to; `null` for YAML that is not a Fleetless configuration.' }),
+  issues: z.array(validationIssue).meta({ description: 'Every finding, as the draft would show it after a save.' }),
+  publishable: z.boolean().meta({ description: '`true` when `doc` is not `null` and no issue has `severity: "error"`.' }),
 })
 export type ConfigValidateResponse = z.infer<typeof configValidateResponse>

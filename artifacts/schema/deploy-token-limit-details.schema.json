@@ -5,12 +5,14 @@
     "limit": {
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "The most live tokens an organization may hold."
     },
     "count": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "The live tokens it holds now."
     }
   },
   "required": [

@@ -49,27 +49,32 @@ const tokenName = z.string().trim().min(1).max(120)
  */
 export const deployToken = z
   .object({
-    id: z.uuid(),
+    id: z.uuid().meta({ description: 'The token\'s id: the target of the management routes, and the author id in the configuration history.' }),
     name: tokenName.meta({ description: 'Unique among the organization\'s live tokens.' }),
     scope: deployTokenScope,
     robot_ids: z.array(z.uuid()).max(DEPLOY_TOKEN_MAX_ROBOTS).meta({
       description: 'The robots the token reaches. A deleted robot leaves the list; a token with an empty list reaches nothing.',
     }),
-    expires_at: z.iso.datetime(),
-    created_at: z.iso.datetime(),
+    expires_at: z.iso.datetime().meta({ description: 'When it stops working; a request after it answers `401 token_expired`.' }),
+    created_at: z.iso.datetime().meta({ description: 'When an Owner made it.' }),
     created_by: z
-      .object({ id: z.uuid(), name: z.string().min(1).max(200) })
+      .object({
+        id: z.uuid().meta({ description: 'The member\'s id.' }),
+        name: z.string().min(1).max(200).meta({ description: 'The member\'s display name, or the local part of the email address. Never a full address.' }),
+      })
       .nullable()
       .meta({ description: 'The Owner who made it; `null` once that member is gone.' }),
-    rotated_at: z.iso.datetime().nullable(),
+    rotated_at: z.iso.datetime().nullable().meta({ description: 'The last rotation; `null` when it was never rotated.' }),
     last_used_at: z.iso.datetime().nullable().meta({ description: 'Updated at most once a minute.' }),
     revoked_at: z.iso.datetime().nullable().meta({ description: 'Revoked tokens stay listed for 90 days, then they are deleted.' }),
-    revoked_reason: deployTokenRevokedReason.nullable(),
+    revoked_reason: deployTokenRevokedReason.nullable().meta({ description: '`owner` or `plan`; `null` while the token is live.' }),
   })
   .strict()
 export type DeployToken = z.infer<typeof deployToken>
 
-export const deployTokenListResponse = z.object({ deploy_tokens: z.array(deployToken) })
+export const deployTokenListResponse = z.object({
+  deploy_tokens: z.array(deployToken).meta({ description: 'Live tokens and those revoked within 90 days, oldest first.' }),
+})
 export type DeployTokenListResponse = z.infer<typeof deployTokenListResponse>
 
 const robotIds = z
@@ -84,9 +89,9 @@ const robotIds = z
  */
 export const createDeployTokenRequest = z
   .object({
-    name: tokenName,
+    name: tokenName.meta({ description: '1 to 120 characters, unique among the organization\'s live tokens.' }),
     robot_ids: robotIds.meta({ description: 'Robots of the organization; one of another organization answers `404 not_found`.' }),
-    expires_in_days: z.number().int().min(1).max(DEPLOY_TOKEN_MAX_DAYS).optional(),
+    expires_in_days: z.number().int().min(1).max(DEPLOY_TOKEN_MAX_DAYS).optional().meta({ description: 'Days from now, 1 to 365. Not with `expires_at`.' }),
     expires_at: z.iso.datetime().optional().meta({ description: 'In the future and at most 365 days ahead.' }),
   })
   .strict()
@@ -98,21 +103,24 @@ export type CreateDeployTokenRequest = z.infer<typeof createDeployTokenRequest>
 
 /** The create and the rotate answer: the only moment `token` exists outside the caller's hands. */
 export const createDeployTokenResponse = z.object({
-  deploy_token: deployToken,
+  deploy_token: deployToken.meta({ description: 'The token\'s metadata, as the listing shows it.' }),
   token: z.string().startsWith(DEPLOY_TOKEN_PREFIX).meta({ description: 'The raw value. Shown once; it cannot be read back.' }),
 })
 export type CreateDeployTokenResponse = z.infer<typeof createDeployTokenResponse>
 
 /** Renaming a token or changing its robots. At least one key. */
 export const updateDeployTokenRequest = z
-  .object({ name: tokenName.optional(), robot_ids: robotIds.optional() })
+  .object({
+    name: tokenName.optional().meta({ description: 'A new name, unique among the organization\'s live tokens.' }),
+    robot_ids: robotIds.optional().meta({ description: 'The new list of robots, replacing the old one.' }),
+  })
   .strict()
   .refine((body) => body.name !== undefined || body.robot_ids !== undefined, { message: 'name or robot_ids is required' })
 export type UpdateDeployTokenRequest = z.infer<typeof updateDeployTokenRequest>
 
 /** `409 deploy_token_limit_reached`: the organization holds `count` live tokens of `limit`. */
 export const deployTokenLimitDetails = z.object({
-  limit: z.number().int().positive(),
-  count: z.number().int().nonnegative(),
+  limit: z.number().int().positive().meta({ description: 'The most live tokens an organization may hold.' }),
+  count: z.number().int().nonnegative().meta({ description: 'The live tokens it holds now.' }),
 })
 export type DeployTokenLimitDetails = z.infer<typeof deployTokenLimitDetails>
