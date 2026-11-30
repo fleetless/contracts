@@ -27,6 +27,11 @@ version.
   within 20 s, and `state`'s `ok` says it got them ready. Text only; no shape
   changed.
 
+### Fixed
+
+- **`datapointAlertRow.built_in` and `field` are described** in the
+  schemas, as their neighbours are. Nothing about their shape changes.
+
 ## [19.5.0] — 2026-11-30
 
 ### Added
