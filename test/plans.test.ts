@@ -23,9 +23,9 @@ describe('the plan catalogue matches the decision table (2026-09-30) as fleetles
     expect(Object.values(PLANS.enterprise.limits).every((v) => v === null)).toBe(true)
   })
   it('features', () => {
-    expect(PLANS.basic.features).toEqual({ app_mcp: false, two_factor: true, require_two_factor: false, app_oidc: false, hosted_logo: false, audit_export: true, addons: false })
-    expect(PLANS.plus.features).toEqual({ app_mcp: true, two_factor: true, require_two_factor: false, app_oidc: true, hosted_logo: true, audit_export: true, addons: false })
-    expect(PLANS.pro.features).toEqual({ app_mcp: true, two_factor: true, require_two_factor: true, app_oidc: true, hosted_logo: true, audit_export: true, addons: true })
+    expect(PLANS.basic.features).toEqual({ app_mcp: false, two_factor: true, require_two_factor: false, app_oidc: false, hosted_logo: false, audit_export: true, addons: false, deploy_tokens: false })
+    expect(PLANS.plus.features).toEqual({ app_mcp: true, two_factor: true, require_two_factor: false, app_oidc: true, hosted_logo: true, audit_export: true, addons: false, deploy_tokens: true })
+    expect(PLANS.pro.features).toEqual({ app_mcp: true, two_factor: true, require_two_factor: true, app_oidc: true, hosted_logo: true, audit_export: true, addons: true, deploy_tokens: true })
     expect(Object.values(PLANS.enterprise.features).every(Boolean)).toBe(true)
   })
   it('worldwide EUR prices in cents, monthly and yearly', () => {

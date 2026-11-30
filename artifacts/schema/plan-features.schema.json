@@ -29,6 +29,10 @@
     "addons": {
       "type": "boolean",
       "description": "Add-ons can be bought on top of the plan."
+    },
+    "deploy_tokens": {
+      "type": "boolean",
+      "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a plan without them revokes every token."
     }
   },
   "required": [
@@ -38,7 +42,8 @@
     "app_oidc",
     "hosted_logo",
     "audit_export",
-    "addons"
+    "addons",
+    "deploy_tokens"
   ],
   "additionalProperties": false
 }

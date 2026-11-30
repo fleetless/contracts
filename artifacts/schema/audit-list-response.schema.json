@@ -38,7 +38,8 @@
                   "app_user",
                   "server_key",
                   "bridge",
-                  "fleetless"
+                  "fleetless",
+                  "deploy_token"
                 ]
               },
               "id": {
