@@ -77,10 +77,13 @@ export type PlanLimits = z.infer<typeof planLimits>
  * `two_factor` (a developer may turn it on), `require_two_factor` (an owner
  * may force it org-wide), `app_oidc` (an app may federate sign-in to an
  * external IdP), `hosted_logo` (a custom logo on the app's hosted pages),
- * `audit_export` (the audit log's CSV export) and `addons` (whether add-ons
- * may be bought at all — `pro` and `enterprise`).
+ * `audit_export` (the audit log's CSV export), `addons` (whether add-ons
+ * may be bought at all — `pro` and `enterprise`) and `deploy_tokens` (an owner
+ * may make tokens that save and publish a robot's configuration from CI —
+ * `plus` and up; fleetless/fleetless#896). A move to a plan without
+ * `deploy_tokens` revokes every live token, and an upgrade revives none.
  */
-export const planFeature = z.enum(['app_mcp', 'two_factor', 'require_two_factor', 'app_oidc', 'hosted_logo', 'audit_export', 'addons'])
+export const planFeature = z.enum(['app_mcp', 'two_factor', 'require_two_factor', 'app_oidc', 'hosted_logo', 'audit_export', 'addons', 'deploy_tokens'])
 export type PlanFeature = z.infer<typeof planFeature>
 
 const FEATURE_DESCRIPTIONS: Record<PlanFeature, string> = {
@@ -91,6 +94,7 @@ const FEATURE_DESCRIPTIONS: Record<PlanFeature, string> = {
   hosted_logo: 'An app\'s hosted pages show its logo and accent colour, not only its name.',
   audit_export: 'The audit log can be exported as CSV.',
   addons: 'Add-ons can be bought on top of the plan.',
+  deploy_tokens: 'An owner may make deploy tokens that save and publish robot configurations from CI. A move to a plan without them revokes every token.',
 }
 
 export const planFeatures = z.object(
@@ -216,6 +220,7 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
       hosted_logo: false,
       audit_export: true,
       addons: false,
+      deploy_tokens: false,
     },
     prices: pricesFromEurMonth(0),
     support: 'community',
@@ -243,6 +248,7 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
       hosted_logo: true,
       audit_export: true,
       addons: false,
+      deploy_tokens: true,
     },
     prices: pricesFromEurMonth(3000),
     support: 'email',
@@ -270,6 +276,7 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
       hosted_logo: true,
       audit_export: true,
       addons: true,
+      deploy_tokens: true,
     },
     prices: pricesFromEurMonth(15000),
     support: 'priority',
@@ -297,6 +304,7 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
       hosted_logo: true,
       audit_export: true,
       addons: true,
+      deploy_tokens: true,
     },
     prices: null,
     support: 'named_contact',

@@ -288,6 +288,8 @@ import { latencyBucket, robotLatencySeries, orgLatencyQuery, orgLatencyResponse 
 import { orgUsageQuery, orgUsageResponse } from '../src/rest.js'
 import { orgHealthQuery, patchRobotResponse, robotDeleteQuery, serviceCallResponse } from '../src/rest.js'
 import { patchRobotOverviewSettingsRequest, patchRobotRequest, renameSlugRequest, robotOverviewSettings, renameSlugResponse, slugUsageResponse } from '../src/rest.js'
+import { configValidateResponse } from '../src/rest.js'
+import { createDeployTokenRequest, createDeployTokenResponse, deployToken, deployTokenLimitDetails, deployTokenListResponse, updateDeployTokenRequest } from '../src/deploy-tokens.js'
 import { assetSyncRequest, assetSyncResponse, assetsClearResponse, urdfCompleteness } from '../src/assets.js'
 import { updateAppRequest } from '../src/apps.js'
 import {
@@ -789,6 +791,14 @@ export const exportedSchemas = {
   'rename-slug-request': renameSlugRequest,
   'rename-slug-response': renameSlugResponse,
   'slug-usage-response': slugUsageResponse,
+  // Deploy tokens and the configuration dry run (fleetless/fleetless#896).
+  'config-validate-response': configValidateResponse,
+  'deploy-token': deployToken,
+  'deploy-token-list-response': deployTokenListResponse,
+  'create-deploy-token-request': createDeployTokenRequest,
+  'create-deploy-token-response': createDeployTokenResponse,
+  'update-deploy-token-request': updateDeployTokenRequest,
+  'deploy-token-limit-details': deployTokenLimitDetails,
   // Datapoint alerts and chart display config (2026-08-28
   // the alert and datapoint modal design). `alertRowCondition`,
   // `alertSeverity` and `alertState` are not registered on their own —
@@ -1252,6 +1262,7 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'introspection-query', 'introspection-summary-query', 'types-query',
   'patch-org-request', 'patch-auth-me-request',
   'patch-robot-request', 'patch-robot-overview-settings-request', 'rename-slug-request',
+  'create-deploy-token-request', 'update-deploy-token-request',
   'put-datapoint-display-request',
 
   // --- Request bodies and queries the route manifest names ----------------
@@ -1376,6 +1387,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'job-run-summary', 'latency-bucket', 'robot-latency-series', 'org-latency-response',
   'org-event', 'org-event-replay', 'org-event-dropped', 'org-usage-response',
   'auth-me-response', 'rename-slug-response', 'slug-usage-response',
+  'config-validate-response', 'deploy-token', 'deploy-token-list-response', 'create-deploy-token-response', 'deploy-token-limit-details',
   'datapoint-alert-row', 'alert-list-response', 'org-firing-alerts-response', 'datapoint-display',
 
   // --- Responses the route manifest names ---------------------------------
@@ -1657,6 +1669,8 @@ export function routesArtifact(): { sections: typeof ROUTE_SECTIONS; routes: Rou
 const SECURITY: Record<Exclude<RouteEntry['auth'], 'in_handler'>, object[]> = {
   developer: [{ developerSession: [] }],
   developer_or_client: [{ developerSession: [] }, { clientToken: [] }, { serverKey: [] }],
+  // fleetless/fleetless#896: the four configuration routes a CI job reaches.
+  developer_or_deploy_token: [{ developerSession: [] }, { deployToken: [] }],
   none: [],
   robot_upload: [],
   // 2026-10-02 — plans (#103). The operator bearer token, never reachable
@@ -1677,6 +1691,7 @@ const ALL_SECURITY_SCHEMES: Record<string, object> = {
   supportSession: { type: 'http', scheme: 'bearer', description: 'The original Console support-session bearer, bound to the pending renewal flow.' },
   clientToken: { type: 'http', scheme: 'bearer', description: 'An end-user token from the client login or the hosted login.' },
   serverKey: { type: 'http', scheme: 'bearer', description: 'An app server key (`flk_…`).' },
+  deployToken: { type: 'http', scheme: 'bearer', description: 'A deploy token (`fld_…`): the configuration of the robots it names, nothing else.' },
   opsToken: { type: 'http', scheme: 'bearer', description: 'An operator bearer token (`OPS_API_TOKEN`); never reachable through a public host.' },
 }
 

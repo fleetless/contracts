@@ -138,6 +138,7 @@ import {
   roleDefaultsResponse,
 } from './org-roles.js'
 import { controllerRegisterOrgResponse, controllerRegisterWrite } from './controller-register.js'
+import { createDeployTokenRequest, createDeployTokenResponse, deployToken, deployTokenListResponse, updateDeployTokenRequest } from './deploy-tokens.js'
 import {
   acceptTeamInviteRequest,
   authMeResponse,
@@ -264,6 +265,7 @@ import {
   slugUsageResponse,
   snapshotMetaResponse,
   typesListResponse,
+  configValidateResponse,
 } from './rest.js'
 
 export type RouteMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -272,7 +274,13 @@ export type RouteAudience = 'developer' | 'client' | 'internal'
  * `ops` (2026-10-02, fleetless/fleetless#103): a bearer token the operator
  * holds (`OPS_API_TOKEN`); never reachable through a public host.
  */
-export type RouteAuth = 'developer' | 'developer_or_client' | 'none' | 'robot_upload' | 'in_handler' | 'ops'
+/**
+ * `developer_or_deploy_token` (fleetless/fleetless#896): a developer session,
+ * or a deploy token (`fld_…`) naming the robot in the path. Four routes carry
+ * it: the configuration draft's read and save, validate and publish. A deploy
+ * token anywhere else meets the developer guard and answers `401 unauthorized`.
+ */
+export type RouteAuth = 'developer' | 'developer_or_client' | 'developer_or_deploy_token' | 'none' | 'robot_upload' | 'in_handler' | 'ops'
 export type RouteTransport = 'http' | 'websocket'
 export type RouteSection =
   | 'health' | 'developer-auth' | 'client-auth' | 'org' | 'billing' | 'users' | 'apps'
@@ -423,6 +431,21 @@ export const IN_HANDLER_ROUTES: readonly string[] = [
  * than an undocumented one: a consumer branches on it and the branch is dead.
  */
 const DEVELOPER_GUARD = ['unauthorized', 'token_expired', 'token_revoked'] as const satisfies readonly ErrorCode[]
+
+/**
+ * **What the four configuration routes a deploy token reaches add to the
+ * developer guard** (fleetless/fleetless#896): a token's own requests are
+ * rate limited per token (60 a minute over the four, 10 publishes a minute),
+ * and a refusal carries `Retry-After`. The token's other refusals are the
+ * developer guard's codes: unknown, rotated away or revoked `token_revoked`,
+ * expired `token_expired`; a robot the token does not name is `not_found`.
+ */
+const DEPLOY_TOKEN_GUARD = [...DEVELOPER_GUARD, 'rate_limited'] as const satisfies readonly ErrorCode[]
+
+const DEPLOY_TOKEN_ID: RouteParam = {
+  name: 'id',
+  description: "The deploy token's uuid, from `GET /api/org/deploy-tokens`; a token of another organization, or a revoked one, answers `404`.",
+}
 
 /**
  * The billing section's shorthand for the two refusals that come from
@@ -1021,6 +1044,55 @@ export const ROUTES: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error'], transport: 'http',
     notes: 'The authenticated org is the only target. Null contacts explicitly clear earlier values. ' +
       'The write is atomic and audited; billing data is never an implicit source. Support sessions cannot write.',
+  },
+  {
+    method: 'GET', path: '/api/org/deploy-tokens', section: 'org',
+    summary: "Lists the organization's deploy tokens as metadata, never a value or a hash.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [], query: null, request: null, response: deployTokenListResponse,
+    errors: [...DEVELOPER_GUARD], transport: 'http',
+    notes:
+      'Every developer of the organization reads the list; only an Owner makes, renames, rotates or revokes a token. Revoked tokens stay ' +
+      'listed for 90 days with `revoked_reason`: `owner`, or `plan` when the organization moved to a plan without deploy tokens.',
+  },
+  {
+    method: 'POST', path: '/api/org/deploy-tokens', section: 'org',
+    summary: 'Makes a deploy token for the robots it names and returns the raw value once.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 201,
+    params: [], query: null, request: createDeployTokenRequest, response: createDeployTokenResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'plan_required', 'validation_error', 'not_found', 'deploy_token_limit_reached', 'deploy_token_name_taken'], transport: 'http',
+    notes:
+      'A token reads, saves, validates and publishes the configuration of its robots, and nothing else. `token` is the only moment the ' +
+      'value exists outside the caller\'s hands: it is never listed, never logged and never in the audit. Expiry is required: ' +
+      '`expires_in_days` or `expires_at`, at most 365 days, 90 when the body names neither. A robot of another organization is `404 ' +
+      'not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Plus and up; on Basic ' +
+      '`403 plan_required`.',
+  },
+  {
+    method: 'PATCH', path: '/api/org/deploy-tokens/:id', section: 'org',
+    summary: "Renames a deploy token or replaces its list of robots.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [DEPLOY_TOKEN_ID], query: null, request: updateDeployTokenRequest, response: deployToken,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'invalid_uuid', 'validation_error', 'not_found', 'deploy_token_name_taken'], transport: 'http',
+    notes: 'The value stays the same. A robot removed from the list is unreachable for the token from the next request on.',
+  },
+  {
+    method: 'POST', path: '/api/org/deploy-tokens/:id/rotate', section: 'org',
+    summary: "Replaces a deploy token's value in place and returns the new one once.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [DEPLOY_TOKEN_ID], query: null, request: null, response: createDeployTokenResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'plan_required', 'invalid_uuid', 'not_found'], transport: 'http',
+    notes:
+      'The old value stops working at once, and a new expiry period of the same length starts. An expired token may be rotated; a ' +
+      'revoked one may not. Plus and up.',
+  },
+  {
+    method: 'DELETE', path: '/api/org/deploy-tokens/:id', section: 'org',
+    summary: 'Revokes a deploy token.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 204,
+    params: [DEPLOY_TOKEN_ID], query: null, request: null, response: null,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'invalid_uuid', 'not_found'], transport: 'http',
+    notes: 'The token stops working at once. Its row stays, so the history and the audit keep its name; the list shows it for 90 days.',
   },
   {
     method: 'GET', path: '/api/org/roles', section: 'org',
@@ -3115,10 +3187,10 @@ export const ROUTES: readonly RouteEntry[] = [
   {
     method: 'GET', path: '/api/robots/:id/config/draft', section: 'config',
     summary: "Reads the robot's configuration draft, its author text and its current issues.",
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'developer', auth: 'developer_or_deploy_token', rateLimited: false, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
     query: null, request: null, response: configDraftResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
+    errors: [...DEPLOY_TOKEN_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
     notes:
       'Issues are recomputed on every read and every write, so an editor never has to guess whether it may publish. `doc` is `null` for a ' +
       'draft that is valid YAML but not a Fleetless configuration — a state the format admits and the publish route refuses. `updated_by` ' +
@@ -3127,10 +3199,10 @@ export const ROUTES: readonly RouteEntry[] = [
   {
     method: 'PUT', path: '/api/robots/:id/config/draft', section: 'config',
     summary: 'Replaces the draft with the author\'s text and answers the parsed document with its issues.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'developer', auth: 'developer_or_deploy_token', rateLimited: false, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
     query: null, request: putConfigDraftRequest, response: configDraftResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'validation_error', 'invalid_yaml', 'unstorable_yaml'], transport: 'http',
+    errors: [...DEPLOY_TOKEN_GUARD, 'invalid_uuid', 'not_found', 'validation_error', 'invalid_yaml', 'unstorable_yaml'], transport: 'http',
     notes:
       'The request carries the **text**, not a document: the author\'s comments and layout are what a restore has to give back, so the source ' +
       'is what is stored and the document is derived from it. Text that is not YAML at all is `422 invalid_yaml`, and text that parses but ' +
@@ -3140,10 +3212,10 @@ export const ROUTES: readonly RouteEntry[] = [
   {
     method: 'POST', path: '/api/robots/:id/config/publish', section: 'config',
     summary: 'Publishes the draft as an immutable version and sends it to the robot.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'developer', auth: 'developer_or_deploy_token', rateLimited: false, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
     query: null, request: null, response: publishConfigResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'validation_error', 'draft_not_a_document'], transport: 'http',
+    errors: [...DEPLOY_TOKEN_GUARD, 'invalid_uuid', 'not_found', 'validation_error', 'draft_not_a_document'], transport: 'http',
     notes:
       'A draft that is valid YAML but not a Fleetless configuration is `422 draft_not_a_document`, carrying every issue rather than the ' +
       'blocking subset — nothing about that text is publishable, so there is no subset to pick, and the warning naming the checks that could ' +
@@ -3151,6 +3223,18 @@ export const ROUTES: readonly RouteEntry[] = [
       'The draft\'s own text travels into the version, so a restore later returns what the author wrote rather than a re-rendering of it. ' +
       'The answer carries `warnings`: every `warning` of the published document, role keys that name no role of the organization included. ' +
       'A warning never blocks a publish.',
+  },
+  {
+    method: 'POST', path: '/api/robots/:id/config/validate', section: 'config',
+    summary: 'Checks a configuration source as a save would and stores nothing.',
+    audience: 'developer', auth: 'developer_or_deploy_token', rateLimited: false, ownerTier: false, status: 200,
+    params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
+    query: null, request: putConfigDraftRequest, response: configValidateResponse,
+    errors: [...DEPLOY_TOKEN_GUARD, 'invalid_uuid', 'not_found', 'validation_error', 'invalid_yaml', 'unstorable_yaml'], transport: 'http',
+    notes:
+      'The dry run CI runs on a pull request. The text goes through the same parse and the same checks as `PUT …/config/draft`, with the ' +
+      'same `422 invalid_yaml` and `422 unstorable_yaml`, and the draft stays as it was. `publishable` is `true` when the text is a ' +
+      'configuration and no issue is an error.',
   },
   {
     method: 'GET', path: '/api/robots/:id/config/versions', section: 'config',

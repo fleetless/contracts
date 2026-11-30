@@ -11,7 +11,8 @@
         "app_oidc",
         "hosted_logo",
         "audit_export",
-        "addons"
+        "addons",
+        "deploy_tokens"
       ],
       "description": "The feature the action needs."
     },

@@ -9,6 +9,45 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **Deploy tokens** (fleetless/fleetless#896). A CI job or a deploy script
+  saves and publishes a robot's `fleetless.yaml` without a person's session.
+  `deployToken` is the metadata every developer may list (`robot_ids`,
+  `expires_at`, `last_used_at`, `revoked_at`, `revoked_reason`); it is strict
+  and carries no value and no hash. `createDeployTokenRequest` takes `name`,
+  `robot_ids` and either `expires_in_days` or `expires_at`, at most 365 days
+  and 90 when neither is given. `createDeployTokenResponse` carries the raw
+  `fld_…` value once, also as the rotate answer. `updateDeployTokenRequest`
+  renames a token or replaces its robots. The routes:
+  `GET /api/org/deploy-tokens` for every developer, and for an Owner
+  `POST /api/org/deploy-tokens`, `PATCH /api/org/deploy-tokens/:id`,
+  `POST /api/org/deploy-tokens/:id/rotate` and
+  `DELETE /api/org/deploy-tokens/:id`. Two new error codes:
+  `409 deploy_token_limit_reached` (`deployTokenLimitDetails`,
+  `{ limit, count }`, at most 20 live tokens) and
+  `409 deploy_token_name_taken`.
+- **A dry run of a configuration.** `POST /api/robots/:id/config/validate`
+  takes `putConfigDraftRequest`, checks the text as a draft save would and
+  stores nothing. It answers `configValidateResponse`
+  (`{ doc, issues, publishable }`).
+- **`configAuthor.kind`**, optional: `member` or `deploy_token`. Absent means
+  a member. For a token, `id` and `name` are the token's.
+
+### Changed
+
+- **A deploy token reaches four configuration routes.** `RouteAuth` gains
+  `developer_or_deploy_token`, carried by the draft's `GET` and `PUT`,
+  validate and publish, which also list `429 rate_limited`. The OpenAPI
+  document names the scheme `deployToken`. **Breaking (major):** an
+  exhaustive `switch` over `RouteAuth` needs the new case.
+- **`auditActor.kind` gains `deploy_token`**, for a token's saves
+  (`config.draft_saved`) and publishes. **Breaking (major):** a validator
+  built from the old artifacts refuses those rows.
+- **`planFeature` gains `deploy_tokens`**: false on Basic, true on Plus, Pro
+  and Enterprise. A move to Basic revokes every live token, and an upgrade
+  brings none back. **Breaking (major):** the enum and `planFeatures` widen.
+
 ## [19.6.0] — 2026-12-01
 
 ### Added

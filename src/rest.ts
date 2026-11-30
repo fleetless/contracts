@@ -218,9 +218,12 @@ export type RobotDetailResponse = z.infer<typeof robotDetailResponse>
  * `null` wherever this shape is nullable.
  */
 export const configAuthor = z.object({
-  id: z.uuid().meta({ description: 'The team member\'s id.' }),
+  id: z.uuid().meta({ description: 'The team member\'s id, or the deploy token\'s id when `kind` is `deploy_token`.' }),
   name: z.string().min(1).max(200).meta({
-    description: 'The member\'s display name, or the local part of the email address when the member has none. Never a full email address.',
+    description: 'The member\'s display name, or the local part of the email address when the member has none. Never a full email address. For a deploy token, the token\'s name.',
+  }),
+  kind: z.enum(['member', 'deploy_token']).optional().meta({
+    description: 'Who saved or published: a team member, or a deploy token from CI (fleetless/fleetless#896). Absent means a member.',
   }),
 })
 export type ConfigAuthor = z.infer<typeof configAuthor>
@@ -2292,3 +2295,20 @@ export const slugUsageResponse = z.object({
   alert_count: z.number().int().nonnegative(),
 })
 export type SlugUsageResponse = z.infer<typeof slugUsageResponse>
+
+/**
+ * `POST /api/robots/:id/config/validate` — a dry run (fleetless/fleetless#896).
+ *
+ * The source is parsed and checked exactly as `PUT …/config/draft` would, and
+ * **nothing is stored**: CI checks a pull request's `fleetless.yaml` without
+ * touching the draft a person may be editing. `doc` is `null` for text that is
+ * YAML but not a Fleetless configuration, as on the draft. `publishable` is
+ * `true` when `doc` is not `null` and no issue has `severity: "error"`: what a
+ * publish of this source would let through.
+ */
+export const configValidateResponse = z.object({
+  doc: robotConfigDoc.nullable(),
+  issues: z.array(validationIssue),
+  publishable: z.boolean(),
+})
+export type ConfigValidateResponse = z.infer<typeof configValidateResponse>

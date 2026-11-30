@@ -711,6 +711,20 @@ export const ERROR_CODES = [
    */
   'client_limit_reached',
   /**
+   * The organization already holds `DEPLOY_TOKEN_LIMIT` live deploy tokens
+   * (fleetless/fleetless#896). `details` is `deployTokenLimitDetails`
+   * (`{ limit, count }`), after `client_limit_reached`. Revoking one frees a
+   * place; a revoked token never counts.
+   */
+  'deploy_token_limit_reached',
+  /**
+   * A live deploy token of the organization already has this name
+   * (fleetless/fleetless#896). Names identify a token in the audit and the
+   * configuration history, so two live ones may not share one; a revoked
+   * token's name is free again.
+   */
+  'deploy_token_name_taken',
+  /**
    * The developer's IdP could not be reached or its discovery document could
    * not be read. Distinct from `server_error` on purpose — the fault is in a
    * system Fleetless does not run, and the developer is the only one who can

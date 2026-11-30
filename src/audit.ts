@@ -40,7 +40,7 @@ import { wireSeqCursor, wireTimestampMs } from './common.js'
  * are the same constant for every one of these events.
  */
 export const auditActor = z.object({
-  kind: z.enum(['developer', 'end_user', 'app_user', 'server_key', 'bridge', 'fleetless']),
+  kind: z.enum(['developer', 'end_user', 'app_user', 'server_key', 'bridge', 'fleetless', 'deploy_token']),
   id: z.uuid(),
   label: z.string().min(1).max(200),
 })

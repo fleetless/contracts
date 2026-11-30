@@ -449,6 +449,7 @@ export {
   renameSlugRequest,
   renameSlugResponse,
   slugUsageResponse,
+  configValidateResponse,
 } from './rest.js'
 export type {
   HistoryQuery,
@@ -469,6 +470,7 @@ export type {
   RenameSlugRequest,
   RenameSlugResponse,
   SlugUsageResponse,
+  ConfigValidateResponse,
 } from './rest.js'
 export {
   LATENCY_BUCKET_MS,
@@ -1376,3 +1378,28 @@ export type {
   CollectionImportResult,
   CollectionExportQuery,
 } from './collections-transfer.js'
+export {
+  DEPLOY_TOKEN_PREFIX,
+  DEPLOY_TOKEN_LIMIT,
+  DEPLOY_TOKEN_MAX_DAYS,
+  DEPLOY_TOKEN_DEFAULT_DAYS,
+  DEPLOY_TOKEN_MAX_ROBOTS,
+  deployTokenScope,
+  deployTokenRevokedReason,
+  deployToken,
+  deployTokenListResponse,
+  createDeployTokenRequest,
+  createDeployTokenResponse,
+  updateDeployTokenRequest,
+  deployTokenLimitDetails,
+} from './deploy-tokens.js'
+export type {
+  DeployTokenScope,
+  DeployTokenRevokedReason,
+  DeployToken,
+  DeployTokenListResponse,
+  CreateDeployTokenRequest,
+  CreateDeployTokenResponse,
+  UpdateDeployTokenRequest,
+  DeployTokenLimitDetails,
+} from './deploy-tokens.js'
