@@ -96,6 +96,11 @@ const branches = [
   plain('instance.license_revoke', z.strictObject({ instance_id: uuid, license_id: uuid })),
   plain('instance.reporter_key_revoke', z.strictObject({ instance_id: uuid, reporter_key_id: uuid })),
   plain('instance.instance_key_revoke', z.strictObject({ instance_id: uuid, instance_key_binding_id: uuid, instance_key_binding_generation: positiveInteger })),
+  // Deploy tokens (fleetless/fleetless#896): a revoke (an Owner's, or a plan without deploy tokens), and a
+  // rotation, which ends the old value. A restore must not bring back a revoked token, nor the hash a rotation
+  // replaced: the replay revokes a token that still carries `old_hash_generation`, so it fails closed.
+  plain('deploy_token.revoke', z.strictObject({ ...org, token_id: uuid, reason: z.enum(['owner', 'plan']) })),
+  plain('deploy_token.rotate_old', z.strictObject({ ...org, token_id: uuid, old_hash_generation: uuid })),
 ] as const
 
 /** Decoded v2 signable shape only; no activation, canonical-byte or signature verification. */

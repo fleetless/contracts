@@ -33,6 +33,12 @@ version.
   (`{ doc, issues, publishable }`).
 - **`configAuthor.kind`**, optional: `member` or `deploy_token`. Absent means
   a member. For a token, `id` and `name` are the token's.
+- **Two deletion-journal kinds for deploy tokens.** `journalIntentV2Body`
+  gains `deploy_token.revoke` (`org_id`, `token_id`, `reason`: `owner` or
+  `plan`) and `deploy_token.rotate_old` (`org_id`, `token_id`,
+  `old_hash_generation`). A restore replays both, so a revoked token stays
+  revoked and a rotated-away value stays dead. A replay receipt names
+  `authority: revoked` for both.
 
 ### Changed
 

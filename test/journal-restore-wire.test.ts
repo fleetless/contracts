@@ -127,6 +127,8 @@ describe('package 3 restore wire', () => {
       ['instance.license_revoke', 'authority', 'revoked'],
       ['instance.reporter_key_revoke', 'authority', 'revoked'],
       ['instance.instance_key_revoke', 'authority', 'revoked'],
+      ['deploy_token.revoke', 'authority', 'revoked'],
+      ['deploy_token.rotate_old', 'authority', 'revoked'],
     ]) {
       const changed = structuredClone(whole)
       changed.operations[0].kind = kind
