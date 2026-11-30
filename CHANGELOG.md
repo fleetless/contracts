@@ -9,6 +9,13 @@ version.
 
 ## [Unreleased]
 
+### Changed
+
+- **`LATEST_BRIDGE_VERSION` is 6.6.4** (fleetless/fleetless#1222), the newest
+  bridge. Its failsafe goes out from a process of its own (6.6.2). A value too
+  large to send no longer holds back the report of a newer one (6.6.4).
+  Protocol stays 5.
+
 ### Fixed
 
 - **`configState.applied_version` names its exception**
