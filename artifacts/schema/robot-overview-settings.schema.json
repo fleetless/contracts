@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "camera": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The camera the Overview shows. `null`: never chosen."
+    },
+    "datapoints": {
+      "anyOf": [
+        {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The datapoints the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none."
+    },
+    "controls": {
+      "anyOf": [
+        {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The controls the Overview shows, in the order sent. `null`: never chosen (all of them); `[]`: none."
+    }
+  },
+  "required": [
+    "camera",
+    "datapoints",
+    "controls"
+  ],
+  "additionalProperties": false
+}

@@ -242,11 +242,13 @@ import {
   orgQuotaUsage,
   orgUsageQuery,
   orgUsageResponse,
+  patchRobotOverviewSettingsRequest,
   patchRobotRequest,
   patchRobotResponse,
   publishConfigResponse,
   publishRequest,
   putConfigDraftRequest,
+  robotOverviewSettings,
   robotTokenRotateResponse,
   jointStatePutRequest,
   jointStatePutResponse,
@@ -2995,6 +2997,27 @@ export const ROUTES: readonly RouteEntry[] = [
       'Answers `{ "robot": robot }`. The lookup runs before the ' +
       'body is parsed, so a robot outside the caller\'s org answers `404` whether or not the body was also malformed. Saving the name already ' +
       'held writes nothing and records no audit event.',
+  },
+  {
+    method: 'GET', path: '/api/robots/:id/overview-settings', section: 'robots',
+    summary: "Reads what the Console's Overview of the robot shows, chosen once for the organization.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
+    query: null, request: null, response: robotOverviewSettings,
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
+    notes: 'No choice yet reads as three `null`s. A robot outside the caller\'s org answers `404`, as an unknown id does.',
+  },
+  {
+    method: 'PATCH', path: '/api/robots/:id/overview-settings', section: 'robots',
+    summary: "Changes what the Console's Overview of the robot shows, for everyone in the organization.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [{ name: 'id', description: 'The robot\'s uuid, as returned by `POST /api/robots` or listed by `GET /api/robots`.' }],
+    query: null, request: patchRobotOverviewSettingsRequest, response: robotOverviewSettings,
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'validation_error'], transport: 'http',
+    notes:
+      'Answers the whole record after the write. A key present replaces its value, `null` resets it, a missing key leaves it. Lists are ' +
+      'de-duplicated, the first occurrence kept. Slugs are not checked against the published configuration. The robot is looked up before ' +
+      'the body is parsed, so another org\'s robot is `404` whether or not the body is also malformed.',
   },
   {
     method: 'GET', path: '/api/robots/:id/deletion-preview', section: 'robots',
