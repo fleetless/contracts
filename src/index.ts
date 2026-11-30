@@ -503,6 +503,7 @@ export type {
   RobotDetailResponse,
   ConfigAuthor,
   ConfigDraftResponse,
+  ConfigDraftTypeFetch,
   PutConfigDraftRequest,
   PublishConfigResponse,
   ConfigVersionsResponse,
