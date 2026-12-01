@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [20.0.0] — 2026-12-01
+
 ### Added
 
 - **Deploy tokens** (fleetless/fleetless#896). A CI job or a deploy script
