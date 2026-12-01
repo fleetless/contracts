@@ -40104,6 +40104,48 @@
           "publishable": {
             "type": "boolean",
             "description": "`true` when `doc` is not `null` and no issue has `severity: \"error\"`."
+          },
+          "type_fetch": {
+            "description": "Which message types the source names were missing, and what this request did about them, as on a draft save. Absent when nothing was missing or the source is not a document.",
+            "type": "object",
+            "properties": {
+              "fetched": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types read from the robot in this request and stored. Their fields are checked in `issues`."
+              },
+              "unresolved": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Asked once per connection, so it is asked again after the robot reconnects."
+              },
+              "pending": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types still missing and not read in this request: the robot is offline, the 20-type bound was reached, or the 5 s ran out. The next read or save continues with them."
+              },
+              "robot": {
+                "type": "string",
+                "enum": [
+                  "online",
+                  "offline"
+                ],
+                "description": "`offline`: nothing was asked, and every missing type is in `pending`."
+              }
+            },
+            "required": [
+              "fetched",
+              "unresolved",
+              "pending",
+              "robot"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

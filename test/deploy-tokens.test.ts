@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   auditActor,
   configAuthor,
+  configDraftTypeFetch,
   configValidateResponse,
   createDeployTokenRequest,
   createDeployTokenResponse,
@@ -83,6 +84,12 @@ describe('deploy tokens (fleetless/fleetless#896)', () => {
 
   it('validate answers a document, its issues and whether it may be published', () => {
     expect(configValidateResponse.safeParse({ doc: null, issues: [], publishable: false }).success).toBe(true)
+  })
+
+  it('validate carries the type fetch a draft save carries, and only that', () => {
+    const typeFetch = { fetched: ['std_msgs/msg/String'], unresolved: [], pending: ['nav_msgs/msg/Odometry'], robot: 'online' }
+    expect(configValidateResponse.parse({ doc: null, issues: [], publishable: false, type_fetch: typeFetch }).type_fetch).toEqual(typeFetch)
+    expect(configValidateResponse.shape.type_fetch.unwrap()).toBe(configDraftTypeFetch)
   })
 
   it('a token reaches exactly the four configuration routes', () => {
