@@ -236,7 +236,7 @@ export const configDraftTypeFetch = z.object({
     description: 'Types read from the robot in this request and stored. Their fields are checked in `issues`.',
   }),
   unresolved: z.array(z.string()).meta({
-    description: 'Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Not asked again until the robot reconnects.',
+    description: 'Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Asked once per connection, so it is asked again after the robot reconnects.',
   }),
   pending: z.array(z.string()).meta({
     description: 'Types still missing and not read in this request: the robot is offline, the 20-type bound was reached, or the 5 s ran out. The next read or save continues with them.',

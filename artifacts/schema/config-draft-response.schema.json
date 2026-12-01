@@ -2216,7 +2216,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Not asked again until the robot reconnects."
+          "description": "Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Asked once per connection, so it is asked again after the robot reconnects."
         },
         "pending": {
           "type": "array",
