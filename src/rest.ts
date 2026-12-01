@@ -226,6 +226,28 @@ export const configAuthor = z.object({
 export type ConfigAuthor = z.infer<typeof configAuthor>
 
 /**
+ * What reading or saving a draft did about the message types it names and the
+ * cloud had not stored (fleetless/fleetless#898). While the robot is online,
+ * the cloud asks it for at most 20 of them per request, within 5 s, and
+ * checks the draft again with what came back. Every list is sorted.
+ */
+export const configDraftTypeFetch = z.object({
+  fetched: z.array(z.string()).meta({
+    description: 'Types read from the robot in this request and stored. Their fields are checked in `issues`.',
+  }),
+  unresolved: z.array(z.string()).meta({
+    description: 'Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Not asked again until the robot reconnects.',
+  }),
+  pending: z.array(z.string()).meta({
+    description: 'Types still missing and not read in this request: the robot is offline, the 20-type bound was reached, or the 5 s ran out. The next read or save continues with them.',
+  }),
+  robot: z.enum(['online', 'offline']).meta({
+    description: '`offline`: nothing was asked, and every missing type is in `pending`.',
+  }),
+})
+export type ConfigDraftTypeFetch = z.infer<typeof configDraftTypeFetch>
+
+/**
  * The editable configuration. `issues` is recomputed on every read and
  * write, so the editor never has to guess whether it may publish.
  *
@@ -256,28 +278,6 @@ export type ConfigAuthor = z.infer<typeof configAuthor>
  * to show and — when there is no document — always has the text that failed to
  * become one.
  */
-/**
- * What reading or saving a draft did about the message types it names and the
- * cloud had not stored (fleetless/fleetless#898). While the robot is online,
- * the cloud asks it for at most 20 of them per request, within 5 s, and
- * checks the draft again with what came back. Every list is sorted.
- */
-export const configDraftTypeFetch = z.object({
-  fetched: z.array(z.string()).meta({
-    description: 'Types read from the robot in this request and stored. Their fields are checked in `issues`.',
-  }),
-  unresolved: z.array(z.string()).meta({
-    description: 'Types the robot answered it cannot resolve: a typo, or a package not installed on the robot. Not asked again until the robot reconnects.',
-  }),
-  pending: z.array(z.string()).meta({
-    description: 'Types still missing and not read in this request: the robot is offline, the 20-type bound was reached, or the 5 s ran out. The next read or save continues with them.',
-  }),
-  robot: z.enum(['online', 'offline']).meta({
-    description: '`offline`: nothing was asked, and every missing type is in `pending`.',
-  }),
-})
-export type ConfigDraftTypeFetch = z.infer<typeof configDraftTypeFetch>
-
 export const configDraftResponse = z.object({
   doc: robotConfigDoc.nullable(),
   source: z.string(),
