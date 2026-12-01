@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [19.6.0] — 2026-12-01
+
 ### Added
 
 - **`type_fetch` on a draft answer** (fleetless/fleetless#898).
