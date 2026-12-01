@@ -30,7 +30,9 @@ version.
 - **A dry run of a configuration.** `POST /api/robots/:id/config/validate`
   takes `putConfigDraftRequest`, checks the text as a draft save would and
   stores nothing. It answers `configValidateResponse`
-  (`{ doc, issues, publishable }`).
+  (`{ doc, issues, publishable }`), and, as a draft save does, first reads
+  the message types the source names and the cloud lacks, saying so in an
+  optional `type_fetch` (`configDraftTypeFetch`, fleetless/fleetless#898).
 - **`configAuthor.kind`**, optional: `member` or `deploy_token`. Absent means
   a member. For a token, `id` and `name` are the token's.
 - **`validationIssue` describes its fields**: `path`, `slug`, `code`,

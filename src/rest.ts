@@ -2304,11 +2304,16 @@ export type SlugUsageResponse = z.infer<typeof slugUsageResponse>
  * touching the draft a person may be editing. `doc` is `null` for text that is
  * YAML but not a Fleetless configuration, as on the draft. `publishable` is
  * `true` when `doc` is not `null` and no issue has `severity: "error"`: what a
- * publish of this source would let through.
+ * publish of this source would let through. Like a draft save, it first reads
+ * the message types the document names and the cloud lacks, while the robot is
+ * online, and says so in `type_fetch` (fleetless/fleetless#898).
  */
 export const configValidateResponse = z.object({
   doc: robotConfigDoc.nullable().meta({ description: 'The document the source parses to; `null` for YAML that is not a Fleetless configuration.' }),
   issues: z.array(validationIssue).meta({ description: 'Every finding, as the draft would show it after a save.' }),
   publishable: z.boolean().meta({ description: '`true` when `doc` is not `null` and no issue has `severity: "error"`.' }),
+  type_fetch: configDraftTypeFetch.optional().meta({
+    description: 'Which message types the source names were missing, and what this request did about them, as on a draft save. Absent when nothing was missing or the source is not a document.',
+  }),
 })
 export type ConfigValidateResponse = z.infer<typeof configValidateResponse>
