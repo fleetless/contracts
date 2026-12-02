@@ -2312,6 +2312,8 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     expect(r('POST /api/billing/portal').notes).not.toContain('`no_subscription`')
     expect(r('PATCH /api/admin/orgs/:id/plan').notes).toContain('`billingConflictDetails`')
     expect(r('POST /api/org/plan/change/prepare').notes).toContain('`plan_ended`')
+    for (const k of ['POST /api/billing/cancel/preview', 'POST /api/billing/cancel']) expect(r(k).notes, k).toContain('`one_change_at_a_time`')
+    expect(r('POST /api/billing/resume').notes).toMatch(/`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set/)
   })
 
   it('names createEmbeddedCheckoutPage, stripe_invoices and no checkout_processing', () => {

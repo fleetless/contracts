@@ -76,7 +76,7 @@
     },
     "cancel_at_period_end": {
       "type": "boolean",
-      "description": "Whether the plan ends at `period_end`."
+      "description": "Whether the owner cancelled, so the plan ends at `period_end` (`Keep Pro`). An end the VAT check set is not this: it is `false` then, and the end shows only through the `vat_unconfirmed` banner."
     },
     "period_end": {
       "anyOf": [
@@ -143,7 +143,7 @@
           "type": "null"
         }
       ],
-      "description": "`null` without a subscription, while the plan ends at the period's end, and when Stripe's preview failed."
+      "description": "`null` without a subscription, while the owner's cancellation is scheduled, and when Stripe's preview failed. While only the VAT check set the end, Stripe's preview as if kept: the invoice that comes if the VAT ID is corrected."
     },
     "next_invoice_if_kept": {
       "anyOf": [
@@ -197,7 +197,7 @@
           "type": "null"
         }
       ],
-      "description": "The invoice `Keep Pro` would bring, for the resume dialog: Stripe's preview with `cancel_at_period_end: false`. Set only while a cancellation is scheduled; `null` otherwise, and when Stripe's preview failed."
+      "description": "The invoice `Keep Pro` would bring, for the resume dialog: Stripe's preview with `cancel_at_period_end: false`. Set only while the owner's cancellation is scheduled; `null` otherwise (an end the VAT check set included), and when Stripe's preview failed."
     },
     "payment_method_label": {
       "anyOf": [
@@ -676,7 +676,7 @@
               "kind": {
                 "type": "string",
                 "const": "vat_unconfirmed",
-                "description": "VIES does not confirm the VAT ID."
+                "description": "VIES does not confirm the VAT ID, and the VAT check set the plan's end. This banner alone shows that end: it is not the owner's cancellation, so no `cancel_scheduled` and no `Keep Pro`. A corrected and verified ID lifts it, not a click."
               },
               "vat_id": {
                 "type": "string",
@@ -721,7 +721,7 @@
               "kind": {
                 "type": "string",
                 "const": "cancel_scheduled",
-                "description": "The plan ends at the period's end (`Keep Pro`)."
+                "description": "The owner cancelled; the plan ends at the period's end (`Keep Pro`). Never for an end the VAT check set."
               },
               "plan": {
                 "type": "string",

@@ -870,7 +870,11 @@ export const billingBanner = z.discriminatedUnion('kind', [
     over_limit: overLimitKeys.meta({ description: 'Basic\'s limits the org uses more of: what the owners choose from.' }),
   }).strict(),
   z.object({
-    kind: z.literal('vat_unconfirmed').meta({ description: 'VIES does not confirm the VAT ID.' }),
+    kind: z.literal('vat_unconfirmed').meta({
+      description:
+        'VIES does not confirm the VAT ID, and the VAT check set the plan\'s end. This banner alone shows that end: it is not the ' +
+        'owner\'s cancellation, so no `cancel_scheduled` and no `Keep Pro`. A corrected and verified ID lifts it, not a click.',
+    }),
     vat_id: z.string().min(1).meta({ description: 'The VAT ID VIES does not confirm.' }),
     plan: paidPlanId.meta({ description: 'The plan that ends unless the ID is corrected.' }),
     ends_at: z.iso.datetime().meta({ description: 'Correct it before this instant, or the plan ends then.' }),
@@ -881,7 +885,9 @@ export const billingBanner = z.discriminatedUnion('kind', [
     }),
   }).strict(),
   z.object({
-    kind: z.literal('cancel_scheduled').meta({ description: 'The plan ends at the period\'s end (`Keep Pro`).' }),
+    kind: z.literal('cancel_scheduled').meta({
+      description: 'The owner cancelled; the plan ends at the period\'s end (`Keep Pro`). Never for an end the VAT check set.',
+    }),
     plan: paidPlanId.meta({ description: 'The plan that ends.' }),
     ends_at: z.iso.datetime().meta({ description: 'When it ends.' }),
   }).strict(),
@@ -918,15 +924,21 @@ export const billingView = z.object({
   status: z.enum(['none', 'active', 'past_due', 'unpaid']).meta({
     description: '`none` without a subscription; otherwise Stripe\'s status as the plan sees it (`orgPlan.billing_status`).',
   }),
-  cancel_at_period_end: z.boolean().meta({ description: 'Whether the plan ends at `period_end`.' }),
+  cancel_at_period_end: z.boolean().meta({
+    description:
+      'Whether the owner cancelled, so the plan ends at `period_end` (`Keep Pro`). An end the VAT check set is not this: it is `false` ' +
+      'then, and the end shows only through the `vat_unconfirmed` banner.',
+  }),
   period_end: z.iso.datetime().nullable().meta({ description: 'The current period\'s end; `null` without a subscription.' }),
   next_invoice: invoicePreview.nullable().meta({
-    description: '`null` without a subscription, while the plan ends at the period\'s end, and when Stripe\'s preview failed.',
+    description:
+      '`null` without a subscription, while the owner\'s cancellation is scheduled, and when Stripe\'s preview failed. While only the ' +
+      'VAT check set the end, Stripe\'s preview as if kept: the invoice that comes if the VAT ID is corrected.',
   }),
   next_invoice_if_kept: invoicePreview.nullable().meta({
     description:
       'The invoice `Keep Pro` would bring, for the resume dialog: Stripe\'s preview with `cancel_at_period_end: false`. Set only while ' +
-      'a cancellation is scheduled; `null` otherwise, and when Stripe\'s preview failed.',
+      'the owner\'s cancellation is scheduled; `null` otherwise (an end the VAT check set included), and when Stripe\'s preview failed.',
   }),
   payment_method_label: paymentMethodLabel,
   payment_method_expiry: cardExpiry.nullable().meta({ description: 'The card\'s expiry, shown next to the label; `null` for a method without one.' }),
@@ -970,10 +982,13 @@ export type BillingView = z.infer<typeof billingView>
  * `preview_stale` (the proof expired, or the subscription changed since the
  * preview: preview again), `keep_required` (over the target plan's limits
  * without `keep`), `locked` (only a move to Basic while locked),
- * `cancel_scheduled` (a robots change while the plan ends; resume first),
- * `one_change_at_a_time` (a plan change together with yearly → monthly, or a
- * second change while one is scheduled: a cancellation or the switch to
- * monthly; resume first), `not_scheduled` (resume with nothing scheduled),
+ * `cancel_scheduled` (a robots change or a second cancellation while the
+ * owner's cancellation stands; resume first), `one_change_at_a_time` (a plan
+ * change together with yearly → monthly; a plan or cycle change while the
+ * owner's cancellation or the switch to monthly is scheduled; a cancellation
+ * while the switch to monthly is scheduled; resume first. Robots may change
+ * while the switch is scheduled), `not_scheduled` (resume with nothing of
+ * the owner's scheduled, an end the VAT check set included),
  * `not_locked` (`POST /api/org/plan/change/prepare` for a paying org that is
  * neither locked nor on the beta: cancel through the billing routes) and
  * `billed` (the operator's `PATCH /api/admin/orgs/:id/plan` names `plan`,
