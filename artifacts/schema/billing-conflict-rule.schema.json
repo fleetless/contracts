@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "subscription_exists",
+    "no_subscription",
+    "below_robots_in_use",
+    "unchanged",
+    "preview_stale",
+    "keep_required",
+    "locked",
+    "cancel_scheduled",
+    "not_scheduled",
+    "not_locked"
+  ]
+}

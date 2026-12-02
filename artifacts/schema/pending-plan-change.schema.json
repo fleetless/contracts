@@ -20,7 +20,7 @@
         "migration",
         "lock"
       ],
-      "description": "Why the change is pending: `downgrade`, `cancel`, `migration` or `lock`."
+      "description": "Why the change is pending: `cancel`, `migration` or `lock` (`downgrade` only on changes stored before Stripe)."
     },
     "effective_at": {
       "anyOf": [

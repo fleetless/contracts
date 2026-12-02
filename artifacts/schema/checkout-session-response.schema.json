@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "client_secret": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Checkout Session's client secret. Mount it once; never store it."
+    },
+    "publishable_key": {
+      "type": "string",
+      "pattern": "^pk_(test|live)_[A-Za-z0-9]+$",
+      "description": "Stripe's publishable key of this cloud's environment, for loading Stripe.js. Public by design."
+    }
+  },
+  "required": [
+    "client_secret",
+    "publishable_key"
+  ],
+  "additionalProperties": false
+}

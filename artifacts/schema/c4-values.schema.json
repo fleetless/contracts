@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "org": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The organization's name, as the sentence writes it."
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "plus",
+        "pro",
+        "enterprise"
+      ],
+      "description": "The plan ordered; the plan cancelled for `cancel`; `basic` for `keep_basic`."
+    },
+    "robots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Robots after the click."
+    },
+    "current_robots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Robots before the click."
+    },
+    "cycle": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "monthly",
+            "yearly"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Monthly or yearly after the click; `null` only for `keep_basic`."
+    },
+    "due_today_gross_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Charged now, VAT included, in integer cents."
+    },
+    "period_gross_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "One full period after the change, VAT included, in integer cents."
+    },
+    "from": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "The calendar date the period amount is first charged, or the cancellation takes effect."
+    }
+  },
+  "required": [
+    "org",
+    "plan",
+    "robots",
+    "current_robots",
+    "cycle",
+    "due_today_gross_cents",
+    "period_gross_cents",
+    "from"
+  ],
+  "additionalProperties": false
+}

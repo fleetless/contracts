@@ -10,13 +10,8 @@
     },
     "target_plan": {
       "type": "string",
-      "enum": [
-        "basic",
-        "plus",
-        "pro",
-        "enterprise"
-      ],
-      "description": "The lower plan to move to; `basic` cancels."
+      "const": "basic",
+      "description": "Basic: the only target this route takes."
     },
     "keep": {
       "anyOf": [
@@ -72,7 +67,7 @@
           "type": "null"
         }
       ],
-      "description": "What stays. `null` when the org already fits the target plan, so nothing is deleted."
+      "description": "What stays. `null` when the org already fits Basic, so nothing is deleted."
     }
   },
   "required": [

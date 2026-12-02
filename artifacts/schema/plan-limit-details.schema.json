@@ -11,7 +11,6 @@
         "app_users",
         "live_video_ms_per_month",
         "asset_bytes_per_robot",
-        "collection_records",
         "collection_bytes"
       ],
       "description": "The limit the action would exceed."
@@ -26,7 +25,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "The limit. For `asset_bytes_per_robot`, the org's whole pool: robots × the plan's bytes per robot."
+      "description": "The limit. For `robots`, the robots the org pays for; for `asset_bytes_per_robot`, the org's whole pool: robots × the plan's bytes per robot."
     },
     "plan": {
       "type": "string",
@@ -36,7 +35,7 @@
         "pro",
         "enterprise"
       ],
-      "description": "The plan whose limit refused: the target plan while a move to a lower plan is pending."
+      "description": "The plan whose limit refused."
     },
     "lifted_by": {
       "type": "object",
@@ -57,32 +56,29 @@
             }
           ],
           "description": "The cheapest higher plan that raises this limit, or `null` when none does."
-        },
-        "addon": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "seats",
-                "robots",
-                "apps",
-                "app_user_packs",
-                "live_video_packs"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The add-on that raises this limit, when the org's plan can buy add-ons; otherwise `null`."
         }
       },
       "required": [
-        "plan",
-        "addon"
+        "plan"
       ],
       "additionalProperties": false,
-      "description": "What would lift the limit."
+      "description": "The plan that would lift the limit."
+    },
+    "way_out": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "add_robot",
+            "upgrade_pro",
+            "enterprise"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 robots; `null` for asset storage and on Enterprise."
     }
   },
   "required": [
@@ -90,7 +86,8 @@
     "used",
     "max",
     "plan",
-    "lifted_by"
+    "lifted_by",
+    "way_out"
   ],
   "additionalProperties": false
 }

@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "plan": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "plus",
+        "pro",
+        "enterprise"
+      ],
+      "description": "The org's plan."
+    },
+    "robots_paid": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Robots the org pays for: 1 on Basic, `null` on Enterprise (by contract)."
+    },
+    "history_days": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Days of robot history and audit log kept; `null` by contract."
+    },
+    "live_video_resets_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+      "description": "When this month's live video starts over: the next UTC calendar month."
+    },
+    "meters": {
+      "minItems": 6,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "robots",
+              "app_users",
+              "live_video_ms_per_month",
+              "collection_bytes",
+              "seats",
+              "apps"
+            ],
+            "description": "The limit."
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "What the org uses now, counted the way the limit refuses against."
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The org's effective limit; `null` for no limit or by contract."
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`used` as a share of `limit`, rounded down; `null` without a limit."
+          },
+          "near": {
+            "type": "boolean",
+            "description": "`true` from 80 % of the limit on: the meter turns amber."
+          },
+          "reached": {
+            "type": "boolean",
+            "description": "`true` at the limit: the action that would pass it is refused `409 plan_limit`."
+          },
+          "way_out": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "add_robot",
+                  "upgrade_pro",
+                  "enterprise"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What lifts the limit for an owner; `null` when nothing is offered."
+          },
+          "by_app": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "app_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The app."
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The app's name."
+                    },
+                    "used": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The app's share of `used`."
+                    }
+                  },
+                  "required": [
+                    "app_id",
+                    "name",
+                    "used"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Each app's share, largest first, for `collection_bytes`; `null` for every other key."
+          }
+        },
+        "required": [
+          "key",
+          "used",
+          "limit",
+          "percent",
+          "near",
+          "reached",
+          "way_out",
+          "by_app"
+        ],
+        "additionalProperties": false
+      },
+      "description": "One meter per metered key, in the order `robots`, `app_users`, `live_video_ms_per_month`, `collection_bytes`, `seats`, `apps`."
+    }
+  },
+  "required": [
+    "plan",
+    "robots_paid",
+    "history_days",
+    "live_video_resets_at",
+    "meters"
+  ],
+  "additionalProperties": false
+}

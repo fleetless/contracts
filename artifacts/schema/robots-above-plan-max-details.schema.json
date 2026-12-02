@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "max": {
+      "type": "number",
+      "const": 100,
+      "description": "The most robots Plus and Pro sell. More is Enterprise, by contract."
+    },
+    "requested": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "The robots the request asked for."
+    }
+  },
+  "required": [
+    "max",
+    "requested"
+  ],
+  "additionalProperties": false
+}

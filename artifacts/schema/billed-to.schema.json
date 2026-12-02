@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The company name."
+    },
+    "city": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The billing address's city."
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "The billing address's country."
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+      "description": "The invoice email: where Stripe sends invoices and receipts."
+    },
+    "vat_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The VAT ID or tax ID, as Stripe stored it; `null` without one."
+    },
+    "vat_status": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "pending",
+            "verified",
+            "unverified",
+            "unavailable"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Stripe's VIES status of an EU VAT ID; `null` without one, or outside the EU."
+    },
+    "tax_treatment": {
+      "type": "string",
+      "enum": [
+        "de_standard",
+        "reverse_charge",
+        "outside_eu"
+      ],
+      "description": "How Stripe Tax taxes the invoices."
+    }
+  },
+  "required": [
+    "name",
+    "city",
+    "country",
+    "email",
+    "vat_id",
+    "vat_status",
+    "tax_treatment"
+  ],
+  "additionalProperties": false
+}

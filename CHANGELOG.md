@@ -9,6 +9,151 @@ version.
 
 ## [Unreleased]
 
+Billing moves from Mollie to Stripe (fleetless/fleetless#1355). Breaking
+(major): plans are priced per robot, Stripe computes every amount, and every
+Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
+
+### Added
+
+- The catalogue per robot. `planPrices` is `eur_month_per_robot` and
+  `eur_year_per_robot`: Plus 1900 and Pro 2900 euro cents per robot and
+  month, yearly 15 % off (19380 and 29580). Every other limit is per
+  organization. `PLAN_ROBOTS_MAX` is 100, `planRobots` takes 1 to 100, and
+  `planLimitsFor(plan, robots)` returns a paid plan's limits with `robots`
+  set to the number paid for. `paidPlanId` is Plus or Pro. `billingCycle`
+  now lives in the plans module and is still exported from the barrel.
+- `GET /api/limits` answers `limitsResponse`: the plan, `robots_paid`,
+  `history_days`, `live_video_resets_at` and one `limitMeter` for each of
+  robots, app users, live video, collection storage, developer seats and
+  apps. A meter carries `used`, `limit`, `percent`, `near` (from 80 %,
+  `LIMIT_NEAR_PERCENT`), `reached`, `way_out` and, for collection storage,
+  `by_app`. `limitState(used, limit)` computes the three flags and
+  `limitWayOutFor(plan, key, robotsPaid)` the way out: `add_robot` at the
+  robot limit of Plus and Pro, `upgrade_pro` on Basic and Plus,
+  `enterprise` on Pro and at 100 robots, `null` for asset storage, history
+  and Enterprise.
+- The Stripe billing routes. Owners only, except where noted:
+  - `POST /api/billing/checkout/session` takes `{ plan, cycle, robots,
+    operation_key }` and answers `{ client_secret, publishable_key }` for
+    Stripe's embedded Checkout.
+  - `GET /api/billing/vat-status` answers Stripe's VIES check of the VAT ID:
+    `none`, `pending`, `verified`, `unverified` or `unavailable`.
+  - `POST /api/billing/robots/preview` and `POST /api/billing/robots` change
+    the robots paid for. `POST /api/billing/plan/preview` and
+    `POST /api/billing/plan` move between Plus and Pro or change the billing
+    period. Each preview takes an `operation_key` and answers Stripe's
+    amounts (`due_today`, `monthly`, `next_invoice`, their lines and the
+    `tax`), the payment method and a C.4 display. The change takes the
+    preview's `proration_date` and the display's `confirmation_proof`, and
+    answers `applied`, `action_required` (with `client_secret`,
+    `publishable_key` and `hosted_invoice_url`) or `failed`. A plan change
+    also answers `scheduled` for yearly to monthly, which waits for the paid
+    year's end.
+  - `POST /api/billing/cancel/preview` and `POST /api/billing/cancel` cancel
+    at the period's end, with `keep` when Basic cannot hold everything.
+    `POST /api/billing/resume` keeps the plan and answers `204`.
+  - `POST /api/billing/portal` answers a Customer Portal `url`. Payment
+    method, billing address, invoice email and VAT ID change there only.
+  - `POST /api/billing/robots/request` lets a developer at the robot limit
+    mail the owners, at most once a day per organization.
+  - `POST /api/billing/stripe/webhook` takes Stripe's signed event as a raw
+    body and has no shape here.
+- `billingView` for `GET /api/billing`: plan, cycle, robots paid for and in
+  use, price per robot, status (`none`, `checkout_processing`, `active`,
+  `past_due` or `unpaid`), `cancel_at_period_end`, the next invoice,
+  `payment_method_label`, `billed_to`, up to 24 `billingInvoice` rows
+  mirrored from Stripe, and `banners`: `past_due`, `locked`,
+  `vat_unconfirmed`, `cancel_scheduled` and `cycle_scheduled`. Developers
+  read it too and get every `hosted_invoice_url` as `null`.
+- The C.4 declaration on Stripe's amounts. `c4Declaration(action, values)`
+  writes the sentence and the button label for `checkout`, `add_robots`,
+  `remove_robots`, `change_plan`, `change_cycle`, `cancel` and `keep_basic`,
+  with gross amounts in `formatEur` and dates in `formatBillingDate`
+  (`Jan 2, 2027`). For `checkout` it is the terms consent Stripe's Checkout
+  shows, under Stripe's own `Subscribe` button. `c4Display` refuses a
+  display whose words differ from `c4Declaration(action, values)`.
+- Tax helpers: `expectedTax({ country, has_vat_id })` (19 % in Germany and
+  for an EU company without a VAT ID, reverse charge for an EU company with
+  one, nothing outside the EU), `invoiceFooterFor(treatment, taxId)`,
+  `REVERSE_CHARGE_FOOTER`, `vatIdStatus` and `taxLine`.
+- `400 robots_above_plan_max` with `robotsAbovePlanMaxDetails`
+  (`{ max: 100, requested }`), answered in place of `validation_error` when
+  a request asks for more than 100 robots.
+- `billingConflictDetails` for a billing route's `409
+  target_state_conflict`, with its rules in `billingConflictRule`.
+- Fixtures: `billingFixtures` holds a fixture for every billing request and
+  answer and for each state of the billing page (Basic, Plus, Pro, past due,
+  locked, VAT ID not confirmed, cancel scheduled, limits at 80 % and 100 %).
+  `BILLING_FIXTURE_CASES` pairs each one with its schema. The keys in them
+  are fake (`pk_test_fleetlessFixtureNotARealKey`).
+
+### Changed
+
+- `orgPlan` gains `cycle`, `robots_paid`, `robots_in_use` and
+  `billing_status` (`none`, `active`, `past_due` or `unpaid`) and loses
+  `addons`. It refuses a robot limit other than `robots_paid`, a cycle
+  without a subscription, and `unpaid` without a payment lock.
+- `planFeature` loses `addons`. `app_oidc`, `hosted_logo`, `deploy_tokens`
+  and `audit_export` are Pro and Enterprise only. `planLimitKey` loses
+  `audit_days` (the audit log follows `history_days`) and
+  `collection_records`, and `GET /api/org/quotas` no longer names
+  `collection_records`.
+- `planLimitDetails` loses `lifted_by.addon` and gains `way_out`.
+- `paymentProviderUnavailableDetails.provider` is `stripe`.
+  `payment_provider_unavailable` means Stripe did not answer;
+  `billing_unavailable` means this cloud has no working Stripe key.
+- `POST /api/org/plan/change/prepare` and `PUT /api/org/plan/change` take
+  Basic only, for a locked organization that keeps Basic and a beta
+  organization's choice. `planChangePrepareResponse` is
+  `{ change_id, display }` with the `keep_basic` display.
+  `DELETE /api/org/plan/change` answers `409 target_state_conflict` for a
+  cancellation, which `POST /api/billing/resume` withdraws.
+  `planChangeReason` keeps `downgrade` for stored changes only.
+- `planOverrides` holds only `asset_bytes_per_robot`.
+  `adminPlanChangeRequest` loses `addons` and gains `robots`, 1 to 100, for
+  an operator assignment without a Stripe subscription.
+- `billingCancelRequest` is `{ operation_key, keep, confirmation_proof,
+  reason? }`. `billingInvoice` and `invoiceStatus` mirror Stripe's invoices.
+
+### Removed
+
+- Routes: `POST /api/billing/checkout`, `GET /api/billing/checkout/:id`,
+  `GET /api/billing/checkout-draft`, `GET /api/billing/intents`,
+  `POST /api/billing/intents/:id/display`,
+  `POST /api/billing/intents/:id/confirm`, `POST /api/billing/change`,
+  `PATCH /api/billing/details`, `POST /api/billing/payment-method`,
+  `POST /api/billing/vat-id/check`, `POST /api/billing/invoices/:id/pay`,
+  `GET /api/billing/invoices/:id/pdf`, `POST /api/billing/charges/:id/pay`,
+  `GET /api/billing/documents`, `GET /api/billing/documents/:id`,
+  `GET /api/billing/documents/:id/file` and
+  `POST /api/billing/mollie/webhook`.
+- Add-ons: `ADDONS`, `addonKey`, `addonCatalogueEntry` and `orgAddons`.
+- Purchase intents and the cloud's own pricing: `purchaseIntent` and its
+  states, `purchaseOperation`, `purchaseQuote`, `purchaseBillingDetails`,
+  `purchaseConflictDetails`, `purchaseHoldReason`, `purchaseRefusalRule`,
+  `checkoutRequest`, `checkoutResponse`, `checkoutStatus`,
+  `checkoutStartResponse`, `checkoutDraftResponse`, `checkoutOpenDetails`,
+  `checkoutQuote`, `chargeAmounts`, `periodNetCents`, `prorateCents`,
+  `vatCents`, `changeNetCents`, `periodDays`, `remainingDays`, `DAY_MS`,
+  `BILLING_RETRY_DAYS` and `BILLING_LOCK_DAY`.
+- The old decision display: `billingDecisionDisplayRequest`,
+  `billingDecisionDisplayResponse`, `billingDecisionSnapshot`,
+  `storedBillingDecisionSnapshot`, `billingDecisionAmounts`,
+  `billingDecisionPeriod` and `c4ActionOf`. `c4Display` replaces them.
+- Billing details, payment methods and VIES of our own: `billingAddress`,
+  `billingDetails`, `billingDetailsUpdate`, `billingDetailsConflictDetails`,
+  `billingAccount`, `billingAccountStatus`, `paymentMethod`,
+  `paymentMethodKind`, `paymentMethodChangeRequest`, `payerKind`,
+  `payerRefusalRule`, `vatFor`, `vatDecision`, `viesCountry`,
+  `normalizeVatId`, `currencyForCountry`, `vatIdCheckRequest`,
+  `vatIdCheckResponse`, `viesOutage`, `viesPendingReason` and
+  `viesUnavailableDetails`.
+- Lexware documents and charges: `billingDocument` and its list, detail,
+  file query, kinds, statuses, profiles and formats, `billingIssuer`,
+  `billingCharge`, `billingChargeInvoice`, `chargePayRequest`,
+  `invoicePayRequest`, `billingInvoicePdfQuery`, and the error code
+  `billing_documents_unavailable` with its details.
+
 ## [20.0.0] — 2026-12-01
 
 ### Added

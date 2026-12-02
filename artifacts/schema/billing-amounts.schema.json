@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "net_cents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Excluding VAT, in integer cents. Negative only for a credit."
+    },
+    "vat_cents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "VAT, in integer cents, as Stripe Tax computed it."
+    },
+    "gross_cents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Net plus VAT, in integer cents."
+    }
+  },
+  "required": [
+    "net_cents",
+    "vat_cents",
+    "gross_cents"
+  ],
+  "additionalProperties": false
+}

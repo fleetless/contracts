@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "const": "applied",
+          "description": "Stripe applied the change and, where one was due, the charge succeeded. The webhook moves the org."
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "const": "action_required",
+          "description": "The bank wants a confirmation (3-D Secure). Nothing is applied until it is given."
+        },
+        "client_secret": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The payment's client secret, for Stripe.js `handleNextAction`."
+        },
+        "publishable_key": {
+          "type": "string",
+          "pattern": "^pk_(test|live)_[A-Za-z0-9]+$",
+          "description": "Stripe's publishable key of this cloud's environment, for loading Stripe.js. Public by design."
+        },
+        "hosted_invoice_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Stripe's hosted page of the open invoice, where the payment can be finished as well."
+        }
+      },
+      "required": [
+        "state",
+        "client_secret",
+        "publishable_key",
+        "hosted_invoice_url"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "const": "failed",
+          "description": "The charge failed (`pending_if_incomplete`): nothing changed."
+        },
+        "hosted_invoice_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Stripe's hosted page of the invoice, to pay it another way; `null` when Stripe voided it."
+        },
+        "decline_message": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Stripe's reason, for the dialog (`The bank declined it.`); `null` when Stripe gave none."
+        }
+      },
+      "required": [
+        "state",
+        "hosted_invoice_url",
+        "decline_message"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
