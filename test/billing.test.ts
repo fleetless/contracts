@@ -5,6 +5,7 @@ import * as formatsModule from 'ajv-formats'
 import { describe, expect, it } from 'vitest'
 import {
   BILLING_FIXTURE_CASES,
+  CHECKOUT_ACTION_LABEL,
   C4_ACTIONS,
   C4_TEXT_IDS,
   DE_VAT_RATE_PERCENT,
@@ -13,8 +14,12 @@ import {
   REVERSE_CHARGE_FOOTER,
   billingAmounts,
   billingConflictDetails,
+  billingConflictRule,
   billingFixtures,
+  billingInvoice,
+  billingResumeResponse,
   billingView,
+  c4CheckoutValues,
   c4Declaration,
   c4Display,
   cancelPreviewResponse,
@@ -26,6 +31,10 @@ import {
   formatEur,
   invoiceFooterFor,
   isEuCountry,
+  limitsResponse,
+  orgLock,
+  orgLockedDetails,
+  orgPlan,
   paymentProviderUnavailableDetails,
   planChangeConfirmRequest,
   planChangePrepareResponse,
@@ -53,9 +62,16 @@ describe('every billing fixture', () => {
   it('covers every billing response shape and every state of the billing page', () => {
     const names = BILLING_FIXTURE_CASES.map((c) => c.name)
     expect(new Set(names).size).toBe(names.length)
-    for (const state of ['basic', 'plus', 'pro', 'pastDue', 'locked', 'vatUnconfirmed', 'cancelScheduled']) expect(names).toContain(`view.${state}`)
-    for (const state of ['basic', 'plus', 'pro', 'pastDue', 'locked', 'cancelScheduled']) expect(names).toContain(`orgPlan.${state}`)
-    expect(names).toEqual(expect.arrayContaining(['limits.near80', 'limits.reached100']))
+    for (const state of [
+      'basic', 'plus', 'pro', 'proDeveloper', 'pastDue', 'pastDueDeveloper', 'locked', 'planEnded', 'vatUnconfirmed', 'cancelScheduled',
+      'cycleScheduled', 'unavailable',
+    ]) expect(names).toContain(`view.${state}`)
+    for (const state of ['basic', 'plus', 'pro', 'pastDue', 'locked', 'planEnded', 'cancelScheduled', 'paidPlansClosed']) expect(names).toContain(`orgPlan.${state}`)
+    expect(names).toEqual(expect.arrayContaining([
+      'limits.near80', 'limits.proNear80', 'limits.plusAppsReached', 'limits.reached100', 'cancel.preview', 'cancel.previewWithinBasic',
+      'cancel.resumeReleasedCancellation', 'cancel.resumeReleasedSwitch',
+    ]))
+    expect(names.some((n) => n.includes('checkoutProcessing'))).toBe(false)
     const schemas = new Set(BILLING_FIXTURE_CASES.map((c) => c.schema))
     for (const schema of [
       billingView, checkoutSessionResponse, robotsPreviewResponse, robotsChangeResponse, planPreviewResponse, cancelPreviewResponse,
@@ -133,12 +149,23 @@ describe('the C.4 sentences (fleetless/fleetless#1168, #1355)', () => {
   })
 
   it('checkout: Stripe\'s terms consent, and its own button', () => {
-    expect(c4Declaration('checkout', values({ robots: 4 }))).toEqual({
+    const checkout = { org: ORG, plan: 'pro', robots: 4, cycle: 'monthly' } as const
+    expect(CHECKOUT_ACTION_LABEL).toBe('Subscribe with obligation to pay')
+    expect(c4Declaration('checkout', checkout)).toEqual({
       text_id: 'C4-1355-checkout',
       text: `I order Pro with 4 robots for ${ORG} as a business and ${AGREE}.`,
-      action_label: 'Subscribe',
+      action_label: 'Subscribe with obligation to pay',
     })
-    expect(c4Declaration('checkout', values({ plan: 'plus', robots: 1 })).text).toBe(`I order Plus with 1 robot for ${ORG} as a business and ${AGREE}.`)
+    expect(f.checkout.consent.action_label).toBe('Subscribe with obligation to pay')
+    expect(c4Declaration('checkout', { ...checkout, plan: 'plus', robots: 1 }).text).toBe(`I order Plus with 1 robot for ${ORG} as a business and ${AGREE}.`)
+  })
+
+  it('checkout is written from org, plan, robots and cycle only', () => {
+    expect(c4CheckoutValues.safeParse({ org: ORG, plan: 'pro', robots: 4, cycle: 'yearly' }).success).toBe(true)
+    expect(c4CheckoutValues.safeParse({ org: ORG, plan: 'pro', robots: 4, cycle: 'yearly', due_today_gross_cents: 0 }).success).toBe(false)
+    expect(c4CheckoutValues.safeParse({ org: ORG, plan: 'pro', robots: 4, cycle: 'yearly', from: '2027-01-02' }).success).toBe(false)
+    expect(c4CheckoutValues.safeParse({ org: ORG, plan: 'basic', robots: 1, cycle: 'monthly' }).success).toBe(false)
+    expect(c4CheckoutValues.safeParse({ org: ORG, plan: 'pro', robots: 101, cycle: 'monthly' }).success).toBe(false)
   })
 
   it('add_robots, German VAT', () => {
@@ -223,7 +250,7 @@ describe('the C.4 sentences (fleetless/fleetless#1168, #1355)', () => {
     expect(() => c4Declaration('remove_robots', values({ robots: 5 }))).toThrow()
     expect(() => c4Declaration('keep_basic', values({ plan: 'basic' }))).toThrow()
     expect(() => c4Declaration('cancel', values({ cycle: null }))).toThrow()
-    expect(() => c4Declaration('checkout', values({ plan: 'basic' }))).toThrow()
+    expect(() => c4Declaration('checkout', { org: ORG, plan: 'basic' as 'pro', robots: 1, cycle: 'monthly' })).toThrow()
   })
 
   it('a display whose words are not c4Declaration(action, values) does not parse', () => {
@@ -297,12 +324,33 @@ describe('plan and cycle: preview and change', () => {
   it('lists over-limit keys but never live video', () => {
     expect(planPreviewResponse.safeParse({ ...f.plan.previewDowngrade, over_limit: ['live_video_ms_per_month'] }).success).toBe(false)
   })
+  it('refuses a plan change together with yearly → monthly (one_change_at_a_time); Plus → Pro applies at once', () => {
+    const monthly = f.plan.previewMonthly
+    const combined = { ...monthly, current_plan: 'plus', display: fixtureDisplay('change_plan', { ...monthly.display.values }) }
+    expect(planPreviewResponse.safeParse(combined).success).toBe(false)
+    expect(billingConflictRule.options).toContain('one_change_at_a_time')
+    expect(f.plan.previewUpgrade).toMatchObject({ current_plan: 'plus', plan: 'pro', effective: 'now', robots: 2 })
+  })
+  it('the upgrade preview is the Plus world: 2 robots, 11,51 € today', () => {
+    expect(f.plan.previewUpgrade.display.declaration.action_label).toBe('Switch to Pro and pay 11,51 €')
+    expect(f.plan.previewUpgrade.due_today.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(f.plan.previewUpgrade.due_today.net_cents)
+  })
 })
 
 describe('cancel and the move to Basic', () => {
   it('a cancel preview shows the cancel display, and Pro\'s features when Pro ends', () => {
     expect(cancelPreviewResponse.safeParse({ ...f.cancel.preview, display: f.robots.previewRemove.display }).success).toBe(false)
     expect(cancelPreviewResponse.safeParse({ ...f.cancel.preview, turns_off: null }).success).toBe(false)
+  })
+  it('a cancel within Basic\'s limits has nothing to choose', () => {
+    expect(f.cancel.previewRequestWithinBasic.keep).toBeNull()
+    expect(f.cancel.previewWithinBasic.over_limit).toEqual([])
+  })
+  it('resume says which scheduled change it released', () => {
+    expect(billingResumeResponse.safeParse({ released: 'cancellation' }).success).toBe(true)
+    expect(billingResumeResponse.safeParse({ released: 'switch_to_monthly' }).success).toBe(true)
+    expect(billingResumeResponse.safeParse({ released: 'plan' }).success).toBe(false)
+    expect(billingResumeResponse.safeParse({}).success).toBe(false)
   })
   it('a prepared move to Basic shows keep_basic for the same change', () => {
     expect(planChangePrepareResponse.safeParse({ ...f.plan.prepareKeepBasic, change_id: f.world.DECISION_ID }).success).toBe(false)
@@ -318,17 +366,83 @@ describe('the billing view', () => {
     expect(billingView.safeParse({ ...f.view.basic, cancel_at_period_end: true }).success).toBe(false)
     expect(billingView.safeParse({ ...f.view.cancelScheduled, next_invoice: f.view.pro.next_invoice }).success).toBe(false)
   })
+  it('has no checkout_processing status: a SEPA mandate makes the subscription active', () => {
+    expect(billingView.safeParse({ ...f.view.basic, status: 'checkout_processing' }).success).toBe(false)
+  })
+  it('names the invoice Keep Pro would bring, exactly while a cancellation is scheduled', () => {
+    expect(f.view.cancelScheduled.next_invoice_if_kept).toEqual({ at: f.world.PERIOD_END, amounts: { net_cents: 11600, vat_cents: 2204, gross_cents: 13804 } })
+    expect(billingView.safeParse({ ...f.view.pro, next_invoice_if_kept: f.view.pro.next_invoice }).success).toBe(false)
+    expect(billingView.safeParse({ ...f.view.cancelScheduled, next_invoice_if_kept: null }).success).toBe(true)
+  })
+  it('one change is scheduled at a time', () => {
+    expect(billingView.safeParse({ ...f.view.cancelScheduled, banners: [...f.view.cancelScheduled.banners, ...f.view.cycleScheduled.banners] }).success).toBe(false)
+    expect(billingView.safeParse({ ...f.view.cancelScheduled, banners: [] }).success).toBe(false)
+  })
+  it('shows the card\'s expiry next to its label', () => {
+    expect(f.view.pro).toMatchObject({ payment_method_label: 'Visa •••• 4242', payment_method_expiry: { month: 8, year: 2028 } })
+    expect(billingView.safeParse({ ...f.view.basic, payment_method_expiry: { month: 8, year: 2028 } }).success).toBe(false)
+    expect(billingView.safeParse({ ...f.view.pro, payment_method_expiry: { month: 13, year: 2028 } }).success).toBe(false)
+  })
+  it('counts robots paid from 1 to 100 on every read', () => {
+    expect(billingView.safeParse({ ...f.view.pro, robots_paid: 101 }).success).toBe(false)
+    expect(limitsResponse.safeParse({ ...f.limits.robotsAtPlanMax, robots_paid: 101 }).success).toBe(false)
+    expect(orgPlan.safeParse({ ...f.orgPlan.pro, robots_paid: 0 }).success).toBe(false)
+  })
+  it('describes each invoice line, and maps any other billing reason to other', () => {
+    expect(f.view.pro.invoices.map((i) => i.description)).toEqual(['Pro, 4 robots', '1 robot added', 'Pro, 3 robots'])
+    const invoice = f.view.pro.invoices[0]!
+    expect(billingInvoice.safeParse({ ...invoice, reason: 'other' }).success).toBe(true)
+    expect(billingInvoice.safeParse({ ...invoice, reason: 'subscription_threshold' }).success).toBe(false)
+    expect(billingInvoice.safeParse({ ...invoice, description: '' }).success).toBe(false)
+  })
   it('the banners of each state', () => {
     expect(f.view.pastDue.banners.map((b) => b.kind)).toEqual(['past_due'])
     expect(f.view.locked.banners.map((b) => b.kind)).toEqual(['locked'])
+    expect(f.view.locked.banners[0]).toMatchObject({ retried_from: '2027-01-05T09:00:00Z', locked_at: '2027-01-16T09:00:00Z' })
+    expect(f.view.planEnded.banners.map((b) => b.kind)).toEqual(['locked_plan_ended'])
+    expect(f.view.vatUnconfirmed.banners[0]).toMatchObject({ kind: 'vat_unconfirmed', then: 'locked' })
     expect(f.view.vatUnconfirmed.banners.map((b) => b.kind)).toEqual(['vat_unconfirmed'])
     expect(f.view.cancelScheduled.banners.map((b) => b.kind)).toEqual(['cancel_scheduled'])
     expect(f.view.pro.banners).toEqual([])
   })
   it('a developer gets no hosted invoice page', () => {
-    const dev = f.view.pastDueDeveloper
-    expect(dev.invoices.every((i) => i.hosted_invoice_url === null)).toBe(true)
-    expect(dev.banners.every((b) => !('hosted_invoice_url' in b) || b.hosted_invoice_url === null)).toBe(true)
+    for (const dev of [f.view.pastDueDeveloper, f.view.proDeveloper]) {
+      expect(dev.invoices.every((i) => i.hosted_invoice_url === null)).toBe(true)
+      expect(dev.banners.every((b) => !('hosted_invoice_url' in b) || b.hosted_invoice_url === null)).toBe(true)
+    }
+  })
+})
+
+describe('the lock after a plan ended', () => {
+  it('names plan_ended in the lock and in org_locked', () => {
+    expect(orgLock.safeParse({ reason: 'plan_ended', since: f.world.PERIOD_END }).success).toBe(true)
+    expect(orgLockedDetails.safeParse({ reason: 'plan_ended' }).success).toBe(true)
+    expect(f.orgPlan.planEnded).toMatchObject({ plan: 'basic', lock: { reason: 'plan_ended' } })
+  })
+  it('its banner has no invoice and names what Basic cannot hold', () => {
+    const banner = f.view.planEnded.banners[0]!
+    expect(banner).toMatchObject({ kind: 'locked_plan_ended', plan: 'pro', over_limit: ['robots', 'app_users', 'seats', 'apps'] })
+    expect('invoice_number' in banner).toBe(false)
+    expect(billingView.safeParse({ ...f.view.planEnded, banners: [{ ...banner, over_limit: [] }] }).success).toBe(false)
+  })
+  it('the VAT ID banner says what follows its deadline', () => {
+    const banner = f.view.vatUnconfirmed.banners[0]!
+    expect(billingView.safeParse({ ...f.view.vatUnconfirmed, banners: [{ ...banner, then: 'basic' }] }).success).toBe(true)
+    expect(billingView.safeParse({ ...f.view.vatUnconfirmed, banners: [{ ...banner, then: 'enterprise' }] }).success).toBe(false)
+  })
+})
+
+describe('the limit fixtures of the billing page', () => {
+  it('Pro at 80 % of app users points to Enterprise', () => {
+    const users = f.limits.proNear80.meters.find((m) => m.key === 'app_users')!
+    expect(users).toMatchObject({ used: 415, limit: 500, near: true, reached: false, way_out: 'enterprise' })
+  })
+  it('Plus with its 5 apps points to Pro', () => {
+    const apps = f.limits.plusAppsReached.meters.find((m) => m.key === 'apps')!
+    expect(apps).toMatchObject({ used: 5, limit: 5, reached: true, way_out: 'upgrade_pro' })
+  })
+  it('paid plans closed', () => {
+    expect(f.orgPlan.paidPlansClosed.paid_plans).toBe('closed')
   })
 })
 
@@ -344,6 +458,10 @@ describe('the billing refusals', () => {
   it('names Stripe as the payment provider', () => {
     expect(paymentProviderUnavailableDetails.safeParse({ provider: 'stripe', status: 503 }).success).toBe(true)
     expect(paymentProviderUnavailableDetails.safeParse({ provider: 'mollie', status: 503 }).success).toBe(false)
+  })
+  it('names no_customer, one_change_at_a_time and billed', () => {
+    for (const rule of ['no_customer', 'one_change_at_a_time', 'billed', 'not_scheduled']) expect(billingConflictRule.options).toContain(rule)
+    expect(billingConflictDetails.safeParse({ field: 'plan', rule: 'billed' }).success).toBe(true)
   })
   it('names robots_in_use exactly with below_robots_in_use', () => {
     expect(billingConflictDetails.safeParse({ field: 'quantity', rule: 'below_robots_in_use' }).success).toBe(false)

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "org": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The organization's name, as the sentence writes it."
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "plus",
+        "pro"
+      ],
+      "description": "The plan bought: Plus or Pro."
+    },
+    "robots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Robots bought."
+    },
+    "cycle": {
+      "type": "string",
+      "enum": [
+        "monthly",
+        "yearly"
+      ],
+      "description": "Monthly or yearly."
+    }
+  },
+  "required": [
+    "org",
+    "plan",
+    "robots",
+    "cycle"
+  ],
+  "additionalProperties": false
+}

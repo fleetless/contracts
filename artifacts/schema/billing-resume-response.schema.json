@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "released": {
+      "type": "string",
+      "enum": [
+        "cancellation",
+        "switch_to_monthly"
+      ],
+      "description": "`cancellation`: the plan continues past the period's end. `switch_to_monthly`: the subscription stays yearly."
+    }
+  },
+  "required": [
+    "released"
+  ],
+  "additionalProperties": false
+}

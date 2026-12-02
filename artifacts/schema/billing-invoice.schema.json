@@ -54,9 +54,15 @@
         "subscription_create",
         "subscription_cycle",
         "subscription_update",
-        "manual"
+        "manual",
+        "other"
       ],
-      "description": "Why Stripe issued it: the purchase, a renewal, a change (robots, plan, cycle), or by hand in the dashboard."
+      "description": "Why Stripe issued it, from its `billing_reason`; `other` for any value not named here."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the invoice is for, as the invoice list shows it after the period: `Pro, 3 robots` for a purchase or renewal, `1 robot added`, `2 robots removed`, `Plus to Pro` or `Monthly to yearly` for a change, the first line's text for a manual or other invoice."
     },
     "plan": {
       "anyOf": [
@@ -132,6 +138,7 @@
     "period_start",
     "period_end",
     "reason",
+    "description",
     "plan",
     "robots",
     "total_cents",

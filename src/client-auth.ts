@@ -510,8 +510,8 @@ export type ClientOidcExchangeRequest = z.infer<typeof clientOidcExchangeRequest
  *   its plan's `app_users` limit (fleetless/fleetless#103), counted across
  *   every app of the org with pending invitations included. Checked before
  *   the protection ceiling, and raised, like `quota_exceeded`, **only where
- *   an account would be created**. The remedy is a higher plan or an add-on,
- *   which is why it is not `quota_exceeded`. It is the same code the other
+ *   an account would be created**. The remedy is a higher plan, which is why
+ *   it is not `quota_exceeded`. It is the same code the other
  *   app-user doors answer as `409 plan_limit`.
  */
 export const clientOidcErrorCode = z.enum([
