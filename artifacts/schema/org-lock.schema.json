@@ -6,9 +6,10 @@
       "type": "string",
       "enum": [
         "payment",
+        "plan_ended",
         "migration"
       ],
-      "description": "`payment`: an invoice is unpaid after Stripe's retries. `migration`: the org did not choose what stays when the beta ended."
+      "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the plan ended without a choice of what stays, over Basic's limits. `migration`: the org did not choose what stays when the beta ended."
     },
     "since": {
       "type": "string",

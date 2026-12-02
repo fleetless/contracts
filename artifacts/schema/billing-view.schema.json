@@ -35,8 +35,9 @@
       "anyOf": [
         {
           "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
         },
         {
           "type": "null"
@@ -67,12 +68,11 @@
       "type": "string",
       "enum": [
         "none",
-        "checkout_processing",
         "active",
         "past_due",
         "unpaid"
       ],
-      "description": "`none` without a subscription; `checkout_processing` after Checkout while Stripe waits for a SEPA debit to confirm; then Stripe's status as the plan sees it (`orgPlan.billing_status`)."
+      "description": "`none` without a subscription; otherwise Stripe's status as the plan sees it (`orgPlan.billing_status`)."
     },
     "cancel_at_period_end": {
       "type": "boolean",
@@ -143,7 +143,61 @@
           "type": "null"
         }
       ],
-      "description": "`null` without a subscription, and while the plan ends at the period's end."
+      "description": "`null` without a subscription, while the plan ends at the period's end, and when Stripe's preview failed."
+    },
+    "next_invoice_if_kept": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "description": "When Stripe issues it."
+            },
+            "amounts": {
+              "type": "object",
+              "properties": {
+                "net_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Excluding VAT, in integer cents. Negative only for a credit."
+                },
+                "vat_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "VAT, in integer cents, as Stripe Tax computed it."
+                },
+                "gross_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Net plus VAT, in integer cents."
+                }
+              },
+              "required": [
+                "net_cents",
+                "vat_cents",
+                "gross_cents"
+              ],
+              "additionalProperties": false,
+              "description": "What it bills, from Stripe's preview of the next invoice."
+            }
+          },
+          "required": [
+            "at",
+            "amounts"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The invoice `Keep Pro` would bring, for the resume dialog: Stripe's preview with `cancel_at_period_end: false`. Set only while a cancellation is scheduled; `null` otherwise, and when Stripe's preview failed."
     },
     "payment_method_label": {
       "anyOf": [
@@ -156,6 +210,36 @@
         }
       ],
       "description": "The Customer's default payment method as the console names it (`Visa •••• 4242`, `SEPA •••• 3000`); `null` when Stripe has none."
+    },
+    "payment_method_expiry": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "month": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12,
+              "description": "The month, 1 to 12."
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100,
+              "description": "The year, four digits."
+            }
+          },
+          "required": [
+            "month",
+            "year"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The card's expiry, shown next to the label; `null` for a method without one."
     },
     "billed_to": {
       "anyOf": [
@@ -304,9 +388,15 @@
               "subscription_create",
               "subscription_cycle",
               "subscription_update",
-              "manual"
+              "manual",
+              "other"
             ],
-            "description": "Why Stripe issued it: the purchase, a renewal, a change (robots, plan, cycle), or by hand in the dashboard."
+            "description": "Why Stripe issued it, from its `billing_reason`; `other` for any value not named here."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the invoice is for, as the invoice list shows it after the period: `Pro, 3 robots` for a purchase or renewal, `1 robot added`, `2 robots removed`, `Plus to Pro` or `Monthly to yearly` for a change, the first line's text for a manual or other invoice."
           },
           "plan": {
             "anyOf": [
@@ -382,6 +472,7 @@
           "period_start",
           "period_end",
           "reason",
+          "description",
           "plan",
           "robots",
           "total_cents",
@@ -471,7 +562,7 @@
               "kind": {
                 "type": "string",
                 "const": "locked",
-                "description": "The org is locked for an unpaid invoice."
+                "description": "The org is locked for an unpaid invoice (`lock.reason: payment`). Paying lifts it."
               },
               "invoice_number": {
                 "type": "string",
@@ -488,7 +579,26 @@
                 "type": "string",
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                "description": "Since when it is open."
+                "description": "Since when it is open: when the payment failed."
+              },
+              "retried_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Stripe's first retry; `null` when it did not retry."
+              },
+              "locked_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When the org was locked; Stripe's retries ended then."
               },
               "hosted_invoice_url": {
                 "anyOf": [
@@ -508,7 +618,55 @@
               "invoice_number",
               "amount_cents",
               "open_since",
+              "retried_from",
+              "locked_at",
               "hosted_invoice_url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "locked_plan_ended",
+                "description": "The org is locked because its plan ended without a stored choice of what stays while it uses more than Basic allows (`lock.reason: plan_ended`), the VAT ID deadline among the causes. No invoice is open. Owners choose what stays on Basic (`POST /api/org/plan/change/prepare`), which lifts the lock."
+              },
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "plus",
+                  "pro"
+                ],
+                "description": "The plan that ended."
+              },
+              "ended_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When it ended and the org was locked."
+              },
+              "over_limit": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "seats",
+                    "robots",
+                    "apps",
+                    "app_users",
+                    "collection_bytes"
+                  ]
+                },
+                "description": "Basic's limits the org uses more of: what the owners choose from."
+              }
+            },
+            "required": [
+              "kind",
+              "plan",
+              "ended_at",
+              "over_limit"
             ],
             "additionalProperties": false
           },
@@ -538,13 +696,22 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
                 "description": "Correct it before this instant, or the plan ends then."
+              },
+              "then": {
+                "type": "string",
+                "enum": [
+                  "basic",
+                  "locked"
+                ],
+                "description": "What follows at `ends_at` as the org stands now: `basic` within Basic's limits, `locked` over them until an owner chooses what stays."
               }
             },
             "required": [
               "kind",
               "vat_id",
               "plan",
-              "ends_at"
+              "ends_at",
+              "then"
             ],
             "additionalProperties": false
           },
@@ -621,7 +788,9 @@
     "cancel_at_period_end",
     "period_end",
     "next_invoice",
+    "next_invoice_if_kept",
     "payment_method_label",
+    "payment_method_expiry",
     "billed_to",
     "invoices",
     "banners"

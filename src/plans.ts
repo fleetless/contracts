@@ -97,8 +97,8 @@ export type PlanLimits = z.infer<typeof planLimits>
  * to an external IdP), `hosted_logo` (a custom logo on the app's hosted
  * pages), `audit_export` (the audit log's CSV export) and `deploy_tokens` (an
  * owner may make tokens that save and publish a robot's configuration from
- * CI; fleetless/fleetless#896). The last five are Pro and Enterprise only
- *. A move below Pro revokes every live deploy token and turns the
+ * CI; fleetless/fleetless#896). The last five are Pro and Enterprise only.
+ * A move below Pro revokes every live deploy token and turns the
  * others off; an upgrade revives no token.
  */
 export const planFeature = z.enum(['app_mcp', 'two_factor', 'require_two_factor', 'app_oidc', 'hosted_logo', 'audit_export', 'deploy_tokens'])
@@ -429,7 +429,7 @@ export type LimitMeter = z.infer<typeof limitMeter>
  */
 export const limitsResponse = z.object({
   plan: planId.meta({ description: 'The org\'s plan.' }),
-  robots_paid: z.number().int().positive().nullable().meta({ description: 'Robots the org pays for: 1 on Basic, `null` on Enterprise (by contract).' }),
+  robots_paid: planRobots.nullable().meta({ description: 'Robots the org pays for: 1 on Basic, `null` on Enterprise (by contract).' }),
   history_days: z.number().int().positive().nullable().meta({ description: 'Days of robot history and audit log kept; `null` by contract.' }),
   live_video_resets_at: z.iso.datetime().meta({ description: 'When this month\'s live video starts over: the next UTC calendar month.' }),
   meters: z.array(limitMeter).length(meteredLimitKey.options.length).meta({
@@ -564,12 +564,20 @@ export type PendingPlanChange = z.infer<typeof pendingPlanChange>
  * An org that is locked: every sign-in and token refresh except an owner's
  * answers `403 org_locked`, and its bridges are refused; nothing is
  * deleted. `payment`: Stripe marked the subscription `unpaid` after two
- * weeks of retries; paying the open invoice lifts it. `migration` is the
- * platform's own move off the beta.
+ * weeks of retries; paying the open invoice lifts it. `plan_ended`: a paid
+ * plan ended (a cancellation, or the VAT ID deadline) without a stored choice
+ * of what stays, while the org uses more than Basic allows; an owner's
+ * choice (`POST /api/org/plan/change/prepare`, then `PUT`) lifts it.
+ * `migration` is the platform's own move off the beta.
  */
+export const orgLockReason = z.enum(['payment', 'plan_ended', 'migration'])
+export type OrgLockReason = z.infer<typeof orgLockReason>
+
 export const orgLock = z.object({
-  reason: z.enum(['payment', 'migration']).meta({
-    description: '`payment`: an invoice is unpaid after Stripe\'s retries. `migration`: the org did not choose what stays when the beta ended.',
+  reason: orgLockReason.meta({
+    description:
+      '`payment`: an invoice is unpaid after Stripe\'s retries. `plan_ended`: the plan ended without a choice of what stays, over Basic\'s ' +
+      'limits. `migration`: the org did not choose what stays when the beta ended.',
   }),
   since: z.iso.datetime().meta({ description: 'When the org was locked.' }),
 })
@@ -587,7 +595,7 @@ export const orgPlan = z.object({
   plan: planId.meta({ description: 'The org\'s current plan.' }),
   currency: planCurrency.meta({ description: 'The currency the org\'s prices are shown and billed in: `eur` for every Stripe subscription.' }),
   cycle: billingCycle.nullable().meta({ description: 'Monthly or yearly; `null` without a Stripe subscription.' }),
-  robots_paid: z.number().int().positive().nullable().meta({
+  robots_paid: planRobots.nullable().meta({
     description: 'Robots the org pays for, its robot limit: the subscription\'s quantity, 1 on Basic, `null` on Enterprise (by contract).',
   }),
   robots_in_use: usageCount.meta({ description: 'Robots registered in the org: `usage.robots`, named next to `robots_paid`.' }),

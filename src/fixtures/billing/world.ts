@@ -42,6 +42,8 @@ export const HOSTED_INVOICE_URL = 'https://invoice.stripe.com/i/acct_fixture/tes
 export const PORTAL_URL = 'https://billing.stripe.com/p/session/test_fixture'
 
 export const PAYMENT_METHOD = 'Visa •••• 4242'
+/** Its expiry: `expires 08/28`. */
+export const PAYMENT_METHOD_EXPIRY = { month: 8, year: 2028 }
 export const INVOICE_EMAIL = 'billing@northwind-robotics.example'
 export const VAT_ID_BE = 'BE0123456789'
 
