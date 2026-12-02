@@ -12,6 +12,7 @@ import {
   orgPlan, billingView, limitsResponse, checkoutSessionRequest, checkoutSessionResponse, robotsChangeResponse,
   robotsPreviewResponse, planChangeConfirmResponse, planPreviewResponse, cancelPreviewResponse, robotsRequestResponse,
   planChangePrepareRequest, planChangePrepareResponse, planChangeDecisionLookupQuery, planChangeDecisionStatusResponse,
+  billingResumeResponse,
 } from '../src/index.js'
 import {
   BRIDGE_SENT_SCHEMAS,
@@ -801,7 +802,7 @@ describe('the app-user auth surface', () => {
     const put = ROUTES.find((r) => key(r) === 'PUT /api/apps/:id/auth-config/logo')!
     expect(put.rateLimited).toBe(true)
     expect(put.errors).toEqual([
-      'unauthorized', 'token_expired', 'token_revoked',
+      'unauthorized', 'token_expired', 'token_revoked', 'plan_required',
       'invalid_uuid', 'validation_error', 'not_found', 'unsupported_media_type', 'rate_limited', 'logo_draw_unavailable',
     ])
     expect(put.notes ?? '').toContain('`429 rate_limited` with `retry_after_ms`')
@@ -2296,7 +2297,44 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     expect(r('POST /api/billing/plan/preview').response).toBe(planPreviewResponse)
     expect(r('POST /api/billing/plan').response).toBe(planChangeConfirmResponse)
     expect(r('POST /api/billing/cancel/preview').response).toBe(cancelPreviewResponse)
-    expect(r('POST /api/billing/resume')).toMatchObject({ status: 204, response: null })
+    expect(r('POST /api/billing/resume')).toMatchObject({ status: 200, response: billingResumeResponse })
+  })
+
+  it('resume releases a cancellation or the switch to monthly', () => {
+    const notes = r('POST /api/billing/resume').notes ?? ''
+    for (const word of ['`Keep Pro`', '`Keep yearly`', 'cancellation', 'switch_to_monthly', '`not_scheduled`']) expect(notes).toContain(word)
+  })
+
+  it('refuses a plan change together with yearly → monthly, and the portal only without a customer', () => {
+    expect(r('POST /api/billing/plan/preview').notes).toContain('`one_change_at_a_time`')
+    expect(r('POST /api/billing/plan').notes).toContain('`one_change_at_a_time`')
+    expect(r('POST /api/billing/portal').notes).toContain('`no_customer`')
+    expect(r('POST /api/billing/portal').notes).not.toContain('`no_subscription`')
+    expect(r('PATCH /api/admin/orgs/:id/plan').notes).toContain('`billingConflictDetails`')
+    expect(r('POST /api/org/plan/change/prepare').notes).toContain('`plan_ended`')
+  })
+
+  it('names createEmbeddedCheckoutPage, stripe_invoices and no checkout_processing', () => {
+    const text = BILLING.map((k) => r(k).notes ?? '').join(' ')
+    expect(text).toContain('createEmbeddedCheckoutPage')
+    expect(text).not.toContain('initEmbeddedCheckout')
+    expect(text).toContain('stripe_invoices')
+    expect(text).not.toContain('billing_invoices')
+    expect(text).not.toContain('checkout_processing')
+    expect(r('GET /api/billing').notes).toMatch(/preview\s+fails/)
+  })
+
+  it('gates the Pro-only features with plan_required', () => {
+    for (const k of [
+      'GET /api/audit/export', 'POST /api/apps/:id/oidc-providers', 'PATCH /api/apps/:id/oidc-providers/:providerId', 'PUT /api/apps/:id/auth-config/logo',
+    ]) {
+      const route = ROUTES.find((x) => key(x) === k)!
+      expect(route.errors, k).toContain('plan_required')
+      expect(route.notes, k).toContain('below Pro')
+    }
+    const tokens = ROUTES.filter((x) => x.path.startsWith('/api/org/deploy-tokens') && x.errors.includes('plan_required'))
+    expect(tokens.length).toBeGreaterThan(0)
+    for (const route of tokens) expect(route.notes).toContain('Pro and Enterprise; Basic and Plus `403 plan_required`')
   })
 
   it('takes the Stripe webhook as a public raw body without a contract shape', () => {

@@ -6,9 +6,10 @@
       "type": "string",
       "enum": [
         "payment",
+        "plan_ended",
         "migration"
       ],
-      "description": "`payment`: a payment is missing. `migration`: the org did not choose what stays when the beta ended."
+      "description": "`payment`: a payment is missing. `plan_ended`: the plan ended without a choice of what stays, over Basic's limits; an owner chooses what stays. `migration`: the org did not choose what stays when the beta ended."
     }
   },
   "required": [

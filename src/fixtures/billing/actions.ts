@@ -15,6 +15,7 @@ import {
   type BillingPortalResponse,
   type BillingPreviewLine,
   type BillingResumeRequest,
+  type BillingResumeResponse,
   type C4Action,
   type C4Display,
   type C4Values,
@@ -90,10 +91,8 @@ const line = (kind: BillingPreviewLine['kind'], plan: 'plus' | 'pro', robots: nu
 export const checkoutSessionRequestPro: CheckoutSessionRequest = { plan: 'pro', cycle: 'monthly', robots: 4, operation_key: OPERATION_KEY }
 export const checkoutSessionResponseOk: CheckoutSessionResponse = { client_secret: CLIENT_SECRET_CHECKOUT, publishable_key: PUBLISHABLE_KEY }
 
-/** The terms consent Stripe's Checkout shows for `checkoutSessionRequestPro`; Stripe's button reads `Subscribe`. */
-export const checkoutConsentPro = c4Declaration('checkout', {
-  org: ORG_NAME, plan: 'pro', robots: 4, current_robots: 1, cycle: 'monthly', due_today_gross_cents: 13804, period_gross_cents: 13804, from: '2026-12-18',
-})
+/** The terms consent Stripe's Checkout shows for `checkoutSessionRequestPro`; Stripe's button reads `Subscribe with obligation to pay`. */
+export const checkoutConsentPro = c4Declaration('checkout', { org: ORG_NAME, plan: 'pro', robots: 4, cycle: 'monthly' })
 
 export const vatStatusNone: VatStatusResponse = { status: 'none' }
 export const vatStatusPending: VatStatusResponse = { status: 'pending' }
@@ -187,17 +186,18 @@ export const planPreviewRequestDowngrade: PlanPreviewRequest = { plan: 'plus', c
 
 const common = { robots: 4, tax: DE, payment_method_label: PAYMENT_METHOD } as const
 
-/** Plus → Pro, 4 robots: the difference for 15 days now, `Switch to Pro and pay 23,04 €`. */
+/** Plus → Pro, 2 robots (the Plus world): the difference for 15 days now, `Switch to Pro and pay 11,51 €`. */
 export const planPreviewUpgrade: PlanPreviewResponse = {
   ...common,
+  robots: 2,
   current_plan: 'plus', current_cycle: 'monthly', plan: 'pro', cycle: 'monthly',
   effective: 'now', effective_at: NOW, proration_date: PRORATION_DATE,
-  due_today: { ...amounts(1936, 368), lines: [line('credit', 'plus', 4, NOW, PERIOD_END, -3677), line('charge', 'pro', 4, NOW, PERIOD_END, 5613)] },
-  monthly: amounts(11600, 2204),
-  next_invoice: { ...amounts(11600, 2204), at: PERIOD_END, lines: [line('period', 'pro', 4, PERIOD_END, '2027-02-02T00:00:00Z', 11600)] },
+  due_today: { ...amounts(967, 184), lines: [line('credit', 'plus', 2, NOW, PERIOD_END, -1839), line('charge', 'pro', 2, NOW, PERIOD_END, 2806)] },
+  monthly: amounts(5800, 1102),
+  next_invoice: { ...amounts(5800, 1102), at: PERIOD_END, lines: [line('period', 'pro', 2, PERIOD_END, '2027-02-02T00:00:00Z', 5800)] },
   yearly_saving_net_cents: null, turns_off: null, over_limit: [],
   display: fixtureDisplay('change_plan', {
-    plan: 'pro', robots: 4, current_robots: 4, cycle: 'monthly', due_today_gross_cents: 2304, period_gross_cents: 13804, from: PERIOD_END_DATE,
+    plan: 'pro', robots: 2, current_robots: 2, cycle: 'monthly', due_today_gross_cents: 1151, period_gross_cents: 6902, from: PERIOD_END_DATE,
   }),
 }
 
@@ -278,6 +278,8 @@ const keepBasic: PlanChangeKeep = {
 }
 
 export const cancelPreviewRequestPro: CancelPreviewRequest = { operation_key: OPERATION_KEY, keep: keepBasic }
+/** An org that fits Basic cancels without a choice of what stays. */
+export const cancelPreviewRequestWithinBasic: CancelPreviewRequest = { operation_key: OPERATION_KEY, keep: null }
 
 /** Pro ends on Jan 2: Basic keeps 1 robot, 1 app, 10 app users and 7 days of history. */
 export const cancelPreviewPro: CancelPreviewResponse = {
@@ -291,9 +293,19 @@ export const cancelPreviewPro: CancelPreviewResponse = {
   }),
 }
 
+/** Pro ends on Jan 2 for an org within Basic's limits (1 robot, 1 developer, 1 app in use): nothing to choose. */
+export const cancelPreviewWithinBasic: CancelPreviewResponse = {
+  ...cancelPreviewPro,
+  over_limit: [],
+}
+
 export const billingCancelRequestPro: BillingCancelRequest = { operation_key: OPERATION_KEY, keep: keepBasic, confirmation_proof: PROOF }
 export const billingCancelResponsePro: BillingCancelResponse = { ends_at: PERIOD_END }
 export const billingResumeRequestPro: BillingResumeRequest = { operation_key: OPERATION_KEY }
+/** `Keep Pro`: the scheduled cancellation is released. */
+export const billingResumeReleasedCancellation: BillingResumeResponse = { released: 'cancellation' }
+/** `Keep yearly`: the scheduled switch to monthly is released. */
+export const billingResumeReleasedSwitch: BillingResumeResponse = { released: 'switch_to_monthly' }
 
 const CHANGE_ID = 'd1e2f3a4-1355-4b5c-8d6e-7f8091a2b3c4'
 
@@ -313,6 +325,10 @@ export const billingPortalResponseOk: BillingPortalResponse = { url: PORTAL_URL 
 
 export const billingConflictBelowRobotsInUse: BillingConflictDetails = { field: 'quantity', rule: 'below_robots_in_use', robots_in_use: 4 }
 export const billingConflictPreviewStale: BillingConflictDetails = { field: 'confirmation_proof', rule: 'preview_stale' }
+/** Plus yearly → Pro monthly in one request: two changes, refused. */
+export const billingConflictOneChangeAtATime: BillingConflictDetails = { field: 'cycle', rule: 'one_change_at_a_time' }
+/** The portal before the first purchase: no Stripe Customer yet. */
+export const billingConflictNoCustomer: BillingConflictDetails = { field: 'org', rule: 'no_customer' }
 export const robotsAbovePlanMax: RobotsAbovePlanMaxDetails = { max: 100, requested: 101 }
 export const planLimitRobots: PlanLimitDetails = { limit: 'robots', used: 4, max: 4, plan: 'pro', lifted_by: { plan: 'enterprise' }, way_out: 'add_robot' }
 export const planLimitAppUsersPlus: PlanLimitDetails = { limit: 'app_users', used: 50, max: 50, plan: 'plus', lifted_by: { plan: 'pro' }, way_out: 'upgrade_pro' }

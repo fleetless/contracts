@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 import { assetStoreRefusedDetails } from './assets.js'
-import { limitWayOut, PLAN_ROBOTS_MAX, planFeature, planId, planLimitKey } from './plans.js'
+import { limitWayOut, orgLockReason, PLAN_ROBOTS_MAX, planFeature, planId, planLimitKey } from './plans.js'
 import { bridgeCancelResultEntry } from './protocol.js'
 export { fileTooLargeDetails } from './file-too-large-details.js'
 export type { FileTooLargeDetails } from './file-too-large-details.js'
@@ -163,8 +163,10 @@ export type RobotsAbovePlanMaxDetails = z.infer<typeof robotsAbovePlanMaxDetails
 
 /** The `details` of a `403 org_locked` refusal: why the org is locked, matching `orgLock.reason`. */
 export const orgLockedDetails = z.object({
-  reason: z.enum(['payment', 'migration']).meta({
-    description: '`payment`: a payment is missing. `migration`: the org did not choose what stays when the beta ended.',
+  reason: orgLockReason.meta({
+    description:
+      '`payment`: a payment is missing. `plan_ended`: the plan ended without a choice of what stays, over Basic\'s limits; an owner ' +
+      'chooses what stays. `migration`: the org did not choose what stays when the beta ended.',
   }),
 })
 export type OrgLockedDetails = z.infer<typeof orgLockedDetails>

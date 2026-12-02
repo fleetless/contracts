@@ -192,6 +192,7 @@ import {
   billingCancelResponse,
   billingPortalResponse,
   billingResumeRequest,
+  billingResumeResponse,
   billingView,
   cancelPreviewRequest,
   cancelPreviewResponse,
@@ -1058,8 +1059,8 @@ export const ROUTES: readonly RouteEntry[] = [
       'A token reads, saves, validates and publishes the configuration of its robots, and nothing else. `token` is the only moment the ' +
       'value exists outside the caller\'s hands: it is never listed, never logged and never in the audit. Expiry is required: ' +
       '`expires_in_days` or `expires_at`, at most 365 days, 90 when the body names neither. A robot of another organization is `404 ' +
-      'not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Plus and up; on Basic ' +
-      '`403 plan_required`.',
+      'not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Pro and Enterprise; Basic ' +
+      'and Plus `403 plan_required`.',
   },
   {
     method: 'PATCH', path: '/api/org/deploy-tokens/:id', section: 'org',
@@ -1077,7 +1078,7 @@ export const ROUTES: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'plan_required', 'invalid_uuid', 'not_found'], transport: 'http',
     notes:
       'The old value stops working at once, and a new expiry period of the same length starts. An expired token may be rotated; a ' +
-      'revoked one may not. Plus and up.',
+      'revoked one may not. Pro and Enterprise; Basic and Plus `403 plan_required`.',
   },
   {
     method: 'DELETE', path: '/api/org/deploy-tokens/:id', section: 'org',
@@ -1186,11 +1187,11 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Downloads every audit event matching the same filters as a CSV attachment.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: auditQuery, request: null, response: null, contentType: 'text/csv',
-    errors: [...DEVELOPER_GUARD, 'validation_error'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'plan_required', 'validation_error'], transport: 'http',
     notes:
       'Answers `text/csv; charset=utf-8` with a `Content-Disposition` attachment, not JSON — so it has no response schema. `AUDIT_CSV_COLUMNS` names the ' +
       'columns and their order. Takes the same filters as `GET /api/audit` but refuses `before_seq` and `limit` with `400 validation_error`: ' +
-      'an export is not a page, it is everything the filter matches up to a fixed row ceiling.',
+      'an export is not a page, it is everything the filter matches up to a fixed row ceiling. `403 plan_required` (`planRequiredDetails`, feature `audit_export`) below Pro.',
   },
 
   /* --------------------------------------------------------------- apps */
@@ -1615,7 +1616,7 @@ export const ROUTES: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 201,
     params: [{ name: 'id', description: 'The app\'s uuid, as returned by `POST /api/apps` or listed by `GET /api/apps`.' }],
     query: null, request: createAppOidcProviderRequest, response: appOidcProvider,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'validation_error', 'not_found', 'duplicate_slug', 'provider_misconfigured', 'idp_unavailable'],
+    errors: [...DEVELOPER_GUARD, 'plan_required', 'invalid_uuid', 'validation_error', 'not_found', 'duplicate_slug', 'provider_misconfigured', 'idp_unavailable'],
     transport: 'http',
     notes:
       '**Discovery runs before the row is written**, so a provider that cannot work is refused while the developer is looking at the form ' +
@@ -1627,7 +1628,7 @@ export const ROUTES: readonly RouteEntry[] = [
       'no credentials, query or fragment) and that is not the SSRF defence: it cannot tell a loopback dev provider from a loopback database, ' +
       'and the real check refuses loopback, link-local and private ranges at the fetch itself. `409 duplicate_slug` is a slug this app already ' +
       'uses — slugs are unique per app and immutable, since linked identities are keyed by them. `404 not_found` is the app. **The client ' +
-      'secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail.',
+      'secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro.',
   },
   {
     method: 'GET', path: '/api/apps/:id/oidc-providers/:providerId', section: 'apps',
@@ -1647,7 +1648,7 @@ export const ROUTES: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The app\'s uuid, as returned by `POST /api/apps` or listed by `GET /api/apps`.' }, { name: 'providerId', description: 'The provider\'s uuid, from `GET /api/apps/:id/oidc-providers`; a provider of another app answers `404`.' }],
     query: null, request: patchAppOidcProviderRequest, response: appOidcProvider,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'validation_error', 'not_found', 'provider_misconfigured', 'idp_unavailable'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'plan_required', 'invalid_uuid', 'validation_error', 'not_found', 'provider_misconfigured', 'idp_unavailable'], transport: 'http',
     notes:
       '**`slug` is not in the body and offering it is a `400 validation_error`** naming the field, because the request is strict: the slug is ' +
       'in the path and is what `app_user_identities` rows are keyed by, so a rename would orphan every linked account. An answer that ignored ' +
@@ -1656,7 +1657,7 @@ export const ROUTES: readonly RouteEntry[] = [
       'same `422 provider_misconfigured` and `502 idp_unavailable` the create does — and identities linked under the old issuer keep their ' +
       '`(provider, subject)` key rather than being re-resolved. `409 duplicate_slug` is absent because the one field that could collide cannot ' +
       'be written here. Turning `enabled` off keeps the row and its linked identities: the provider disappears from ' +
-      '`GET /api/client/providers` and a start answers `provider_disabled`.',
+      '`GET /api/client/providers` and a start answers `provider_disabled`. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro.',
   },
   {
     method: 'DELETE', path: '/api/apps/:id/oidc-providers/:providerId', section: 'apps',
@@ -1771,7 +1772,7 @@ export const ROUTES: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The app\'s uuid, as returned by `POST /api/apps` or listed by `GET /api/apps`.' }],
     query: null, request: null, response: appAuthConfig,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'validation_error', 'not_found', 'unsupported_media_type', 'rate_limited', 'logo_draw_unavailable'],
+    errors: [...DEVELOPER_GUARD, 'plan_required', 'invalid_uuid', 'validation_error', 'not_found', 'unsupported_media_type', 'rate_limited', 'logo_draw_unavailable'],
     transport: 'http',
     notes:
       'The body is the **raw image**, not JSON, so it has no request schema: `Content-Type` is one of `HOSTED_LOGO_TYPES` (`image/png`, ' +
@@ -1781,7 +1782,7 @@ export const ROUTES: readonly RouteEntry[] = [
       'also drawn once**, into the small picture the app\'s mails show, and a logo that cannot be drawn is `400 validation_error`. Drawing ' +
       'costs the server, so uploads are limited per organization: five at once, then one a minute, answering `429 rate_limited` with ' +
       '`retry_after_ms`. When too many logos already wait to be drawn on the server, or the drawing itself fails, the answer is ' +
-      '`503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work.',
+      '`503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work. `403 plan_required` (`planRequiredDetails`, feature `hosted_logo`) below Pro.',
   },
   {
     method: 'DELETE', path: '/api/apps/:id/auth-config/logo', section: 'apps',
@@ -3867,8 +3868,10 @@ export const ROUTES: readonly RouteEntry[] = [
     params: [], query: null, request: planChangePrepareRequest, response: planChangePrepareResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'legal_acceptance_required'], transport: 'http',
     notes:
-      'Owner only, and **Basic only**: a locked org that keeps Basic (the open invoice is voided, the subscription cancelled now) or a ' +
-      'beta org\'s choice before the switch; the display is `keep_basic`. A paying org cancels through `POST /api/billing/cancel` ' +
+      'Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org\'s choice before the switch; the display is ' +
+      '`keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the ' +
+      'plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the ' +
+      'org is already on Basic with no invoice open, and the choice of what stays lifts the lock. A paying org cancels through `POST /api/billing/cancel` ' +
       'and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. ' +
       'Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while ' +
       'undecided returns the same `change_id` with a fresh display.',
@@ -3917,10 +3920,10 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'Every public host answers `404 not_found` for every `/api/admin/*` path — this route is reachable only on the cloud\'s private ' +
       'address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured. An unknown `:id` is the same ' +
-      '`404`. Applies at once, and only when the org\'s current usage fits the result: `409 plan_limit` otherwise — the operator never ' +
+      '`404`. Applies at once, and only when the org\'s current usage fits the result: `409 plan_limit` otherwise; the operator never ' +
       'deletes an org\'s things. `robots` sets an operator assignment on Plus or Pro without a Stripe subscription (the switch-over ' +
       'and the open beta\'s overrides); `overrides` holds only `asset_bytes_per_robot`, the goodwill exception. `409 ' +
-      'target_state_conflict` names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe ' +
+      'target_state_conflict` (`billingConflictDetails`) names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe ' +
       'subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a beta org\'s wait for the ' +
       'switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor.',
   },
@@ -3945,9 +3948,12 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` ' +
       '(invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write ' +
-      '(`billing_customers`, `billing_invoices`), and `next_invoice` from Stripe\'s preview of it. `available: false` when this cloud has ' +
-      'no Stripe key. Step 3 of the plan modal polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook ' +
-      'has made the org Plus or Pro, and reads `checkout_processing` while a SEPA debit waits. Usage and limits are `GET /api/limits`.',
+      '(`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe\'s preview of it; while a cancellation is scheduled, ' +
+      '`next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Pro` dialog. When Stripe\'s preview ' +
+      'fails, the view still answers `200` from the mirror, with `next_invoice` and `next_invoice_if_kept` `null`; the page shows the ' +
+      'tile without an amount. `available: false` when this cloud has no Stripe key. Step 3 of the plan modal polls this route for up ' +
+      'to 30 s after Checkout: `status` leaves `none` when the webhook has made the org Plus or Pro (a SEPA mandate makes the ' +
+      'subscription active at once). Usage and limits are `GET /api/limits`.',
   },
   {
     method: 'POST', path: '/api/billing/checkout/session', section: 'billing',
@@ -3962,8 +3968,9 @@ export const ROUTES: readonly RouteEntry[] = [
       '100 robots, before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English ' +
       'locale, the owner\'s address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × ' +
       '`robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with ' +
-      '`c4Declaration(\'checkout\', …)` as its text; writes the C.4 acceptance record. Mount the answer with Stripe.js ' +
-      '`initEmbeddedCheckout`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a ' +
+      '`c4Declaration(\'checkout\', …)` as its text (org, plan, robots and cycle; Stripe\'s button reads `Subscribe with obligation ' +
+      'to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, ' +
+      'loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a ' +
       'Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a ' +
       'support session `403 support_forbidden`.',
   },
@@ -4025,8 +4032,11 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies ' +
       'at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the ' +
-      'paid year\'s end (`effective: period_end`, no `proration_date`). `over_limit` names Plus\'s limits the org uses more of: send ' +
-      '`keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. The robots stay as they are.',
+      'paid year\'s end (`effective: period_end`, no `proration_date`). One change per request: a plan change together with yearly → ' +
+      'monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to ' +
+      'monthly is scheduled (`POST /api/billing/resume` releases it); `unchanged` for the current plan and cycle. `over_limit` names ' +
+      'Plus\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
+      '`409 plan_limit`. The robots stay as they are.',
   },
   {
     method: 'POST', path: '/api/billing/plan', section: 'billing',
@@ -4039,7 +4049,8 @@ export const ROUTES: readonly RouteEntry[] = [
       'Swaps the subscription item\'s Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly ' +
       'creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the ' +
       'team two-factor rule and the audit export through the plan\'s apply path when the webhook lands; with `keep`, what was not kept is ' +
-      'deleted then. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came.',
+      'deleted then. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came, ' +
+      '`one_change_at_a_time` as the preview.',
   },
   {
     method: 'POST', path: '/api/billing/cancel/preview', section: 'billing',
@@ -4067,14 +4078,16 @@ export const ROUTES: readonly RouteEntry[] = [
   },
   {
     method: 'POST', path: '/api/billing/resume', section: 'billing',
-    summary: 'Keeps the plan that was set to end at the period end.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 204,
-    params: [], query: null, request: billingResumeRequest, response: null,
+    summary: 'Releases the change scheduled for the period end: a cancellation or the switch to monthly.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: billingResumeRequest, response: billingResumeResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      '`Keep Pro`: sets `cancel_at_period_end: false` and withdraws the stored keep choice. No consent sentence: nothing new ' +
-      'is ordered. `409 target_state_conflict` with rule `not_scheduled` when no cancellation is set.',
+      'One change is scheduled at a time, and this releases it. `Keep Pro`: sets `cancel_at_period_end: false` and withdraws the ' +
+      'stored keep choice (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays ' +
+      'yearly (`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
+      '`not_scheduled` when nothing is scheduled. An exact replay with the same `operation_key` answers the first result.',
   },
   {
     method: 'POST', path: '/api/billing/portal', section: 'billing',
@@ -4086,8 +4099,9 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       '`Manage in Stripe`: company name, billing address, invoice email, VAT ID and the payment method change there, ' +
       'never in the console; plan, robots and cancellation are off in the portal. It returns to the billing page. A change fires ' +
-      '`customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. `409 target_state_conflict` with rule ' +
-      '`no_subscription` before the first purchase.',
+      '`customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. Refused only without a Stripe ' +
+      'Customer: `409 target_state_conflict` with rule `no_customer` before the first purchase. A Basic org that bought before keeps ' +
+      'its Customer and opens the portal for its invoices and details.',
   },
   {
     method: 'POST', path: '/api/billing/stripe/webhook', section: 'billing',

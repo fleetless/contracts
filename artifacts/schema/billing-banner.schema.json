@@ -75,7 +75,7 @@
         "kind": {
           "type": "string",
           "const": "locked",
-          "description": "The org is locked for an unpaid invoice."
+          "description": "The org is locked for an unpaid invoice (`lock.reason: payment`). Paying lifts it."
         },
         "invoice_number": {
           "type": "string",
@@ -92,7 +92,26 @@
           "type": "string",
           "format": "date-time",
           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-          "description": "Since when it is open."
+          "description": "Since when it is open: when the payment failed."
+        },
+        "retried_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Stripe's first retry; `null` when it did not retry."
+        },
+        "locked_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+          "description": "When the org was locked; Stripe's retries ended then."
         },
         "hosted_invoice_url": {
           "anyOf": [
@@ -112,7 +131,55 @@
         "invoice_number",
         "amount_cents",
         "open_since",
+        "retried_from",
+        "locked_at",
         "hosted_invoice_url"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "locked_plan_ended",
+          "description": "The org is locked because its plan ended without a stored choice of what stays while it uses more than Basic allows (`lock.reason: plan_ended`), the VAT ID deadline among the causes. No invoice is open. Owners choose what stays on Basic (`POST /api/org/plan/change/prepare`), which lifts the lock."
+        },
+        "plan": {
+          "type": "string",
+          "enum": [
+            "plus",
+            "pro"
+          ],
+          "description": "The plan that ended."
+        },
+        "ended_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+          "description": "When it ended and the org was locked."
+        },
+        "over_limit": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "seats",
+              "robots",
+              "apps",
+              "app_users",
+              "collection_bytes"
+            ]
+          },
+          "description": "Basic's limits the org uses more of: what the owners choose from."
+        }
+      },
+      "required": [
+        "kind",
+        "plan",
+        "ended_at",
+        "over_limit"
       ],
       "additionalProperties": false
     },
@@ -142,13 +209,22 @@
           "format": "date-time",
           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
           "description": "Correct it before this instant, or the plan ends then."
+        },
+        "then": {
+          "type": "string",
+          "enum": [
+            "basic",
+            "locked"
+          ],
+          "description": "What follows at `ends_at` as the org stands now: `basic` within Basic's limits, `locked` over them until an owner chooses what stays."
         }
       },
       "required": [
         "kind",
         "vat_id",
         "plan",
-        "ends_at"
+        "ends_at",
+        "then"
       ],
       "additionalProperties": false
     },

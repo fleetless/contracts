@@ -1106,7 +1106,7 @@
             }
           }
         },
-        "description": "A token reads, saves, validates and publishes the configuration of its robots, and nothing else. `token` is the only moment the value exists outside the caller's hands: it is never listed, never logged and never in the audit. Expiry is required: `expires_in_days` or `expires_at`, at most 365 days, 90 when the body names neither. A robot of another organization is `404 not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Plus and up; on Basic `403 plan_required`.",
+        "description": "A token reads, saves, validates and publishes the configuration of its robots, and nothing else. `token` is the only moment the value exists outside the caller's hands: it is never listed, never logged and never in the audit. Expiry is required: `expires_in_days` or `expires_at`, at most 365 days, 90 when the body names neither. A robot of another organization is `404 not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Pro and Enterprise; Basic and Plus `403 plan_required`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1261,7 +1261,7 @@
             }
           }
         },
-        "description": "The old value stops working at once, and a new expiry period of the same length starts. An expired token may be rotated; a revoked one may not. Plus and up."
+        "description": "The old value stops working at once, and a new expiry period of the same length starts. An expired token may be rotated; a revoked one may not. Pro and Enterprise; Basic and Plus `403 plan_required`."
       }
     },
     "/api/org/roles": {
@@ -1840,7 +1840,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `validation_error`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `plan_required`, `validation_error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1850,7 +1850,7 @@
             }
           }
         },
-        "description": "Answers `text/csv; charset=utf-8` with a `Content-Disposition` attachment, not JSON — so it has no response schema. `AUDIT_CSV_COLUMNS` names the columns and their order. Takes the same filters as `GET /api/audit` but refuses `before_seq` and `limit` with `400 validation_error`: an export is not a page, it is everything the filter matches up to a fixed row ceiling."
+        "description": "Answers `text/csv; charset=utf-8` with a `Content-Disposition` attachment, not JSON — so it has no response schema. `AUDIT_CSV_COLUMNS` names the columns and their order. Takes the same filters as `GET /api/audit` but refuses `before_seq` and `limit` with `400 validation_error`: an export is not a page, it is everything the filter matches up to a fixed row ceiling. `403 plan_required` (`planRequiredDetails`, feature `audit_export`) below Pro."
       }
     },
     "/api/apps": {
@@ -3291,7 +3291,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `validation_error`, `not_found`, `duplicate_slug`, `provider_misconfigured`, `idp_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `plan_required`, `invalid_uuid`, `validation_error`, `not_found`, `duplicate_slug`, `provider_misconfigured`, `idp_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3301,7 +3301,7 @@
             }
           }
         },
-        "description": "**Discovery runs before the row is written**, so a provider that cannot work is refused while the developer is looking at the form rather than a week later in an app user's failed sign-in. `502 idp_unavailable` is an issuer that could not be reached and may work on a retry; `422 provider_misconfigured` is one that answered with something unusable — not a discovery document, an `issuer` disagreeing with the configured one, or an `authorization_endpoint`, `token_endpoint` or `jwks_uri` that is not an http(s) URL — and will answer the same until somebody changes the configuration. That is the whole reason the two codes are separate: one says wait, the other says fix it. \n\nThe issuer is **shape-checked** by `idpIssuer` (http(s), no credentials, query or fragment) and that is not the SSRF defence: it cannot tell a loopback dev provider from a loopback database, and the real check refuses loopback, link-local and private ranges at the fetch itself. `409 duplicate_slug` is a slug this app already uses — slugs are unique per app and immutable, since linked identities are keyed by them. `404 not_found` is the app. **The client secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail.",
+        "description": "**Discovery runs before the row is written**, so a provider that cannot work is refused while the developer is looking at the form rather than a week later in an app user's failed sign-in. `502 idp_unavailable` is an issuer that could not be reached and may work on a retry; `422 provider_misconfigured` is one that answered with something unusable — not a discovery document, an `issuer` disagreeing with the configured one, or an `authorization_endpoint`, `token_endpoint` or `jwks_uri` that is not an http(s) URL — and will answer the same until somebody changes the configuration. That is the whole reason the two codes are separate: one says wait, the other says fix it. \n\nThe issuer is **shape-checked** by `idpIssuer` (http(s), no credentials, query or fragment) and that is not the SSRF defence: it cannot tell a loopback dev provider from a loopback database, and the real check refuses loopback, link-local and private ranges at the fetch itself. `409 duplicate_slug` is a slug this app already uses — slugs are unique per app and immutable, since linked identities are keyed by them. `404 not_found` is the app. **The client secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3413,7 +3413,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `validation_error`, `not_found`, `provider_misconfigured`, `idp_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `plan_required`, `invalid_uuid`, `validation_error`, `not_found`, `provider_misconfigured`, `idp_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3423,7 +3423,7 @@
             }
           }
         },
-        "description": "**`slug` is not in the body and offering it is a `400 validation_error`** naming the field, because the request is strict: the slug is in the path and is what `app_user_identities` rows are keyed by, so a rename would orphan every linked account. An answer that ignored it silently is the failure `updateAppRequest` was made strict to avoid. \n\n**`client_secret` absent means keep the stored one**, so a routine scope edit need not put the secret back on the wire. Changing the issuer re-runs discovery, which is why this route carries the same `422 provider_misconfigured` and `502 idp_unavailable` the create does — and identities linked under the old issuer keep their `(provider, subject)` key rather than being re-resolved. `409 duplicate_slug` is absent because the one field that could collide cannot be written here. Turning `enabled` off keeps the row and its linked identities: the provider disappears from `GET /api/client/providers` and a start answers `provider_disabled`.",
+        "description": "**`slug` is not in the body and offering it is a `400 validation_error`** naming the field, because the request is strict: the slug is in the path and is what `app_user_identities` rows are keyed by, so a rename would orphan every linked account. An answer that ignored it silently is the failure `updateAppRequest` was made strict to avoid. \n\n**`client_secret` absent means keep the stored one**, so a routine scope edit need not put the secret back on the wire. Changing the issuer re-runs discovery, which is why this route carries the same `422 provider_misconfigured` and `502 idp_unavailable` the create does — and identities linked under the old issuer keep their `(provider, subject)` key rather than being re-resolved. `409 duplicate_slug` is absent because the one field that could collide cannot be written here. Turning `enabled` off keeps the row and its linked identities: the provider disappears from `GET /api/client/providers` and a start answers `provider_disabled`. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3857,7 +3857,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `validation_error`, `not_found`, `unsupported_media_type`, `rate_limited`, `logo_draw_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `plan_required`, `invalid_uuid`, `validation_error`, `not_found`, `unsupported_media_type`, `rate_limited`, `logo_draw_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3867,7 +3867,7 @@
             }
           }
         },
-        "description": "The body is the **raw image**, not JSON, so it has no request schema: `Content-Type` is one of `HOSTED_LOGO_TYPES` (`image/png`, `image/svg+xml`) and anything else is `415 unsupported_media_type`. At most `HOSTED_LOGO_MAX_BYTES` (512 KB); a larger body, or one that is not the image its type names, is `400 validation_error`. A new logo replaces the stored one. The hosted pages load it from `hosted_logo_url` as an image only, and the cloud serves an SVG sandboxed, so a script inside one never runs. \n\n**Each upload is also drawn once**, into the small picture the app's mails show, and a logo that cannot be drawn is `400 validation_error`. Drawing costs the server, so uploads are limited per organization: five at once, then one a minute, answering `429 rate_limited` with `retry_after_ms`. When too many logos already wait to be drawn on the server, or the drawing itself fails, the answer is `503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work."
+        "description": "The body is the **raw image**, not JSON, so it has no request schema: `Content-Type` is one of `HOSTED_LOGO_TYPES` (`image/png`, `image/svg+xml`) and anything else is `415 unsupported_media_type`. At most `HOSTED_LOGO_MAX_BYTES` (512 KB); a larger body, or one that is not the image its type names, is `400 validation_error`. A new logo replaces the stored one. The hosted pages load it from `hosted_logo_url` as an image only, and the cloud serves an SVG sandboxed, so a script inside one never runs. \n\n**Each upload is also drawn once**, into the small picture the app's mails show, and a logo that cannot be drawn is `400 validation_error`. Drawing costs the server, so uploads are limited per organization: five at once, then one a minute, answering `429 rate_limited` with `retry_after_ms`. When too many logos already wait to be drawn on the server, or the drawing itself fails, the answer is `503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work. `403 plan_required` (`planRequiredDetails`, feature `hosted_logo`) below Pro."
       },
       "delete": {
         "operationId": "delete_api_apps_id_auth_config_logo",
@@ -10697,7 +10697,7 @@
             }
           }
         },
-        "description": "Owner only, and **Basic only**: a locked org that keeps Basic (the open invoice is voided, the subscription cancelled now) or a beta org's choice before the switch; the display is `keep_basic`. A paying org cancels through `POST /api/billing/cancel` and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while undecided returns the same `change_id` with a fresh display.",
+        "description": "Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org's choice before the switch; the display is `keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the org is already on Basic with no invoice open, and the choice of what stays lifts the lock. A paying org cancels through `POST /api/billing/cancel` and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while undecided returns the same `change_id` with a fresh display.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10872,7 +10872,7 @@
             }
           }
         },
-        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `billing_invoices`), and `next_invoice` from Stripe's preview of it. `available: false` when this cloud has no Stripe key. Step 3 of the plan modal polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has made the org Plus or Pro, and reads `checkout_processing` while a SEPA debit waits. Usage and limits are `GET /api/limits`."
+        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Pro` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice` and `next_invoice_if_kept` `null`; the page shows the tile without an amount. `available: false` when this cloud has no Stripe key. Step 3 of the plan modal polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has made the org Plus or Pro (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`."
       }
     },
     "/api/billing/checkout/session": {
@@ -10910,7 +10910,7 @@
             }
           }
         },
-        "description": "Refused `403 plan_purchase_closed` while paid plans are closed for the org, `409 target_state_conflict` (`billingConflictDetails`, rule `subscription_exists`) when it already has a subscription, and `400 robots_above_plan_max` above 100 robots, before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × `robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text; writes the C.4 acceptance record. Mount the answer with Stripe.js `initEmbeddedCheckout`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
+        "description": "Refused `403 plan_purchase_closed` while paid plans are closed for the org, `409 target_state_conflict` (`billingConflictDetails`, rule `subscription_exists`) when it already has a subscription, and `400 robots_above_plan_max` above 100 robots, before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × `robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, plan, robots and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11130,7 +11130,7 @@
             }
           }
         },
-        "description": "Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the paid year's end (`effective: period_end`, no `proration_date`). `over_limit` names Plus's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. The robots stay as they are.",
+        "description": "Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the paid year's end (`effective: period_end`, no `proration_date`). One change per request: a plan change together with yearly → monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to monthly is scheduled (`POST /api/billing/resume` releases it); `unchanged` for the current plan and cycle. `over_limit` names Plus's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. The robots stay as they are.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11178,7 +11178,7 @@
             }
           }
         },
-        "description": "Swaps the subscription item's Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the team two-factor rule and the audit export through the plan's apply path when the webhook lands; with `keep`, what was not kept is deleted then. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came.",
+        "description": "Swaps the subscription item's Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the team two-factor rule and the audit export through the plan's apply path when the webhook lands; with `keep`, what was not kept is deleted then. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came, `one_change_at_a_time` as the preview.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11290,7 +11290,7 @@
     "/api/billing/resume": {
       "post": {
         "operationId": "post_api_billing_resume",
-        "summary": "Keeps the plan that was set to end at the period end.",
+        "summary": "Releases the change scheduled for the period end: a cancellation or the switch to monthly.",
         "tags": [
           "billing"
         ],
@@ -11301,8 +11301,15 @@
         ],
         "parameters": [],
         "responses": {
-          "204": {
-            "description": "Success."
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/billing-resume-response"
+                }
+              }
+            }
           },
           "default": {
             "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `support_forbidden`, `validation_error`, `target_state_conflict`, `billing_unavailable`, `payment_provider_unavailable`.",
@@ -11315,7 +11322,7 @@
             }
           }
         },
-        "description": "`Keep Pro`: sets `cancel_at_period_end: false` and withdraws the stored keep choice. No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when no cancellation is set.",
+        "description": "One change is scheduled at a time, and this releases it. `Keep Pro`: sets `cancel_at_period_end: false` and withdraws the stored keep choice (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly (`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when nothing is scheduled. An exact replay with the same `operation_key` answers the first result.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11363,7 +11370,7 @@
             }
           }
         },
-        "description": "`Manage in Stripe`: company name, billing address, invoice email, VAT ID and the payment method change there, never in the console; plan, robots and cancellation are off in the portal. It returns to the billing page. A change fires `customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. `409 target_state_conflict` with rule `no_subscription` before the first purchase."
+        "description": "`Manage in Stripe`: company name, billing address, invoice email, VAT ID and the payment method change there, never in the console; plan, robots and cancellation are off in the portal. It returns to the billing page. A change fires `customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. Refused only without a Stripe Customer: `409 target_state_conflict` with rule `no_customer` before the first purchase. A Basic org that bought before keeps its Customer and opens the portal for its invoices and details."
       }
     },
     "/api/apps/{id}/collections": {
@@ -16672,6 +16679,23 @@
         ],
         "additionalProperties": false
       },
+      "billing-resume-response": {
+        "type": "object",
+        "properties": {
+          "released": {
+            "type": "string",
+            "enum": [
+              "cancellation",
+              "switch_to_monthly"
+            ],
+            "description": "`cancellation`: the plan continues past the period's end. `switch_to_monthly`: the subscription stays yearly."
+          }
+        },
+        "required": [
+          "released"
+        ],
+        "additionalProperties": false
+      },
       "billing-view": {
         "type": "object",
         "properties": {
@@ -16708,8 +16732,9 @@
             "anyOf": [
               {
                 "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
               },
               {
                 "type": "null"
@@ -16740,12 +16765,11 @@
             "type": "string",
             "enum": [
               "none",
-              "checkout_processing",
               "active",
               "past_due",
               "unpaid"
             ],
-            "description": "`none` without a subscription; `checkout_processing` after Checkout while Stripe waits for a SEPA debit to confirm; then Stripe's status as the plan sees it (`orgPlan.billing_status`)."
+            "description": "`none` without a subscription; otherwise Stripe's status as the plan sees it (`orgPlan.billing_status`)."
           },
           "cancel_at_period_end": {
             "type": "boolean",
@@ -16816,7 +16840,61 @@
                 "type": "null"
               }
             ],
-            "description": "`null` without a subscription, and while the plan ends at the period's end."
+            "description": "`null` without a subscription, while the plan ends at the period's end, and when Stripe's preview failed."
+          },
+          "next_invoice_if_kept": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                    "description": "When Stripe issues it."
+                  },
+                  "amounts": {
+                    "type": "object",
+                    "properties": {
+                      "net_cents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Excluding VAT, in integer cents. Negative only for a credit."
+                      },
+                      "vat_cents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "VAT, in integer cents, as Stripe Tax computed it."
+                      },
+                      "gross_cents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Net plus VAT, in integer cents."
+                      }
+                    },
+                    "required": [
+                      "net_cents",
+                      "vat_cents",
+                      "gross_cents"
+                    ],
+                    "additionalProperties": false,
+                    "description": "What it bills, from Stripe's preview of the next invoice."
+                  }
+                },
+                "required": [
+                  "at",
+                  "amounts"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The invoice `Keep Pro` would bring, for the resume dialog: Stripe's preview with `cancel_at_period_end: false`. Set only while a cancellation is scheduled; `null` otherwise, and when Stripe's preview failed."
           },
           "payment_method_label": {
             "anyOf": [
@@ -16829,6 +16907,36 @@
               }
             ],
             "description": "The Customer's default payment method as the console names it (`Visa •••• 4242`, `SEPA •••• 3000`); `null` when Stripe has none."
+          },
+          "payment_method_expiry": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12,
+                    "description": "The month, 1 to 12."
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 2100,
+                    "description": "The year, four digits."
+                  }
+                },
+                "required": [
+                  "month",
+                  "year"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The card's expiry, shown next to the label; `null` for a method without one."
           },
           "billed_to": {
             "anyOf": [
@@ -16977,9 +17085,15 @@
                     "subscription_create",
                     "subscription_cycle",
                     "subscription_update",
-                    "manual"
+                    "manual",
+                    "other"
                   ],
-                  "description": "Why Stripe issued it: the purchase, a renewal, a change (robots, plan, cycle), or by hand in the dashboard."
+                  "description": "Why Stripe issued it, from its `billing_reason`; `other` for any value not named here."
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What the invoice is for, as the invoice list shows it after the period: `Pro, 3 robots` for a purchase or renewal, `1 robot added`, `2 robots removed`, `Plus to Pro` or `Monthly to yearly` for a change, the first line's text for a manual or other invoice."
                 },
                 "plan": {
                   "anyOf": [
@@ -17055,6 +17169,7 @@
                 "period_start",
                 "period_end",
                 "reason",
+                "description",
                 "plan",
                 "robots",
                 "total_cents",
@@ -17144,7 +17259,7 @@
                     "kind": {
                       "type": "string",
                       "const": "locked",
-                      "description": "The org is locked for an unpaid invoice."
+                      "description": "The org is locked for an unpaid invoice (`lock.reason: payment`). Paying lifts it."
                     },
                     "invoice_number": {
                       "type": "string",
@@ -17161,7 +17276,26 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                      "description": "Since when it is open."
+                      "description": "Since when it is open: when the payment failed."
+                    },
+                    "retried_from": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Stripe's first retry; `null` when it did not retry."
+                    },
+                    "locked_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                      "description": "When the org was locked; Stripe's retries ended then."
                     },
                     "hosted_invoice_url": {
                       "anyOf": [
@@ -17181,7 +17315,55 @@
                     "invoice_number",
                     "amount_cents",
                     "open_since",
+                    "retried_from",
+                    "locked_at",
                     "hosted_invoice_url"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "locked_plan_ended",
+                      "description": "The org is locked because its plan ended without a stored choice of what stays while it uses more than Basic allows (`lock.reason: plan_ended`), the VAT ID deadline among the causes. No invoice is open. Owners choose what stays on Basic (`POST /api/org/plan/change/prepare`), which lifts the lock."
+                    },
+                    "plan": {
+                      "type": "string",
+                      "enum": [
+                        "plus",
+                        "pro"
+                      ],
+                      "description": "The plan that ended."
+                    },
+                    "ended_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                      "description": "When it ended and the org was locked."
+                    },
+                    "over_limit": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "seats",
+                          "robots",
+                          "apps",
+                          "app_users",
+                          "collection_bytes"
+                        ]
+                      },
+                      "description": "Basic's limits the org uses more of: what the owners choose from."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "plan",
+                    "ended_at",
+                    "over_limit"
                   ],
                   "additionalProperties": false
                 },
@@ -17211,13 +17393,22 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
                       "description": "Correct it before this instant, or the plan ends then."
+                    },
+                    "then": {
+                      "type": "string",
+                      "enum": [
+                        "basic",
+                        "locked"
+                      ],
+                      "description": "What follows at `ends_at` as the org stands now: `basic` within Basic's limits, `locked` over them until an owner chooses what stays."
                     }
                   },
                   "required": [
                     "kind",
                     "vat_id",
                     "plan",
-                    "ends_at"
+                    "ends_at",
+                    "then"
                   ],
                   "additionalProperties": false
                 },
@@ -17294,7 +17485,9 @@
           "cancel_at_period_end",
           "period_end",
           "next_invoice",
+          "next_invoice_if_kept",
           "payment_method_label",
+          "payment_method_expiry",
           "billed_to",
           "invoices",
           "banners"
@@ -34550,8 +34743,9 @@
             "anyOf": [
               {
                 "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
               },
               {
                 "type": "null"
@@ -35498,8 +35692,9 @@
             "anyOf": [
               {
                 "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
               },
               {
                 "type": "null"
@@ -35884,9 +36079,10 @@
                     "type": "string",
                     "enum": [
                       "payment",
+                      "plan_ended",
                       "migration"
                     ],
-                    "description": "`payment`: an invoice is unpaid after Stripe's retries. `migration`: the org did not choose what stays when the beta ended."
+                    "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the plan ended without a choice of what stays, over Basic's limits. `migration`: the org did not choose what stays when the beta ended."
                   },
                   "since": {
                     "type": "string",
@@ -37112,8 +37308,9 @@
                     "anyOf": [
                       {
                         "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
+                        "minimum": 1,
+                        "maximum": 100,
+                        "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
                       },
                       {
                         "type": "null"
@@ -37498,9 +37695,10 @@
                             "type": "string",
                             "enum": [
                               "payment",
+                              "plan_ended",
                               "migration"
                             ],
-                            "description": "`payment`: an invoice is unpaid after Stripe's retries. `migration`: the org did not choose what stays when the beta ended."
+                            "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the plan ended without a choice of what stays, over Basic's limits. `migration`: the org did not choose what stays when the beta ended."
                           },
                           "since": {
                             "type": "string",
