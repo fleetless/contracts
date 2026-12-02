@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 import { legalDocumentReference } from './legal.js'
-import { orgAddons } from './plans.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
 
@@ -27,8 +26,22 @@ export const legalOfferListQuery = z.strictObject({
 })
 export type LegalOfferListQuery = z.infer<typeof legalOfferListQuery>
 
+/**
+ * PARSE-ONLY: the add-on counts of a price offer stored before Stripe
+ * billing (fleetless/fleetless#1355 removed add-ons from the catalogue). A
+ * frozen private copy of the 20.0.0 `orgAddons`, so stored offers still
+ * parse; no new offer carries add-ons. Do not use it for anything else.
+ */
+const storedOfferAddons = z.strictObject({
+  seats: z.number().int().nonnegative(),
+  robots: z.number().int().nonnegative(),
+  apps: z.number().int().nonnegative(),
+  app_user_packs: z.number().int().nonnegative(),
+  live_video_packs: z.number().int().nonnegative(),
+})
+
 const price = {
-  plan: z.enum(['plus', 'pro']), cycle: z.enum(['monthly', 'yearly']), addons: orgAddons.strict(),
+  plan: z.enum(['plus', 'pro']), cycle: z.enum(['monthly', 'yearly']), addons: storedOfferAddons,
   current_net_cents: cents, offered_net_cents: cents,
   offered_period_start_at: utc, price_start_at: utc, currency: z.literal('eur'),
 }

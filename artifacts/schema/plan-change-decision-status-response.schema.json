@@ -51,57 +51,57 @@
                 "eur",
                 "usd"
               ],
-              "description": "The currency the org's prices are shown and billed in."
+              "description": "The currency the org's prices are shown and billed in: `eur` for every Stripe subscription."
+            },
+            "cycle": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "monthly",
+                    "yearly"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Monthly or yearly; `null` without a Stripe subscription."
+            },
+            "robots_paid": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Robots the org pays for, its robot limit: the subscription's quantity, 1 on Basic, `null` on Enterprise (by contract)."
+            },
+            "robots_in_use": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Robots registered in the org: `usage.robots`, named next to `robots_paid`."
+            },
+            "billing_status": {
+              "type": "string",
+              "enum": [
+                "none",
+                "active",
+                "past_due",
+                "unpaid"
+              ],
+              "description": "The Stripe subscription as the plan sees it: `none`, `active`, `past_due` or `unpaid`."
             },
             "period_ends_at": {
               "type": "string",
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-              "description": "The end of the organization's current billing period; while no payment period exists yet, the end of the current UTC calendar month. A pending downward plan change normally takes effect at this exact instant — except one chosen while the org was locked, which lands at once, and the platform's own move off the beta, which lands at its switch date instead."
-            },
-            "addons": {
-              "type": "object",
-              "properties": {
-                "seats": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Extra developer seats, one each."
-                },
-                "robots": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Extra robots, one each."
-                },
-                "apps": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Extra apps, one each."
-                },
-                "app_user_packs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Packs of five extra app users."
-                },
-                "live_video_packs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Packs of 250 extra hours of app-user live video per month."
-                }
-              },
-              "required": [
-                "seats",
-                "robots",
-                "apps",
-                "app_user_packs",
-                "live_video_packs"
-              ],
-              "additionalProperties": false,
-              "description": "The add-ons the org has bought. All zero on a plan without the `addons` feature."
+              "description": "The end of the organization's current billing period; without a subscription, the end of the current UTC calendar month. A cancellation takes effect at this instant — except one chosen while the org was locked, which lands at once, and the platform's own move off the beta, which lands at its switch date instead."
             },
             "limits": {
               "type": "object",
@@ -117,7 +117,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Developers, owners included, plus pending team invitations."
+                  "description": "Developer seats: developers, owners included, plus pending team invitations."
                 },
                 "robots": {
                   "anyOf": [
@@ -130,7 +130,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Robots in the org."
+                  "description": "Robots in the org. The catalogue names the most a plan sells (100 on Plus and Pro); an org's own limit is the number it pays for."
                 },
                 "apps": {
                   "anyOf": [
@@ -143,7 +143,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Apps in the org."
+                  "description": "Apps in the org. `null` on Pro: no limit."
                 },
                 "app_users": {
                   "anyOf": [
@@ -195,33 +195,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Days the org's robot history is kept."
-                },
-                "audit_days": {
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Days the org's audit log is kept."
-                },
-                "collection_records": {
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Records in the app collections of all the org's apps, together. Only current records count, deleted ones and the history do not. A write or an import that would add records past it is refused `409 plan_limit` naming this key; reads continue."
+                  "description": "Days the org's robot history and audit log are kept: one retention for both."
                 },
                 "collection_bytes": {
                   "anyOf": [
@@ -234,7 +208,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Bytes the current records of all the org's app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000). The history is shown beside it and not limited. A write or an import that would add data past it is refused `409 plan_limit` naming this key; reads continue."
+                  "description": "Bytes the current records of all the org's app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000): one budget shared by all apps. The history is shown beside it and not limited. A write or an import that would add data past it is refused `409 plan_limit` naming this key; reads continue."
                 }
               },
               "required": [
@@ -245,12 +219,10 @@
                 "live_video_ms_per_month",
                 "asset_bytes_per_robot",
                 "history_days",
-                "audit_days",
-                "collection_records",
                 "collection_bytes"
               ],
               "additionalProperties": false,
-              "description": "The org's effective limits: the plan's, raised by its add-ons, or an operator's override in their place. `null` means unlimited for a count, and 90 days for `history_days` and `audit_days`."
+              "description": "The org's effective limits: the plan's at `robots_paid`, with the operator's `asset_bytes_per_robot` override in its place. `null` means no limit, or by contract."
             },
             "features": {
               "type": "object",
@@ -279,10 +251,6 @@
                   "type": "boolean",
                   "description": "The audit log can be exported as CSV."
                 },
-                "addons": {
-                  "type": "boolean",
-                  "description": "Add-ons can be bought on top of the plan."
-                },
                 "deploy_tokens": {
                   "type": "boolean",
                   "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a plan without them revokes every token."
@@ -295,7 +263,6 @@
                 "app_oidc",
                 "hosted_logo",
                 "audit_export",
-                "addons",
                 "deploy_tokens"
               ],
               "additionalProperties": false,
@@ -375,7 +342,7 @@
                         "migration",
                         "lock"
                       ],
-                      "description": "Why the change is pending: `downgrade`, `cancel`, `migration` or `lock`."
+                      "description": "Why the change is pending: `cancel`, `migration` or `lock` (`downgrade` only on changes stored before Stripe)."
                     },
                     "effective_at": {
                       "anyOf": [
@@ -493,7 +460,7 @@
                         "payment",
                         "migration"
                       ],
-                      "description": "`payment`: a payment is missing. `migration`: the org did not choose what stays when the beta ended."
+                      "description": "`payment`: an invoice is unpaid after Stripe's retries. `migration`: the org did not choose what stays when the beta ended."
                     },
                     "since": {
                       "type": "string",
@@ -555,14 +522,17 @@
                 "open",
                 "closed"
               ],
-              "description": "Whether this org may buy a paid plan. `open` when this cloud sells paid plans to every org, or Fleetless has unlocked this one; `closed` otherwise, and then starting, displaying or confirming a purchase or a paid change, and a plan change to anything but Basic, answer `403 plan_purchase_closed`. The plans and their prices stay readable either way."
+              "description": "Whether this org may buy a paid plan. `open` when this cloud sells paid plans to every org, or Fleetless has unlocked this one; `closed` otherwise, and then the checkout session, a robots change and a plan change answer `403 plan_purchase_closed`. The plans and their prices stay readable either way, and a cancellation is never refused by it."
             }
           },
           "required": [
             "plan",
             "currency",
+            "cycle",
+            "robots_paid",
+            "robots_in_use",
+            "billing_status",
             "period_ends_at",
-            "addons",
             "limits",
             "features",
             "usage",

@@ -26,10 +26,13 @@ describe('the refusals of the billing-details and checkout routes', () => {
 
   it('lists legal_acceptance_required on exactly the routes behind the cloud\'s Terms gate', () => {
     expect(listing('legal_acceptance_required')).toEqual([
-      'POST /api/billing/change',
-      'POST /api/billing/checkout',
-      'POST /api/billing/intents/:id/confirm',
-      'POST /api/billing/intents/:id/display',
+      'POST /api/billing/cancel',
+      'POST /api/billing/cancel/preview',
+      'POST /api/billing/checkout/session',
+      'POST /api/billing/plan',
+      'POST /api/billing/plan/preview',
+      'POST /api/billing/robots',
+      'POST /api/billing/robots/preview',
       'POST /api/org/invitations',
       'POST /api/org/plan/change/prepare',
       'PUT /api/org/plan/change',
@@ -38,11 +41,13 @@ describe('the refusals of the billing-details and checkout routes', () => {
 
   it('names the synthetic-org and support refusals where the cloud answers them', () => {
     // The checkout is a customer declaration: support_forbidden in either mode.
-    expect(errorsOf('POST /api/billing/checkout')).toEqual(expect.arrayContaining(['forbidden', 'support_forbidden']))
-    expect(errorsOf('POST /api/billing/checkout')).not.toContain('support_read_only')
-    // The details edit is administration: support_read_only in read mode, let through in edit mode.
-    expect(errorsOf('PATCH /api/billing/details')).toEqual(expect.arrayContaining(['forbidden', 'support_read_only']))
-    expect(errorsOf('PATCH /api/billing/details')).not.toContain('support_forbidden')
+    expect(errorsOf('POST /api/billing/checkout/session')).toEqual(expect.arrayContaining(['forbidden', 'support_forbidden']))
+    expect(errorsOf('POST /api/billing/checkout/session')).not.toContain('support_read_only')
+    // Every billing write reaches Stripe or is a declaration: support_forbidden, never support_read_only.
+    for (const route of ROUTES.filter((r) => r.section === 'billing' && r.method === 'POST' && r.auth === 'developer')) {
+      expect(route.errors, `${route.method} ${route.path}`).toContain('support_forbidden')
+      expect(route.errors, `${route.method} ${route.path}`).not.toContain('support_read_only')
+    }
     // The invite decides support by its body (an Owner invite is a declaration) and counts the seats.
     expect(errorsOf('POST /api/org/invitations')).toEqual(expect.arrayContaining(['plan_limit', 'forbidden', 'support_forbidden', 'support_read_only']))
   })

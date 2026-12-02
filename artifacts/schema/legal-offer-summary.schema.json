@@ -225,32 +225,27 @@
             "seats": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Extra developer seats, one each."
+              "maximum": 9007199254740991
             },
             "robots": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Extra robots, one each."
+              "maximum": 9007199254740991
             },
             "apps": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Extra apps, one each."
+              "maximum": 9007199254740991
             },
             "app_user_packs": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Packs of five extra app users."
+              "maximum": 9007199254740991
             },
             "live_video_packs": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Packs of 250 extra hours of app-user live video per month."
+              "maximum": 9007199254740991
             }
           },
           "required": [

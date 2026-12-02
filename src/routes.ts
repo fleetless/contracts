@@ -185,34 +185,29 @@ import {
   oauthTokenResponse,
   protectedResourceMetadata,
 } from './oauth.js'
-import { adminPlanChangeRequest, orgPlan, planChangeRequest, planChangePrepareRequest, planChangeDecisionLookupQuery, planChangeDecisionStatusResponse } from './plans.js'
+import { adminPlanChangeRequest, limitsResponse, orgPlan, planChangeRequest, planChangePrepareRequest, planChangeDecisionLookupQuery, planChangeDecisionStatusResponse } from './plans.js'
 import { supportRenewFailRequest, supportTokenRequest, supportTokenResponse } from './support.js'
 import {
-  purchaseIntentLookupQuery,
-  purchaseIntentConfirmRequest,
-  billingDecisionDisplayRequest,
-  billingDecisionDisplayResponse,
-  planChangePrepareResponse,
-  purchaseIntentResponse,
-  invoicePayRequest,
   billingCancelRequest,
-  billingChangeRequest,
-  billingChangeResponse,
-  billingDetailsUpdate,
-  billingInvoicePdfQuery,
-  billingDocumentDetail,
-  billingDocumentFileQuery,
-  billingDocumentList,
+  billingCancelResponse,
+  billingPortalResponse,
+  billingResumeRequest,
   billingView,
-  chargePayRequest,
-  checkoutRequest,
-  checkoutResponse,
-  checkoutStartResponse,
-  checkoutDraftResponse,
-  checkoutStatus,
-  paymentMethodChangeRequest,
-  vatIdCheckRequest,
-  vatIdCheckResponse,
+  cancelPreviewRequest,
+  cancelPreviewResponse,
+  checkoutSessionRequest,
+  checkoutSessionResponse,
+  planChangeConfirmRequest,
+  planChangeConfirmResponse,
+  planPreviewRequest,
+  planPreviewResponse,
+  planChangePrepareResponse,
+  robotsChangeRequest,
+  robotsChangeResponse,
+  robotsPreviewRequest,
+  robotsPreviewResponse,
+  robotsRequestResponse,
+  vatStatusResponse,
 } from './billing.js'
 import {
   cameraListResponse,
@@ -450,14 +445,12 @@ const DEPLOY_TOKEN_ID: RouteParam = {
 /**
  * The billing section's shorthand for the two refusals that come from
  * billing's own infrastructure rather than from what the caller sent
- * (2026-10-04, fleetless/fleetless#104): `BILLING_OFF` is no payment
- * provider configured at all, `MOLLIE` is Mollie itself not
- * answering. Every billing route that charges or opens a Mollie checkout
- * lists both; a route that only reads or edits local state lists neither,
- * and answers normally without a key.
+ * (fleetless/fleetless#1355): `BILLING_OFF` is no working Stripe key,
+ * `STRIPE` is Stripe itself not answering. Every billing route that calls
+ * Stripe lists them; a route that only reads the mirror lists neither.
  */
 const BILLING_OFF = ['billing_unavailable'] as const satisfies readonly ErrorCode[]
-const MOLLIE = ['payment_provider_unavailable'] as const satisfies readonly ErrorCode[]
+const STRIPE = ['payment_provider_unavailable'] as const satisfies readonly ErrorCode[]
 
 /**
  * The same, for `auth: 'developer_or_client'` — one guard resolving a developer
@@ -3768,9 +3761,9 @@ export const ROUTES: readonly RouteEntry[] = [
       '`409 quota_exceeded` against: `POST /api/apps/:id/users`, `POST /api/client/register`, `POST /api/client/invitations/accept`, and a ' +
       'federated sign-in that would create an account, which carries `quota_exceeded` back to the app as its error redirect. A gauge nothing ' +
       'enforces is a number that reads as a limit and is not one. \n\n' +
-      '`collection_records` and `collection_bytes` are the plan limits of the same names, `null` when the plan leaves them to the contract, and ' +
-      'their usage counts the **current** records of all the org\'s apps; a write or an import that would add data past either is refused ' +
-      '`409 plan_limit` naming the key, and reads continue. `collection_history_bytes` is the size of the history and only informs: nothing ' +
+      '`collection_bytes` is the plan limit of the same name, `null` when the plan leaves it to the contract, and its usage counts the ' +
+      '**current** records of all the org\'s apps; a write or an import that would add data past it is refused `409 plan_limit` naming ' +
+      'the key, and reads continue. The plan\'s meters with their 80 % flag and way out are `GET /api/limits`. `collection_history_bytes` is the size of the history and only informs: nothing ' +
       'is refused against it. A usage figure the cloud does not measure is absent, never `0`.',
   },
   {
@@ -3845,47 +3838,54 @@ export const ROUTES: readonly RouteEntry[] = [
   /* ----------------------------------------------------------- org (plan) */
   {
     method: 'GET', path: '/api/org/plan', section: 'org',
-    summary: "Reads the org's plan: its limits, its usage against them, its add-ons and any change already queued.",
+    summary: "Reads the org's plan: its robots paid for, limits, usage, features and any change already queued.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: orgPlan,
     errors: [...DEVELOPER_GUARD], transport: 'http',
     notes:
-      "The one read the console's Plan & billing page, its usage and limit gauges, and every upgrade prompt and feature gate draw from — " +
-      'nothing else computes `limits` or `usage` on its own. `limits` is already the effective ceiling, the catalogue row raised by ' +
-      '`addons` or replaced by an operator\'s override, so a consumer never recomputes it from the catalogue. `usage` is counted fresh on ' +
-      'every call, never cached. `switch` is present only for an organization still on the beta that has not yet landed on a priced plan.',
+      "The one read every feature gate and upgrade prompt draws from — nothing else computes `limits` on its own. `limits` is already the " +
+      'effective ceiling: the plan\'s at `robots_paid`, with the operator\'s asset storage override in its place. `usage` is counted ' +
+      'fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook last wrote it. ' +
+      '`switch` is present only for an organization still on the beta.',
+  },
+  {
+    method: 'GET', path: '/api/limits', section: 'org',
+    summary: "Reads each limit of the org's plan with its usage, the 80 % flag and the way out.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [], query: null, request: null, response: limitsResponse,
+    errors: [...DEVELOPER_GUARD], transport: 'http',
+    notes:
+      'One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, ' +
+      'apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `add_robot` for the robots ' +
+      'only, `upgrade_pro` on Basic and Plus, `enterprise` on Pro (`limitWayOutFor`). `by_app` splits collection storage by app. Owners ' +
+      'and developers read the same answer; nothing here requests or raises a limit.',
   },
   {
     method: 'POST', path: '/api/org/plan/change/prepare', section: 'org',
-    summary: 'Prepares a nonbinding downward-plan decision and its C.4 display.',
+    summary: 'Prepares a move to Basic and its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: planChangePrepareRequest, response: planChangePrepareResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required'], transport: 'http',
-    notes: 'Owner only. Persists a prepared change reference and a short-lived display, without mutating the plan, pending_change, or legal acceptance. A same-key, same-input retry while undecided returns the same change_id with a fresh display. A Basic cancellation reason belongs only in the final PUT. ' +
-      'A cancellation to Basic never waits for the VAT treatment; a lower paid plan names its gross, so while the account\'s VAT treatment ' +
-      'is unresolved this route and the PUT answer 409 target_state_conflict with `{ field: billing.vat_id, rule: purchase_eligibility_pending }`.',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'legal_acceptance_required'], transport: 'http',
+    notes:
+      'Owner only, and **Basic only**: a locked org that keeps Basic (the open invoice is voided, the subscription cancelled now) or a ' +
+      'beta org\'s choice before the switch; the display is `keep_basic`. A paying org cancels through `POST /api/billing/cancel` ' +
+      'and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. ' +
+      'Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while ' +
+      'undecided returns the same `change_id` with a fresh display.',
   },
   {
     method: 'PUT', path: '/api/org/plan/change', section: 'org',
-    summary: "Confirms a prepared downward-plan decision with its C.4 proof.",
+    summary: 'Confirms a prepared move to Basic with its C.4 proof.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: planChangeRequest, response: orgPlan,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'legal_acceptance_required', ...STRIPE], transport: 'http',
     notes:
-      'Owner tier, and **downward only**: a prior prepare returns change_id and a displayed snapshot; this final PUT requires its confirmation_proof and the same operation_key, target_plan and keep. Only Basic permits cancellation_reason (at most 500 input characters). The reason is final idempotency metadata, not price or legal evidence. An exact replay returns the original result; a changed reason with the same key conflicts before effect. The decision and legal acceptance commit together. This route moves the org to a lower plan or cancels it outright to Basic. It never moves the org ' +
-      'up — an upgrade or an add-on goes through the billing routes instead (`POST /api/billing/checkout`, `POST /api/billing/change`). ' +
-      '`409 target_state_conflict` names `target_plan` with rule `not_lower` when the ' +
-      'chosen plan is not below the org\'s current one; with rule `locked_basic_only` when the org is locked (`orgLock`) and the chosen ' +
-      'plan is anything but Basic; and with rule `migration_basic_only` when the org is still on the beta, awaiting the switch to priced ' +
-      'plans, and the chosen plan is anything but Basic — that choice is exactly what the org lands on at the switch. An owner is never ' +
-      'named in `keep` and always stays, but still counts against the target plan\'s `seats`; `409 plan_limit` names `seats` when the ' +
-      'owners alone already exceed it, and names whichever other limit `keep` still exceeds otherwise. `keep` is `null` when the org\'s ' +
-      'current usage already fits the target plan outright and nothing is deleted; named, it lists exactly the robots, apps, app users and ' +
-      'developers that stay. The choice is stored as `pending_change` and takes effect at `period_ends_at` — **everything of the chosen ' +
-      'kind not named in `keep` is deleted at that instant, never before** — except a choice made while the org is locked, which takes ' +
-      'effect at once, and a beta org\'s choice, which takes effect at the switch date instead. Anything created while the choice is ' +
-      'pending is checked against the target plan too and, when it passes, is folded into `keep`, so exactly what the confirmation counted ' +
-      'is what is actually deleted. Replacing a still-pending choice requires a new prepare and proof-bound final PUT.',
+      'Owner tier, Basic only: requires the prepare\'s `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands ' +
+      'on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in ' +
+      '`keep` is deleted. A beta org\'s choice takes effect at the switch date. An owner is never named in `keep` and always stays, ' +
+      'but counts against Basic\'s `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at ' +
+      'most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with ' +
+      'the same key conflicts before effect.',
   },
   {
     method: 'GET', path: '/api/org/plan/change/decisions', section: 'org',
@@ -3900,382 +3900,207 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Withdraws a plan change that was queued but has not taken effect yet.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 204,
     params: [], query: null, request: null, response: null,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'not_found'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'not_found', 'target_state_conflict'], transport: 'http',
     notes:
-      'Owner tier. `404 not_found` when the org has no `pending_change` to withdraw. The org stays on its current plan, unchanged, as if ' +
-      'the choice had never been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT.',
+      'Owner tier: withdraws a beta org\'s choice before the switch. `404 not_found` when the org has no `pending_change` to withdraw. A ' +
+      'cancellation at the period\'s end (`reason: cancel`) is withdrawn with `POST /api/billing/resume` instead, and here answers ' +
+      '`409 target_state_conflict` with rule `cancel_scheduled`. The org stays on its current plan, unchanged, as if the choice had never ' +
+      'been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT.',
   },
   {
     method: 'PATCH', path: '/api/admin/orgs/:id/plan', section: 'org',
-    summary: "Changes an org's plan, add-ons, limit overrides, currency or billing period as the operator.",
+    summary: "Changes an org's plan, robots of an operator assignment, asset storage override, currency or billing period as the operator.",
     audience: 'internal', auth: 'ops', rateLimited: true, ownerTier: false, status: 200,
-    params: [{ name: 'id', description: 'The org\'s uuid, whose plan, add-ons or overrides the operator is changing.' }],
+    params: [{ name: 'id', description: 'The org\'s uuid, whose plan or override the operator is changing.' }],
     query: null, request: adminPlanChangeRequest, response: orgPlan,
     errors: ['unauthorized', 'not_found', 'validation_error', 'plan_limit', 'rate_limited', 'target_state_conflict'], transport: 'http',
     notes:
       'Every public host answers `404 not_found` for every `/api/admin/*` path — this route is reachable only on the cloud\'s private ' +
-      'address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured, so a door with no key behind it ' +
-      'reads exactly like one nobody opened. An unknown `:id` is the same `404`. Applies at once, never queued as a `pending_change`, ' +
-      'and only when the org\'s current usage fits the result: `409 plan_limit` when a lower plan, a lowered override or a removed add-on ' +
-      'would leave the org over a limit — the operator never deletes an org\'s things, only the owner\'s own choice does. On success it ' +
-      'also withdraws any `pending_change`, ends a beta org\'s wait for the switch and lifts a lock. Audited as `org.plan_changed` with ' +
-      'the `fleetless` actor, never a developer\'s — the row names what an operator did, not who in the org asked for it. ' +
-      '`409 target_state_conflict` names `currency` or `period_ends_at` with rule `billed` when the org has a billing account ' +
-      'in `active` or `past_due` and the request names either field: both are fixed at the first payment and billing, not the operator, ' +
-      'owns them from then on. The plan itself keeps working on a billed org — a plan, an add-on or an override the operator sets here is ' +
-      'charged from the next renewal, except `enterprise` and `basic`, which the sweep cancels the billing account for instead.',
+      'address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured. An unknown `:id` is the same ' +
+      '`404`. Applies at once, and only when the org\'s current usage fits the result: `409 plan_limit` otherwise — the operator never ' +
+      'deletes an org\'s things. `robots` sets an operator assignment on Plus or Pro without a Stripe subscription (the switch-over ' +
+      'and the open beta\'s overrides); `overrides` holds only `asset_bytes_per_robot`, the goodwill exception. `409 ' +
+      'target_state_conflict` names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe ' +
+      'subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a beta org\'s wait for the ' +
+      'switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor.',
   },
 
-  /* --- billing (2026-10-04, fleetless/fleetless#104) ----------------------
+  /* --- billing (fleetless/fleetless#1355: Stripe) -----------------------
    *
-   * Every route here but the webhook is owner-only (`ownerTier: true`), a
-   * developer answers `403 tier_required` and `GET /api/billing`
-   * is no exception — a developer reads #103's plan cards from
-   * `GET /api/org/plan` instead, without the payer, payment method or
-   * invoices. The routes that list `billing_unavailable` and
-   * `payment_provider_unavailable` spread them from the `BILLING_OFF` and
-   * `MOLLIE` constants near the top of this file.
+   * One Stripe subscription per org, quantity = robots paid for. Every route
+   * here but `GET /api/billing`, the developer's robots request and the
+   * webhook is owner-only (`ownerTier: true`); a developer answers
+   * `403 tier_required`. Requests that change Stripe return what Stripe
+   * answered and write no plan state themselves: the webhook does
+   * itself. Billing is Owner tier and has no MCP action. The routes
+   * that list `billing_unavailable` and `payment_provider_unavailable`
+   * spread them from `BILLING_OFF` and `STRIPE` near the top of this file.
    */
   {
     method: 'GET', path: '/api/billing', section: 'billing',
-    summary: "Reads the org's billing account, payment method and invoices.",
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    summary: "Reads the org's plan, robots, next invoice, billed-to details, invoices and banners.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: billingView,
+    errors: [...DEVELOPER_GUARD], transport: 'http',
+    notes:
+      'The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` ' +
+      '(invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write ' +
+      '(`billing_customers`, `billing_invoices`), and `next_invoice` from Stripe\'s preview of it. `available: false` when this cloud has ' +
+      'no Stripe key. Step 3 of the plan modal polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook ' +
+      'has made the org Plus or Pro, and reads `checkout_processing` while a SEPA debit waits. Usage and limits are `GET /api/limits`.',
+  },
+  {
+    method: 'POST', path: '/api/billing/checkout/session', section: 'billing',
+    summary: 'Creates an embedded Stripe Checkout Session for Plus or Pro and returns its client secret.',
+    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
+    params: [], query: null, request: checkoutSessionRequest, response: checkoutSessionResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
+    transport: 'http',
+    notes:
+      'Refused `403 plan_purchase_closed` while paid plans are closed for the org, `409 target_state_conflict` ' +
+      '(`billingConflictDetails`, rule `subscription_exists`) when it already has a subscription, and `400 robots_above_plan_max` above ' +
+      '100 robots, before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English ' +
+      'locale, the owner\'s address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × ' +
+      '`robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with ' +
+      '`c4Declaration(\'checkout\', …)` as its text; writes the C.4 acceptance record. Mount the answer with Stripe.js ' +
+      '`initEmbeddedCheckout`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a ' +
+      'Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a ' +
+      'support session `403 support_forbidden`.',
+  },
+  {
+    method: 'GET', path: '/api/billing/vat-status', section: 'billing',
+    summary: "Reads Stripe's VIES check of the org's EU VAT ID.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: null, response: vatStatusResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required'], transport: 'http',
     notes:
-      '`available: false` when `MOLLIE_API_KEY` is not configured — this cloud takes no payments, and every billing route that ' +
-      'charges or opens a Mollie checkout answers `503 billing_unavailable` instead of acting; plan-change prepare, resume, the details and the ' +
-      'VAT-ID check need no Mollie and answer normally. `account` is `null` before the org has ever checked out; the plan ' +
-      'and its limits still come from `GET /api/org/plan` (fleetless/fleetless issue 103) and are not repeated here. ' +
-      'Where this cloud sells paid plans only to organizations Fleetless has unlocked, an org that is not unlocked reads ' +
-      '`paid_plans: closed` there, and checkout, the decision display, the confirm of a checkout or paid change, `POST /api/billing/change`, and a plan-change ' +
-      'prepare or final PUT whose target is not Basic answer `403 plan_purchase_closed`; this read, the checkout poll, cancel, ' +
-      'resume, the details, the payment method, invoices and charges (their confirm included), the documents and a Basic target are never refused by it.',
+      'From Stripe\'s verification (`tax_id.verification`) as the webhook mirrored it; this cloud makes no VIES ' +
+      'call of its own. `none` without an EU VAT ID: Germany pays 19 % either way, outside the EU nothing is checked.',
   },
   {
-    method: 'POST', path: '/api/billing/checkout', section: 'billing',
-    summary: "Decides a company's first paid plan and returns its order summary to confirm.",
-    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 201,
-    params: [], query: null, request: checkoutRequest, response: checkoutStartResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...MOLLIE],
+    method: 'POST', path: '/api/billing/robots/preview', section: 'billing',
+    summary: 'Previews a change of the robots paid for: due today, the next invoice and its C.4 display.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: robotsPreviewRequest, response: robotsPreviewResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Basic stays free for every payer. The start decides in this request, VIES included: a busy VIES is retried for up to 15 seconds ' +
-      "before the answer. An Owner's body that parses is first saved as the org's checkout draft (`GET /api/billing/checkout-draft`), before " +
-      'the paid-plans and Terms gates, whatever the start then decides. Nothing is kept for a caller who is not an Owner ' +
-      '(`tier_required`), a synthetic organization (`forbidden`), a support session (`support_forbidden`), the rate limit ' +
-      '(`rate_limited`) or a cloud without payments (`billing_unavailable`). ' +
-      '`eligible` (201) records the pending billing account and a checkout intent, freezes the EUR quote and carries its C.4 display, ' +
-      'Cache-Control: no-store: show `display.snapshot.declaration.text` directly above one button labelled `action_label`; that one ' +
-      'click is `POST /api/billing/intents/:id/confirm` with the display\'s `confirmation_proof`. `vies_unavailable`, `invalid_vat_id` ' +
-      'and `refused` answer 200 and nothing is stored but the draft: no intent, no account, no retry in the background; check again. ' +
-      '`vies_unavailable` with `reason: vies_unavailable` carries `vies_outage`: `scope: member_state` when the VAT register of ' +
-      '`country` does not answer VIES (a register VIES reports as down answers at once, not after the 15 seconds), `scope: vies` when ' +
-      'VIES itself does not. ' +
-      '`held` (`issuer_cutover_in_progress`) only while an issuer cutover runs, for minutes; try again. Lexware never holds a checkout: ' +
-      'its contact and invoice follow the payment. Use a fresh operation_key per press; the same key and input answer 200 with the same ' +
-      'intent (`payment_started` with its hosted checkout once confirmed), without another Mollie payment; changed input conflicts. ' +
-      'While another first payment of the org is open, 409 target_state_conflict with `checkoutOpenDetails` (rule `checkout_open`): ' +
-      'continue it at `checkout_url`. No payment or acceptance occurs at start, and the deprecated `accept_terms` confirms nothing. ' +
-      'Hosted payment offers card, PayPal or Apple Pay; its return is <console>/settings/billing?checkout=<checkout_id>. Rate limited ' +
-      'on billing.checkout_start. An active/past_due account uses billing/change. ' +
-      '`400 validation_error` starts nothing; `details.fields` names each field: a body the schema refuses, which stores nothing, ' +
-      "not even the draft (`rule` the schema's issue code, `field` its path or `body`; a missing VAT ID or Tax ID, or a US state that " +
-      'is not two capital letters, is `rule: custom` with `message` `vat_id_required`, `tax_id_required` or `us_state_required`); ' +
-      'a `billing.company_name` or ' +
-      '`billing.address` text field that is only dashes, dots or spaces after trimming (`rule: placeholder`, one entry per field); ' +
-      '`addons` sent with a plan other than Pro, even empty (`field: addons`, `rule: pro_only`); an add-on count above 0 ' +
-      '(`field: addons`, `rule: retired`): add-ons are not offered any more. After `placeholder`, `pro_only` or `retired` the body\'s ' +
-      'plan, cycle and billing are the draft.',
+      'Stripe\'s `invoices.createPreview` with the new quantity and a `proration_date`, `always_invoice` for more ' +
+      'robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the ' +
+      'robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the plan ends. ' +
+      'The display\'s proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
+      '`POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`.',
   },
   {
-    method: 'GET', path: '/api/billing/checkout-draft', section: 'billing',
-    summary: "Reads the checkout draft, or the org's earlier billing details, to fill the checkout page.",
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: null, request: null, response: checkoutDraftResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required'], transport: 'http',
-    notes:
-      "`draft` is the last Owner's body `POST /api/billing/checkout` received that its schema accepted and that reached the save (see that route), saved whatever it decided, and deleted once the checkout is " +
-      "paid. Without one, `prefill` carries the org's earlier billing details; both are `null` for a first purchase, never both set. " +
-      'A reload, a new tab or a return from Mollie fills the form from here. Reading changes nothing.',
-  },
-  {
-    method: 'GET', path: '/api/billing/intents', section: 'billing',
-    summary: 'Recovers a purchase intent by operation key or intent ID.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: purchaseIntentLookupQuery, request: null, response: purchaseIntentResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict', ...MOLLIE], transport: 'http',
-    notes:
-      'Supply exactly one of operation_key or intent_id and the expected operation. Scope lookup to the authenticated owner and org; ' +
-      'unknown, foreign-org or mismatched-operation intents return 404 without disclosure. Repeating a lookup after restart or lost ' +
-      'response returns the same intent/payment identity and, for a paid change, its billing result. A proof is never returned here; a ' +
-      'still-eligible decision needs a fresh C.4 display and explicit Owner click. A started hosted payment is read at the provider ' +
-      'first: 409 target_state_conflict with `{ field: billing, rule: checkout_not_open }` when it is no longer open there (paid, ' +
-      'canceled, expired or failed), and 502 payment_provider_unavailable when the provider does not answer. A `mandate_setup` whose ' +
-      'payment the provider never answered also answers that 502: send its `POST /api/billing/payment-method` again with the same key. ' +
-      'An `awaiting_vies` intent with `reason: vies_unavailable` carries `vies_outage` as the hourly retry last found it: ' +
-      '`scope: member_state` for the VAT register of `country`, `scope: vies` for VIES itself.',
-  },
-  {
-    method: 'POST', path: '/api/billing/intents/:id/display', section: 'billing',
-    summary: 'Issues a short-lived C.4 decision display and opaque confirmation proof.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [{ name: 'id', description: 'The eligible intent ID returned by checkout or billing change.' }],
-    query: null, request: billingDecisionDisplayRequest, response: billingDecisionDisplayResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required'], transport: 'http',
-    notes:
-      'Owner only, Cache-Control: no-store. Cloud persists the snapshot and proof hash for an eligible current checkout or paid-change ' +
-      'intent of this Owner and org. A checkout start already returns its display; this route issues one for a paid change, and a fresh ' +
-      'one for an intent that is still eligible. `snapshot.declaration` carries the approved sentence of the decision\'s action ' +
-      '(`text_id`, `text`) and the label of its one button (`action_label`): `Pay 34,51 € with Mollie`, `Pay 95 € and switch`, ' +
-      '`Switch to Pro`, `Switch to monthly at period end`, `Schedule downgrade to Plus`, `Cancel at period end` or `Delete the rest and stay on Basic`. ' +
-      'Render both as sent. ' +
-      'Pending, held, refused or accepted intents cannot mint a new proof. The proof never appears in lookup, billing views or logs.',
-  },
-  {
-    method: 'POST', path: '/api/billing/intents/:id/confirm', section: 'billing',
-    summary: 'Confirms the current purchase quote exactly once.',
+    method: 'POST', path: '/api/billing/robots', section: 'billing',
+    summary: 'Changes the robots paid for, as previewed, and charges the prorated difference at once.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
-    params: [{ name: 'id', description: 'The intent ID returned by the start or lookup response.' }],
-    query: null, request: purchaseIntentConfirmRequest, response: purchaseIntentResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found', 'target_state_conflict', 'plan_limit', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...MOLLIE], transport: 'http',
+    params: [], query: null, request: robotsChangeRequest, response: robotsChangeResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
+    transport: 'http',
     notes:
-      'Checkout and paid-change decisions require confirmation_proof along with the operation key, quote revision and buyer fingerprint ' +
-      'shown in the persisted C.4 display. Cloud rechecks buyer, quote, selection, legal references, period and current state under the ' +
-      'org lock. A spent, expired or stale proof answers 409 target_state_conflict with `{ field: confirmation_proof, rule: display_stale }` ' +
-      'and changes nothing: fetch a fresh display (for a checkout, a new start with a new key) and press again; never resend the click. ' +
-      'One decision, one legal acceptance and, for a charge, the hosted payment commit in this one request. An exact same-key replay ' +
-      'returns the original result without another payment or acceptance. For a checkout, after 502 payment_provider_unavailable the same ' +
-      'key and proof may be sent again within 50 minutes: the payment is created with the same idempotency key, so at most one exists. A ' +
-      'paid change after a 502 answers charge_in_progress until the earlier charge is settled (within about an hour), then the same key ' +
-      'and proof charge once more. While another first payment of ' +
-      'the org is open, a checkout answers 409 target_state_conflict with `checkoutOpenDetails` (rule `checkout_open`): continue it at ' +
-      '`checkout_url`. A paid change can return 409 target_state_conflict with field billing and rule charge_in_progress while an ' +
-      'earlier charge is unresolved; it does not start another charge. After the Lexware issuer cutover, a paid change that charges ' +
-      'something while the billing details lack a company name or a full address answers 409 target_state_conflict with ' +
-      '`{ field: billing, rule: purchase_eligibility_pending }` before the proof is consumed: nothing is charged until they are complete. ' +
-      'Foreign ownership answers 404 without disclosure; held cannot charge.',
+      '`subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
+      'as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call ' +
+      'Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; ' +
+      'nothing is applied until it succeeds. `failed`: nothing changed. `applied`: the webhook moves the org within seconds. An ' +
+      'expired or foreign proof, or a subscription changed since the preview, is `409 target_state_conflict` with rule `preview_stale`.',
   },
   {
-    method: 'GET', path: '/api/billing/checkout/:id', section: 'billing',
-    summary: "Reads a checkout's status, for the return page's poll.",
+    method: 'POST', path: '/api/billing/robots/request', section: 'billing',
+    summary: 'Lets a developer at the robot limit ask the owners for more robots, by mail, once a day.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [], query: null, request: null, response: robotsRequestResponse,
+    errors: [...DEVELOPER_GUARD, 'support_forbidden'], transport: 'http',
+    notes:
+      '`Ask the owners`. The owners get one mail per org and day (`robots-requested`); a second request that day answers ' +
+      '`already_sent` and sends nothing. It asks; it changes nothing.',
+  },
+  {
+    method: 'POST', path: '/api/billing/plan/preview', section: 'billing',
+    summary: 'Previews a change between Plus and Pro, or of the billing period, with its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [{ name: 'id', description: 'The checkout id from a started payment\'s `payment.checkout_id`, carried on the return URL.' }],
-    query: null, request: null, response: checkoutStatus,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'not_found'], transport: 'http',
+    params: [], query: null, request: planPreviewRequest, response: planPreviewResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
+    transport: 'http',
     notes:
-      'Calls the same `reconcilePayment(deps, molliePaymentId)` the webhook calls, so a return page that lands before the ' +
-      'webhook does still sees the payment applied — this route, not the webhook, is what the dev stack and the test-mode suite rely on, ' +
-      'since Mollie refuses an unreachable webhook URL. `plan` is the org\'s plan after applying, unchanged unless `purpose` ' +
-      'is `upgrade` and `status` is `paid`.',
+      'Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies ' +
+      'at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the ' +
+      'paid year\'s end (`effective: period_end`, no `proration_date`). `over_limit` names Plus\'s limits the org uses more of: send ' +
+      '`keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. The robots stay as they are.',
   },
   {
-    method: 'POST', path: '/api/billing/vat-id/check', section: 'billing',
-    summary: "Checks a VAT ID using requester-aware direct VIES.",
+    method: 'POST', path: '/api/billing/plan', section: 'billing',
+    summary: 'Changes the plan or the billing period, as previewed.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
-    params: [], query: null, request: vatIdCheckRequest, response: vatIdCheckResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'rate_limited'], transport: 'http',
-    notes: "Reports status and optional display name only; full evidence stays in protected Finance storage. valid with a missing identifier remains pending/vies_identifier_missing. unverified or unavailable remains pending without zero rating or payment. pending/vies_unavailable carries `vies_outage`: `scope: member_state` when the VAT register of `country` does not answer VIES, which answers at once when VIES reports the register as down, and `scope: vies` when VIES itself does not answer within the 15 seconds. A form check never authorizes a later charge; Cloud binds current evidence to the buyer and quote at confirmation. Rate limited on billing.vat_check.",
-  },
-  {
-    method: 'PATCH', path: '/api/billing/details', section: 'billing',
-    summary: "Edits the company's billing details; details a purchase would refuse are not saved.",
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: null, request: billingDetailsUpdate, response: billingView,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_read_only', 'validation_error', 'not_found', 'target_state_conflict'], transport: 'http',
-    notes:
-      '404 not_found when no billing account exists. Send only the fields that change: company name, full address with state, Tax ID, ' +
-      'VAT ID, invoice email. The merged company is decided as a checkout decides its buyer, and saved only when a purchase would ' +
-      'accept it. Every purchase refusal is 409 target_state_conflict with `billingDetailsConflictDetails` and saves nothing: `{ field, rule }` ' +
-      'for a field a purchase refuses (`rule` a `purchaseRefusalRule`; `field` one of `billing.kind`, `billing.vat_id`, ' +
-      '`billing.tax_id`, `billing.address.state`, `billing.invoice_email`), `vat_id_invalid` at `billing.vat_id` when VIES does not ' +
-      'know the VAT ID; `viesUnavailableDetails` (`field: billing.vat_id`, `rule: vies_unavailable`) when VIES did not answer within ' +
-      'its 15 seconds: send the same edit again (with `reason: vies_unavailable` it carries `vies_outage`: `scope: member_state` for ' +
-      'the VAT register of `country`, `scope: vies` for VIES itself); `{ field: billing, rule: buyer_changed }` when the details changed while the edit was ' +
-      'decided: read `GET /api/billing` and send it again. VIES is asked when the country or the VAT ID changes, in another EU ' +
-      'country; any other edit keeps a valid recorded VIES answer and needs none. While the VAT ID on file has no valid VIES answer ' +
-      '(`account.vat` is null), every edit asks VIES about it again, also with the VAT ID unchanged: a valid answer is recorded and ' +
-      'lifts the hold, any other answer saves the edit and leaves the hold as it is. A saved edit re-prices open due charges, updates the ' +
-      'invoicing contact and invalidates quotes made for the old details. An issued invoice keeps the details it was issued with. An ' +
-      'edit creates no payment, activates no plan, pays no invoice, clears no dunning and lifts no lock. A person account from before ' +
-      'company-only purchases is saved without these checks; it cannot buy. ' +
-      '`400 validation_error` saves nothing; `details.fields` names each field: a body the schema refuses ' +
-      "(`rule` the schema's issue code, `field` its path or `body`); a sent `company_name` or `address` field that is only dashes, dots or spaces " +
-      'after trimming (`rule: placeholder`, one entry per field, checked before the account is read, so before the 404); a VAT ID on a ' +
-      "person's details (`field: vat_id`, `rule: company_only`); a VAT ID longer than 20 characters as sent (the schema's) or " +
-      'with its country prefix added (`field: vat_id`, `rule: too_big`).',
-  },
-  {
-    method: 'POST', path: '/api/billing/change', section: 'billing',
-    summary: "Records a nonbinding paid-change intent for a plan, cycle or add-on target.",
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: null, request: billingChangeRequest, response: billingChangeResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...MOLLIE],
+    params: [], query: null, request: planChangeConfirmRequest, response: planChangeConfirmResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'The request names an absolute plan/cycle/add-on target and a fresh operation_key per selection. Start is nonbinding for every ' +
-      'change, including zero-charge, scheduled and formerly immediate decreases: it neither changes the plan nor writes legal ' +
-      'acceptance. The change is decided in the request and never waits: no `awaiting_vies`, and Lexware never holds it; `held` ' +
-      '(`issuer_cutover_in_progress`) only while an issuer cutover runs. VIES runs only when the billing details changed since the last ' +
-      'decision or the recorded VAT treatment is blocked, and a change that charges nothing never calls it. When VIES does not answer: ' +
-      '409 target_state_conflict with `viesUnavailableDetails` (`field: billing.vat_id`, `rule: vies_unavailable`), nothing stored; with ' +
-      '`reason: vies_unavailable` it carries `vies_outage` (`scope: member_state` for the VAT register of `country`, `scope: vies` for ' +
-      'VIES itself). A ' +
-      'change charging nothing while the recorded VAT treatment is unresolved: 409 target_state_conflict with `{ field: billing.vat_id, ' +
-      'rule: purchase_eligibility_pending }`. An eligible Owner obtains a C.4 display (`POST /api/billing/intents/:id/display`) and ' +
-      'confirms with one click on its `action_label`. Confirmation may return accepted_no_payment with charged: null and no provider ' +
-      'payment or redirect, or payment_started for a charged change. Exact-key lookup recovers the accepted result. Existing ' +
-      'no_account, past_due, no_valid_mandate and plan_limit conflicts remain. A later paid-change confirmation can return 409 ' +
-      'target_state_conflict with field billing and rule charge_in_progress while an earlier charge is unresolved; no second charge starts.',
+      'Swaps the subscription item\'s Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly ' +
+      'creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the ' +
+      'team two-factor rule and the audit export through the plan\'s apply path when the webhook lands; with `keep`, what was not kept is ' +
+      'deleted then. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came.',
   },
   {
-    method: 'POST', path: '/api/billing/payment-method', section: 'billing',
-    summary: "Starts a payment-method change: a hosted payment of 0.00 for a new mandate.",
-    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 201,
-    params: [], query: null, request: paymentMethodChangeRequest, response: checkoutResponse,
-    errors: ['target_state_conflict', ...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'not_found', 'rate_limited', ...BILLING_OFF, ...MOLLIE],
+    method: 'POST', path: '/api/billing/cancel/preview', section: 'billing',
+    summary: 'Previews cancelling Plus or Pro at the period end: what Basic keeps, and its C.4 display.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: cancelPreviewRequest, response: cancelPreviewResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'legal_acceptance_required', ...BILLING_OFF],
     transport: 'http',
     notes:
-      'The body is `{ operation_key }` only: a body that still sends `method` is 400 validation_error. A change is a 0.00 `first` ' +
-      "payment on the provider's hosted page, which offers every method `payment_method_options` lists (card, PayPal and, where a " +
-      'zero-amount Apple Pay payment is taken, Apple Pay); the payer chooses there, and the method paid with becomes the mandate. ' +
-      'Offer the change only while `payment_method_options` is not empty. The answer is operation `mandate_setup` in ' +
-      '`payment_started` with `payment.kind` hosted at once; redirect to its `checkout_url`. Nothing is quoted, so there is no ' +
-      '`eligible` step, no confirmation and no VIES. It pays no invoice and clears no dunning or lock: open invoices stay open. ' +
-      "When the provider reports it paid, the new mandate is the account's and every other valid mandate of the customer is " +
-      'revoked; canceled, expired or failed, nothing changes. `GET /api/billing/checkout/:id` with the `checkout_id` reads the ' +
-      'outcome (`purpose: payment_method`). Keep one operation_key until its payment is finished. The same key again answers 200 ' +
-      'with the same `payment_started` while the payment is open. 502 payment_provider_unavailable when the provider did not ' +
-      'answer: the same key again resumes, and sends the same payment again under the same idempotency key. 409 ' +
-      'target_state_conflict with `{ field: billing, rule: checkout_not_open }` when the key\'s payment is finished or can no ' +
-      'longer be sent: start again with a new key. A key first used for another operation, or before this route took no method, ' +
-      'is a typed operation_key_reused conflict. A change stored while changes were on hold reads `held` with ' +
-      '`mandate_policy_unresolved`; start again with a new key. 404 not_found when no billing account is active or past due. ' +
-      'Owner only: a support session is ' +
-      'answered 403 support_forbidden.',
+      'Within Basic\'s limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what ' +
+      'stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`. A locked org ' +
+      'moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`).',
   },
   {
     method: 'POST', path: '/api/billing/cancel', section: 'billing',
-    summary: 'Rejects legacy direct cancellation after the C.4 gate is active.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 409,
-    params: [], query: null, request: billingCancelRequest, requestOptional: true, response: null,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'target_state_conflict'], transport: 'http',
-    notes: 'The C.4 gate rejects this legacy POST with 409 target_state_conflict before mutation, audit or mail. Console uses POST /api/org/plan/change/prepare and the proof-bound final PUT for Basic, including an optional reason there. This route cannot confirm a customer decision.',
+    summary: 'Cancels Plus or Pro at the end of the current period, as previewed.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: billingCancelRequest, response: billingCancelResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
+    transport: 'http',
+    notes:
+      'Sets `cancel_at_period_end` at Stripe and stores the keep choice with the C.4 decision; at the period\'s end Stripe deletes the ' +
+      'subscription and the webhook moves the org to Basic, deleting what was not kept. Nothing is charged or refunded. The `reason` is ' +
+      'idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result.',
   },
   {
     method: 'POST', path: '/api/billing/resume', section: 'billing',
-    summary: 'Withdraws a scheduled cancel, keeping the current plan.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: null, request: null, response: billingView,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'not_found'], transport: 'http',
-    notes: '`404 not_found` when nothing is pending — there is no scheduled cancel to withdraw. The org stays on its current plan, unchanged.',
-  },
-  {
-    method: 'GET', path: '/api/billing/invoices/:id/pdf', section: 'billing',
-    summary: "Downloads a historical Cloud invoice's original PDF.",
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [{ name: 'id', description: 'The invoice id, from `billingInvoice.id` in `GET /api/billing`\'s `invoices`.' }],
-    query: billingInvoicePdfQuery, request: null, response: null, contentType: 'application/pdf',
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found'], transport: 'http',
-    notes:
-      'Owner-only. Omitted `kind` or `kind=invoice` returns the original PDF, rendered once with `pdfkit` when issued and stored as bytes. ' +
-      '`kind=cancellation` returns `404 not_found`: Cloud has no cancellation PDFs. Cancellation documents are held in Lexware. ' +
-      '`404 not_found` also covers an unknown id or one from another org. This reads historical Cloud ' +
-      "invoices only: a due charge has no PDF of its own here — its eventual Lexware invoice is a document, read through " +
-      '`GET /api/billing/documents/:id/file`.',
-  },
-
-  /* --- billing documents (2026-10-19, fleetless/fleetless#544) -------
-   *
-   * A read-only view of the Lexware vouchers issued to the org's company. Cloud resolves the org's own Lexware contact itself; the
-   * contact is never supplied by the caller.
-   */
-  {
-    method: 'GET', path: '/api/billing/documents', section: 'billing',
-    summary: "Lists the org's finalized Lexware billing documents.",
-    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
-    params: [], query: null, request: null, response: billingDocumentList,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'billing_documents_unavailable', 'rate_limited'], transport: 'http',
-    notes:
-      "Cloud resolves the org's own Lexware contact itself; the contact is never client supplied. The list is complete (every page) " +
-      'or an error — never a truncated page a caller could mistake for the whole thing: more than 10,000 documents answers ' +
-      '503 list_limit_exceeded. A draft, a quotation, an order confirmation, a delivery note or a purchase voucher never appears; a ' +
-      'voided document does. `complete: false` with `unsupported_count` set means a document of an unsupported type or status was ' +
-      'skipped rather than listed. `available: false` when this cloud has no Lexware configured, its Lexware account failed the ' +
-      "account check, or the org has no Lexware contact — then `documents` is always `[]`.",
-  },
-  {
-    method: 'GET', path: '/api/billing/documents/:id', section: 'billing',
-    summary: 'Reads one billing document, with its e-invoice profile and available files.',
-    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
-    params: [{ name: 'id', description: 'The Lexware voucher id from the document list.' }],
-    query: null, request: null, response: billingDocumentDetail,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'billing_documents_unavailable', 'rate_limited', 'not_found'], transport: 'http',
-    notes:
-      '`404 not_found` for an id from another organization or a guessed id — indistinguishable from an unknown one. `NONE` is a plain ' +
-      'PDF and not an e-invoice; `EN16931` (ZUGFeRD) is a PDF with the e-invoice embedded in it; `XRechnung` is an XML e-invoice with a ' +
-      'PDF that is only a preview. `electronic_document_profile` is `null` for a bookkeeping voucher — it has none. A fresh list must ' +
-      'still contain the id. `502 billing_documents_unavailable` with reason `unsupported_document` for an e-invoice profile this ' +
-      'cloud does not know.',
-  },
-  {
-    method: 'GET', path: '/api/billing/documents/:id/file', section: 'billing',
-    summary: "Downloads one billing document's file.",
-    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
-    params: [{ name: 'id', description: 'The Lexware voucher id from the document list.' }],
-    query: billingDocumentFileQuery, request: null, response: null, contentType: 'application/pdf',
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'billing_documents_unavailable', 'rate_limited', 'not_found', 'validation_error'], transport: 'http',
-    notes:
-      '`format=xml` answers `application/xml` for an `XRechnung` document only; every other document answers 404 for `format=xml`, ' +
-      'because it has no XML to serve — a NONE document is a plain PDF and not an e-invoice, so it never has one either. ' +
-      "`Cache-Control: no-store`; the bytes are streamed from Lexware and never persisted on this cloud's own side. 404 for a document " +
-      'of another organization or a guessed id — indistinguishable from an unknown one. A fresh list must still contain the id, and ' +
-      "the org's Lexware contact is rechecked at file time, not only when the document was first listed. `502 " +
-      'billing_documents_unavailable` with reason `unsupported_document` when Lexware answers something that is not the document itself.',
-  },
-  {
-    method: 'POST', path: '/api/billing/invoices/:id/pay', section: 'billing',
-    summary: "Records an owner-confirmed payment intent for an open invoice or due charge.",
-    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 201,
-    params: [{ name: 'id', description: 'The invoice id, from `billingInvoice.id`, of the open invoice to pay — or, before the issuer cutover, a due charge\'s id, from `dunning.invoice_id`.' }],
-    query: null, request: invoicePayRequest, response: checkoutResponse,
-    errors: ['validation_error', ...DEVELOPER_GUARD, 'tier_required', 'not_found', 'target_state_conflict', 'rate_limited', ...BILLING_OFF, ...MOLLIE],
-    transport: 'http',
-    notes: "The required operation_key binds the org, invoice and request; reuse with changed input is 409 target_state_conflict (purchaseConflictDetails). :id may be an issued invoice or a due charge with no number. Recheck current buyer eligibility, VIES, invoice status, owed amount and original currency before every new provider call. Invalid VAT is state invalid_vat_id with rule vat_id_invalid, without a payment. Pending/eligible/held has no redirect; after VIES recovers, the owner must confirm the current quote. An issued USD invoice remains held/legacy_usd_invoice: never convert it or call the provider anew until the integration decision resolves the conflict. Already-created payments retain recorded currency/amount and are looked up/reconciled, never replaced. Under the org lock, confirmation checks the current owed amount and returns the same payment identity on retries. invoice_not_open is a typed conflict; 404 not_found for unknown/foreign invoice. Pending itself never pays an invoice, lifts a lock or resets dunning. An invoice charged back is never retried automatically. After the issuer cutover, :id names a historical open FL-… invoice only; a due charge after the cutover answers 404 not_found here — pay it with POST /api/billing/charges/:id/pay instead.",
-  },
-  {
-    method: 'POST', path: '/api/billing/charges/:id/pay', section: 'billing',
-    summary: 'Records an owner-confirmed payment intent for a due Lexware-issuer charge.',
-    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 201,
-    params: [{ name: 'id', description: 'The due charge id, from `billingCharge.id` in `GET /api/billing`\'s `charges`.' }],
-    query: null, request: chargePayRequest, response: checkoutResponse,
-    errors: ['validation_error', ...DEVELOPER_GUARD, 'tier_required', 'not_found', 'target_state_conflict', 'rate_limited', ...BILLING_OFF, ...MOLLIE],
+    summary: 'Keeps the plan that was set to end at the period end.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 204,
+    params: [], query: null, request: billingResumeRequest, response: null,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'The required operation_key binds the org, charge and request, exactly like POST /api/billing/invoices/:id/pay; reuse with ' +
-      'changed input is 409 target_state_conflict (purchaseConflictDetails). :id is a due charge\'s own id (billingCharge.id) — never ' +
-      'a historical Cloud invoice; an invoice id, an unknown id or one from another org all answer 404 not_found alike. Recheck ' +
-      "current buyer eligibility, the charge's own status and the owed amount before every new provider call: a charge already paid, " +
-      'cancelled or uncollectible is invoice_not_open, a typed 409 conflict. Pending/eligible/held has no redirect; after recovery ' +
-      'the owner must confirm the current quote. Already-created payments retain their recorded currency/amount and are looked ' +
-      'up/reconciled, never replaced. Under the org lock, confirmation checks the current owed amount and returns the same payment ' +
-      'identity on retries.',
+      '`Keep Pro`: sets `cancel_at_period_end: false` and withdraws the stored keep choice. No consent sentence: nothing new ' +
+      'is ordered. `409 target_state_conflict` with rule `not_scheduled` when no cancellation is set.',
   },
   {
-    method: 'POST', path: '/api/billing/mollie/webhook', section: 'billing',
-    summary: "Takes Mollie's payment-changed notification and reconciles the payment.",
+    method: 'POST', path: '/api/billing/portal', section: 'billing',
+    summary: "Opens a session of Stripe's Customer Portal for the payment method, billing details and invoices.",
+    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
+    params: [], query: null, request: null, response: billingPortalResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'target_state_conflict', 'rate_limited', ...BILLING_OFF, ...STRIPE],
+    transport: 'http',
+    notes:
+      '`Manage in Stripe`: company name, billing address, invoice email, VAT ID and the payment method change there, ' +
+      'never in the console; plan, robots and cancellation are off in the portal. It returns to the billing page. A change fires ' +
+      '`customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. `409 target_state_conflict` with rule ' +
+      '`no_subscription` before the first purchase.',
+  },
+  {
+    method: 'POST', path: '/api/billing/stripe/webhook', section: 'billing',
+    summary: "Takes Stripe's signed event and syncs the org it names.",
     audience: 'internal', auth: 'none', rateLimited: true, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: null,
-    errors: ['rate_limited'], transport: 'http',
+    errors: ['rate_limited', 'bad_request'], transport: 'http',
     notes:
-      '**The body is never trusted**: it names only a payment id (`id=tr_…`, form-encoded, Mollie\'s own shape), and this route ' +
-      'does nothing with it but call `reconcilePayment(deps, molliePaymentId)` — the same function `GET /api/billing/checkout/:id` and ' +
-      'the hourly sweep call — which fetches the payment from Mollie itself and applies what Mollie says, idempotently. Rate limited on ' +
-      'the `billing.webhook` bucket, per ip, 600/min — generous, because this is Mollie\'s own infrastructure calling, not a browser; ' +
-      'over it the answer is `429 rate_limited`, and Mollie retries the notification later. **Every other answer is `200`**, including an id this cloud does not recognise, which is logged and otherwise ignored, **except a ' +
-      'processing fault, which is `500`** so Mollie retries the notification rather than this cloud losing it. `auth: \'none\'` because ' +
-      'Mollie signs nothing Fleetless checks here — the payment is only ever trusted once fetched back from Mollie\'s own API with the ' +
-      'configured key.',
+      'The **raw body** is Stripe\'s event, verified against `Stripe-Signature` with the webhook signing secret (5 minutes tolerance); a ' +
+      'bad signature answers `400 bad_request` and is logged without the body. The event id is recorded once; a duplicate answers `200` at ' +
+      'once. Otherwise the customer it names is synced from Stripe (`syncCustomer`, which re-reads every object), and the answer is `200`, ' +
+      'also for an unknown customer (an operator alert) and for an object of another environment (`metadata.fleetless_env`; a debug ' +
+      'line). A processing fault answers `500`, so Stripe retries. No contract shape: the body is Stripe\'s.',
   },
 
   /* ------------------------------------------------- assets (robot upload) */

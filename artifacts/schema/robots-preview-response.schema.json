@@ -1,0 +1,536 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "plan": {
+      "type": "string",
+      "enum": [
+        "plus",
+        "pro"
+      ],
+      "description": "The org's plan."
+    },
+    "cycle": {
+      "type": "string",
+      "enum": [
+        "monthly",
+        "yearly"
+      ],
+      "description": "The org's billing period."
+    },
+    "current_quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Robots paid for now."
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Robots paid for after the change."
+    },
+    "proration_date": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Stripe's proration date, in Unix seconds. Send it back unchanged so the change charges what the preview showed."
+    },
+    "due_today": {
+      "type": "object",
+      "properties": {
+        "net_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Excluding VAT, in integer cents. Negative only for a credit."
+        },
+        "vat_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "VAT, in integer cents, as Stripe Tax computed it."
+        },
+        "gross_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Net plus VAT, in integer cents."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "charge",
+                  "credit",
+                  "period"
+                ],
+                "description": "`charge`: a prorated charge for the rest of the period. `credit`: a prorated credit. `period`: a full period at the new price."
+              },
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "plus",
+                  "pro"
+                ],
+                "description": "The plan the line bills."
+              },
+              "robots": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "The robots the line counts: the added or removed ones for a proration, all of them for a period."
+              },
+              "period_start": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "The start of the time the line covers."
+              },
+              "period_end": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "The end of the time the line covers."
+              },
+              "net_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "The line, excluding VAT, in integer cents; negative for a credit."
+              }
+            },
+            "required": [
+              "kind",
+              "plan",
+              "robots",
+              "period_start",
+              "period_end",
+              "net_cents"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The lines Stripe previewed, in Stripe's order. `[]` when nothing is due."
+        }
+      },
+      "required": [
+        "net_cents",
+        "vat_cents",
+        "gross_cents",
+        "lines"
+      ],
+      "additionalProperties": false,
+      "description": "Charged at once: the prorated rest of the period for the added robots. Zero for a decrease."
+    },
+    "monthly": {
+      "type": "object",
+      "properties": {
+        "net_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Excluding VAT, in integer cents. Negative only for a credit."
+        },
+        "vat_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "VAT, in integer cents, as Stripe Tax computed it."
+        },
+        "gross_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Net plus VAT, in integer cents."
+        }
+      },
+      "required": [
+        "net_cents",
+        "vat_cents",
+        "gross_cents"
+      ],
+      "additionalProperties": false,
+      "description": "The recurring amount after the change, per billing period: a month, or a year on a yearly plan (`cycle`)."
+    },
+    "next_invoice": {
+      "type": "object",
+      "properties": {
+        "net_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Excluding VAT, in integer cents. Negative only for a credit."
+        },
+        "vat_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "VAT, in integer cents, as Stripe Tax computed it."
+        },
+        "gross_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Net plus VAT, in integer cents."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "charge",
+                  "credit",
+                  "period"
+                ],
+                "description": "`charge`: a prorated charge for the rest of the period. `credit`: a prorated credit. `period`: a full period at the new price."
+              },
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "plus",
+                  "pro"
+                ],
+                "description": "The plan the line bills."
+              },
+              "robots": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "The robots the line counts: the added or removed ones for a proration, all of them for a period."
+              },
+              "period_start": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "The start of the time the line covers."
+              },
+              "period_end": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "The end of the time the line covers."
+              },
+              "net_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "The line, excluding VAT, in integer cents; negative for a credit."
+              }
+            },
+            "required": [
+              "kind",
+              "plan",
+              "robots",
+              "period_start",
+              "period_end",
+              "net_cents"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The lines Stripe previewed, in Stripe's order. `[]` when nothing is due."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+          "description": "When Stripe issues the next invoice: the current period's end."
+        }
+      },
+      "required": [
+        "net_cents",
+        "vat_cents",
+        "gross_cents",
+        "lines",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "The next invoice after the change, with the credit of a decrease on it."
+    },
+    "tax": {
+      "type": "object",
+      "properties": {
+        "treatment": {
+          "type": "string",
+          "enum": [
+            "de_standard",
+            "reverse_charge",
+            "outside_eu"
+          ],
+          "description": "How Stripe Tax taxes this org's invoices."
+        },
+        "rate_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "The rate Stripe Tax applied, in percent."
+        }
+      },
+      "required": [
+        "treatment",
+        "rate_percent"
+      ],
+      "additionalProperties": false
+    },
+    "payment_method_label": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The Customer's default payment method as the console names it (`Visa •••• 4242`, `SEPA •••• 3000`); `null` when Stripe has none."
+    },
+    "display": {
+      "type": "object",
+      "properties": {
+        "decision_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The decision this display belongs to."
+        },
+        "operation_key": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Client-generated UUID persisted before the start request. Unique per org and reused only for identical input."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "checkout",
+            "add_robots",
+            "remove_robots",
+            "change_plan",
+            "change_cycle",
+            "cancel",
+            "keep_basic"
+          ],
+          "description": "What the button does."
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "org": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The organization's name, as the sentence writes it."
+            },
+            "plan": {
+              "type": "string",
+              "enum": [
+                "basic",
+                "plus",
+                "pro",
+                "enterprise"
+              ],
+              "description": "The plan ordered; the plan cancelled for `cancel`; `basic` for `keep_basic`."
+            },
+            "robots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Robots after the click."
+            },
+            "current_robots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Robots before the click."
+            },
+            "cycle": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "monthly",
+                    "yearly"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Monthly or yearly after the click; `null` only for `keep_basic`."
+            },
+            "due_today_gross_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Charged now, VAT included, in integer cents."
+            },
+            "period_gross_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "One full period after the change, VAT included, in integer cents."
+            },
+            "from": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The calendar date the period amount is first charged, or the cancellation takes effect."
+            }
+          },
+          "required": [
+            "org",
+            "plan",
+            "robots",
+            "current_robots",
+            "cycle",
+            "due_today_gross_cents",
+            "period_gross_cents",
+            "from"
+          ],
+          "additionalProperties": false,
+          "description": "What the sentence is written from."
+        },
+        "declaration": {
+          "type": "object",
+          "properties": {
+            "text_id": {
+              "type": "string",
+              "enum": [
+                "C4-1355-checkout",
+                "C4-1355-add-robots",
+                "C4-1355-remove-robots",
+                "C4-1355-change-plan",
+                "C4-1355-change-cycle",
+                "C4-1355-cancel",
+                "C4-1355-keep-basic"
+              ],
+              "description": "The approved sentence this display shows, one per action."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The consent sentence shown directly above the button, naming the button."
+            },
+            "action_label": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The label of the one button that confirms this decision."
+            },
+            "terms": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "version_date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "pattern": "^https:\\/\\/(?=[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?(?:[/?#]|$))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-5]?[0-9]{1,4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]|$)",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "version",
+                "version_date",
+                "url"
+              ],
+              "additionalProperties": false,
+              "description": "The Terms of Service version the sentence names."
+            },
+            "dpa": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "version_date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "pattern": "^https:\\/\\/(?=[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?(?:[/?#]|$))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-5]?[0-9]{1,4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]|$)",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "version",
+                "version_date",
+                "url"
+              ],
+              "additionalProperties": false,
+              "description": "The Data Processing Agreement version the sentence names."
+            }
+          },
+          "required": [
+            "text_id",
+            "text",
+            "action_label",
+            "terms",
+            "dpa"
+          ],
+          "additionalProperties": false,
+          "description": "The sentence, the button label and the legal texts."
+        },
+        "confirmation_proof": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$",
+          "description": "Opaque 32-byte Cloud proof, unpadded base64url. Syntax alone is not evidence."
+        },
+        "expires_at": {
+          "type": "string",
+          "allOf": [
+            {
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+            },
+            {
+              "pattern": "Z$"
+            }
+          ],
+          "description": "After this instant the proof is refused; preview again."
+        }
+      },
+      "required": [
+        "decision_id",
+        "operation_key",
+        "action",
+        "values",
+        "declaration",
+        "confirmation_proof",
+        "expires_at"
+      ],
+      "additionalProperties": false,
+      "description": "The C.4 display of `add_robots` or `remove_robots`."
+    }
+  },
+  "required": [
+    "plan",
+    "cycle",
+    "current_quantity",
+    "quantity",
+    "proration_date",
+    "due_today",
+    "monthly",
+    "next_invoice",
+    "tax",
+    "payment_method_label",
+    "display"
+  ],
+  "additionalProperties": false
+}

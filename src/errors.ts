@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 import { assetStoreRefusedDetails } from './assets.js'
-import { addonKey, planFeature, planId, planLimitKey } from './plans.js'
+import { limitWayOut, PLAN_ROBOTS_MAX, planFeature, planId, planLimitKey } from './plans.js'
 import { bridgeCancelResultEntry } from './protocol.js'
 export { fileTooLargeDetails } from './file-too-large-details.js'
 export type { FileTooLargeDetails } from './file-too-large-details.js'
@@ -81,33 +81,34 @@ export const invalidCodeDetails = z.object({
 export type InvalidCodeDetails = z.infer<typeof invalidCodeDetails>
 
 /**
- * The `details` of a `409 plan_limit` refusal (2026-10-02, fleetless/fleetless#103).
- * `history_days` and `audit_days` are excluded from `limit` — they size a
- * retention window, not a quota an action can exceed, so nothing ever
- * refuses against them. `max` is the effective ceiling the refusal was
- * checked against: the plan's own number, or — for `asset_bytes_per_robot`
- * — the org's whole pool, `robots × asset_bytes_per_robot`. `plan` is the
- * plan that refused, which during a pending downgrade is the **target**
- * plan, not the one still in effect. `lifted_by` is `nextPlanRaising` for
- * `plan` and `limit`, paired with the add-on that raises the same limit when
- * the org's plan has `planFeature.addons` — never both at once, since a plan
- * that cannot buy add-ons has nothing in that field.
+ * The `details` of a `409 plan_limit` refusal (2026-10-02, fleetless/fleetless#103;
+ * the way out since fleetless/fleetless#1355). `history_days` is excluded from
+ * `limit` — it sizes a retention window, not a quota an action can exceed.
+ * `max` is the effective ceiling the refusal was checked against: the org's
+ * own number (for `robots`, the robots it pays for), or — for
+ * `asset_bytes_per_robot` — the org's whole pool, `robots × asset_bytes_per_robot`.
+ * `plan` is the plan that refused. `lifted_by` is `nextPlanRaising` for
+ * `plan` and `limit`; `way_out` is `limitWayOutFor`: what the console offers
+ * an owner. Nobody raises a limit by hand.
  */
 export const planLimitDetails = z.object({
-  limit: planLimitKey.exclude(['history_days', 'audit_days']).meta({ description: 'The limit the action would exceed.' }),
+  limit: planLimitKey.exclude(['history_days']).meta({ description: 'The limit the action would exceed.' }),
   used: z.number().int().nonnegative().meta({ description: 'How much of the limit the org uses now.' }),
   max: z.number().int().nonnegative().meta({
-    description: 'The limit. For `asset_bytes_per_robot`, the org\'s whole pool: robots × the plan\'s bytes per robot.',
+    description: 'The limit. For `robots`, the robots the org pays for; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the plan\'s bytes per robot.',
   }),
-  plan: planId.meta({ description: 'The plan whose limit refused: the target plan while a move to a lower plan is pending.' }),
+  plan: planId.meta({ description: 'The plan whose limit refused.' }),
   lifted_by: z
     .object({
       plan: planId.nullable().meta({ description: 'The cheapest higher plan that raises this limit, or `null` when none does.' }),
-      addon: addonKey.nullable().meta({
-        description: 'The add-on that raises this limit, when the org\'s plan can buy add-ons; otherwise `null`.',
-      }),
     })
-    .meta({ description: 'What would lift the limit.' }),
+    .strict()
+    .meta({ description: 'The plan that would lift the limit.' }),
+  way_out: limitWayOut.nullable().meta({
+    description:
+      'What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on ' +
+      'Pro and at 100 robots; `null` for asset storage and on Enterprise.',
+  }),
 })
 export type PlanLimitDetails = z.infer<typeof planLimitDetails>
 
@@ -150,6 +151,16 @@ export const planRequiredDetails = z.object({
 })
 export type PlanRequiredDetails = z.infer<typeof planRequiredDetails>
 
+/**
+ * The `details` of a `400 robots_above_plan_max` refusal (fleetless/fleetless#1355):
+ * the most Plus and Pro sell, and what was asked for.
+ */
+export const robotsAbovePlanMaxDetails = z.object({
+  max: z.literal(PLAN_ROBOTS_MAX).meta({ description: 'The most robots Plus and Pro sell. More is Enterprise, by contract.' }),
+  requested: z.number().int().meta({ description: 'The robots the request asked for.' }),
+}).strict()
+export type RobotsAbovePlanMaxDetails = z.infer<typeof robotsAbovePlanMaxDetails>
+
 /** The `details` of a `403 org_locked` refusal: why the org is locked, matching `orgLock.reason`. */
 export const orgLockedDetails = z.object({
   reason: z.enum(['payment', 'migration']).meta({
@@ -160,36 +171,16 @@ export type OrgLockedDetails = z.infer<typeof orgLockedDetails>
 
 /**
  * The `details` of a `502 payment_provider_unavailable` refusal (2026-10-04,
- * fleetless/fleetless#104): Mollie did not answer, or answered with an
- * error. A plan change or add-on purchase is not applied, but an interrupted
- * Mollie request may still be charged and later refunded in full; a `502`
- * does not prove that no charge occurred (fleetless/fleetless#187, #216).
- * `status` is Mollie's own HTTP status, `null` for a timeout — the two ways
- * "did not answer" happens, told apart for whoever reads a support ticket.
+ * fleetless/fleetless#104; Stripe since fleetless/fleetless#1355): Stripe did
+ * not answer, or answered with an error, so nothing changed. A retry with the
+ * same `operation_key` reuses Stripe's idempotency key and creates nothing
+ * twice. `status` is Stripe's own HTTP status, `null` for a timeout.
  */
 export const paymentProviderUnavailableDetails = z.object({
-  provider: z.literal('mollie').meta({ description: 'The payment provider. Always `mollie` today.' }),
-  status: z.number().int().nullable().meta({ description: "Mollie's own HTTP status, or `null` when the request timed out instead of answering." }),
+  provider: z.literal('stripe').meta({ description: 'The payment provider: Stripe.' }),
+  status: z.number().int().nullable().meta({ description: "Stripe's own HTTP status, or `null` when the request timed out instead of answering." }),
 })
 export type PaymentProviderUnavailableDetails = z.infer<typeof paymentProviderUnavailableDetails>
-
-/**
- * The `details` of a `billing_documents_unavailable` refusal (2026-10-19,
- * fleetless/fleetless#544): which of the six reasons Cloud could not
- * produce a complete, trustworthy answer from Lexware for.
- */
-export const billingDocumentsUnavailableDetails = z.object({
-  reason: z.enum(['provider_unavailable', 'rate_limited', 'list_limit_exceeded', 'list_changed', 'unsupported_document', 'profile_mismatch']).meta({
-    description:
-      'Why Cloud refused rather than answering with a partial or unchecked document: `provider_unavailable` (Lexware did not answer ' +
-      'or answered with an error), `rate_limited` (Lexware throttled the request; nothing was read), `list_limit_exceeded` (Lexware ' +
-      'reports more than 10,000 documents for the org), `list_changed` (the document list changed while it was being paged, so no ' +
-      'consistent list exists), `unsupported_document` (the detail or the file only: Lexware answered with an e-invoice profile or a ' +
-      'file this cloud cannot present as the document), `profile_mismatch` (the Lexware account this cloud is configured with failed ' +
-      'its account check, so every Lexware read stays closed).',
-  }),
-}).strict()
-export type BillingDocumentsUnavailableDetails = z.infer<typeof billingDocumentsUnavailableDetails>
 
 /**
  * The `details` of a `409 confirmation_required` refusal: the preview as it is
@@ -1174,7 +1165,8 @@ export const ERROR_CODES = [
    * refused create or invite never leaves a half-made row behind. `details`
    * is `planLimitDetails` (or `assetPlanLimitDetails` for an asset-storage
    * refusal): which limit, how much is used, the ceiling, the plan that
-   * refused, and what would lift it — a higher plan, an add-on, or neither.
+   * refused, the plan that would lift it, and the way out the console
+   * offers an owner (`add_robot`, `upgrade_pro`, `enterprise`, or none).
    * The existing `quota_exceeded` protection ceiling is still checked, and
    * only after this one: it exists to stop runaway consumption, not to tell
    * a developer what their plan allows.
@@ -1187,8 +1179,8 @@ export const ERROR_CODES = [
   /**
    * `403`: the feature the caller reached for is not on the org's plan — an
    * app's MCP endpoint, two-factor for a developer, a two-factor requirement
-   * for the org, an app's OIDC federation, a hosted logo, or add-ons
-   * themselves. `details` is `planRequiredDetails`:
+   * for the org, an app's OIDC federation, a hosted logo, the audit export
+   * or deploy tokens. `details` is `planRequiredDetails`:
    * the feature, the org's own plan, and the cheapest plan that has it, so
    * the console can offer the upgrade in the same breath as the refusal.
    */
@@ -1213,28 +1205,25 @@ export const ERROR_CODES = [
    */
   'file_too_large',
 
-  // 2026-10-04 — billing through Mollie (#104).
+  // 2026-10-04 — billing (#104); through Stripe since fleetless/fleetless#1355.
   /**
-   * `503`: this cloud takes no payments, because no payment provider is
-   * configured — `MOLLIE_API_KEY` is unset. Every billing route that
-   * charges or opens a Mollie checkout answers it; the routes that need no
-   * Mollie (cancel, resume, the details, the VAT-ID check) answer normally,
-   * and `GET /api/billing` answers `200` with
-   * `available: false` instead, so a caller can render "billing is off"
-   * without parsing an error. An upgrade or an add-on is a request to
-   * Fleetless instead, exactly as it is today (#103's Feedback request).
-   * Retrying does not help: nothing here changes until a key is
-   * configured.
+   * `503`: this cloud sells nothing through Stripe: no Stripe key is
+   * configured, or Stripe refuses the key (account restricted, key revoked).
+   * The checkout session, robots and plan changes, the portal and cancel
+   * answer it; `GET /api/billing` answers `200` with `available: false`
+   * instead, so a caller can render "billing is off" without parsing an
+   * error. Running subscriptions keep their state. Retrying does not help
+   * until the key works.
    */
   'billing_unavailable',
   /** `503`: legal offer storage is unavailable; no successful decision is asserted. Recover using the operation-key lookup before retrying. No details payload. */
   'legal_offer_unavailable',
   /**
-   * `502`: Mollie did not answer, or answered with an error, so nothing was
-   * charged and nothing changed. `details` is `paymentProviderUnavailableDetails`: Mollie's own
-   * HTTP status, or `null` for a timeout. Distinct from `billing_unavailable`,
-   * which is this cloud's own configuration and never Mollie's fault.
-   * Retrying may work.
+   * `502`: Stripe did not answer, or answered with an error, so nothing was
+   * charged and nothing changed. `details` is `paymentProviderUnavailableDetails`:
+   * Stripe's own HTTP status, or `null` for a timeout. Distinct from
+   * `billing_unavailable`, which is this cloud's configuration. Retrying with
+   * the same `operation_key` reuses the idempotency key and charges nothing twice.
    */
   'payment_provider_unavailable',
 
@@ -1246,24 +1235,6 @@ export const ERROR_CODES = [
    * finished. Retry later; nothing in the request needs to change.
    */
   'history_migrating',
-
-  // 2026-10-19 — Lexware billing documents (fleetless/fleetless#544).
-  /**
-   * `503` from `GET /api/billing/documents`, `GET /api/billing/documents/:id`
-   * and `GET /api/billing/documents/:id/file`: Cloud could not produce a
-   * complete, checked answer from Lexware, so it answers this instead of a
-   * partial list or an unchecked document. `details` is
-   * `billingDocumentsUnavailableDetails`, naming the reason. Never a partial
-   * list: a page nobody can tell apart from the whole list is worse than no
-   * answer at all. Retrying may work for `provider_unavailable`,
-   * `rate_limited` and `list_changed`.
-   *
-   * `502` instead, with reason `unsupported_document`, from the detail and the
-   * file route when Lexware answers with an e-invoice profile or a file this
-   * cloud cannot present as the document (an unknown profile, an HTML error
-   * page, bytes that are not a PDF or an XML). Nothing is streamed then.
-   */
-  'billing_documents_unavailable',
 
   // 2026-10-28 — support sessions (Block D, internal operator impersonation).
   /**
@@ -1289,13 +1260,13 @@ export const ERROR_CODES = [
    * and `POST /api/auth/support/end`. These operation classes cover the
    * session's own sign-in/account surface, instance licence recovery and
    * system endpoints. Also refused in either mode: the routes whose effect is
-   * a customer declaration (the checkout, an intent's display, the billing
-   * change, the payment method, cancel, resume, a plan change and its
-   * withdrawal, the legal offers' display and decisions, the organization's
-   * deletion), the Owner-only reads of those declarations, recovering a
-   * robot's job, and starting a live camera. Also refused, where the request
-   * decides it: an intent's confirm of a checkout or a paid change, an Owner
-   * invite and its reissue (every invite while the cloud's Terms gate is on),
+   * a customer declaration or reaches Stripe (the checkout session, the
+   * robots and plan previews and changes, cancel and its preview, resume,
+   * the Customer Portal, the developer's robots request, a move to Basic and
+   * its withdrawal, the legal offers' display and decisions, the
+   * organization's deletion), the Owner-only reads of those declarations,
+   * recovering a robot's job, and starting a live camera. Also refused, where
+   * the request decides it: an Owner invite and its reissue (every invite while the cloud's Terms gate is on),
    * purging collection history, and the controller register. Edit mode
    * otherwise carries the organisation Owner's rights, including member
    * administration other than inviting an Owner, and credential rotation.
@@ -1358,6 +1329,16 @@ export const ERROR_CODES = [
    * Terms in the console, then send the request again. No details payload.
    */
   'legal_acceptance_required',
+
+  // 2026-12-02 — Stripe billing (fleetless/fleetless#1355). Before the collections, whose codes a test holds to be the last.
+  /**
+   * `400`: a robots field of a billing request (`robots` of the checkout
+   * session, `quantity` of a robots preview or change) asks for more than
+   * `PLAN_ROBOTS_MAX` robots. Plus and Pro stop at 100; more is Enterprise, by
+   * contract. Answered in place of `validation_error` for that field, before
+   * Stripe is called. `details` is `robotsAbovePlanMaxDetails`.
+   */
+  'robots_above_plan_max',
 
   // 2026-11-04 — app collections.
   /**

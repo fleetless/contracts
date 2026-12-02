@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import { operationKey, intentBase, pendingIntent, eligibleIntent, heldIntent, startedIntent } from './purchase-fixtures.js'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -10,9 +9,9 @@ import {
   clientMcpInteraction, clientMcpInteractionDecisionResponse, mcpConsentGrant, mcpConsentGrantListResponse,
   robotTokenRotateResponse, jointStatePutRequest, jointStatePutResponse, appAuthConfig,
   appDeletionSummary, developerSignInRoutes, acceptTeamInviteRequest, patchOrgRequest,
-  orgPlan, billingView, billingDocumentList, billingDocumentDetail, billingDocumentFileQuery, chargePayRequest,
-  billingDecisionDisplayRequest, billingDecisionDisplayResponse, planChangePrepareRequest,
-  planChangePrepareResponse, planChangeDecisionLookupQuery, planChangeDecisionStatusResponse,
+  orgPlan, billingView, limitsResponse, checkoutSessionRequest, checkoutSessionResponse, robotsChangeResponse,
+  robotsPreviewResponse, planChangeConfirmResponse, planPreviewResponse, cancelPreviewResponse, robotsRequestResponse,
+  planChangePrepareRequest, planChangePrepareResponse, planChangeDecisionLookupQuery, planChangeDecisionStatusResponse,
 } from '../src/index.js'
 import {
   BRIDGE_SENT_SCHEMAS,
@@ -109,8 +108,9 @@ describe('the route manifest', () => {
     // the other org-plan routes rather than carving out a section of its own
     // for one entry.
     // 'billing' joined this set 2026-10-04 (fleetless/fleetless#104): the
-    // Mollie webhook is internal audience, `auth: 'none'` — a machine
-    // notification nobody but Mollie sends — and lives beside the other
+    // payment provider's webhook (Stripe's since fleetless/fleetless#1355) is
+    // internal audience, `auth: 'none'` — a machine notification nobody but
+    // the provider sends — and lives beside the other
     // billing routes rather than carving out a section of its own for one
     // entry.
     const allowed = new Set(['health', 'developer-auth', 'client-auth', 'users', 'oauth', 'mcp', 'assets', 'transports', 'org', 'billing'])
@@ -1836,8 +1836,6 @@ describe('the parked-items round', () => {
       'GET /api/apps/:id/collections/:c/export',
       'GET /api/asset-links/:token',
       'GET /api/audit/export',
-      'GET /api/billing/documents/:id/file',
-      'GET /api/billing/invoices/:id/pdf',
       'GET /api/client/collections/:c/export',
       'GET /api/robots/:id/assets/:assetId',
       'GET /api/robots/:id/cameras/:slug/snapshot',
@@ -1888,10 +1886,7 @@ describe('the parked-items round', () => {
     // route's parameter quoted inside this one's response. Listed with its
     // reason rather than pattern-matched away, because the next exemption
     // should have to be argued for too.
-    // The checkout quotes the console page Mollie returns the browser to,
-    // `<console>/settings/billing?checkout=<checkout_id>` — the console's own
-    // parameter, not one this route reads (2026-10-04, fleetless/fleetless#104).
-    const quotesAnothersQuery = ['GET /.well-known/oauth-authorization-server/:appIdentifier', 'POST /api/billing/checkout']
+    const quotesAnothersQuery = ['GET /.well-known/oauth-authorization-server/:appIdentifier']
     const undeclared = ROUTES.filter(
       (r) =>
         r.audience !== 'internal' &&
@@ -2143,7 +2138,7 @@ describe('openapi hygiene', () => {
     expect(carriers.map((r) => `${r.method} ${r.path}`).sort()).toEqual(
       ROUTES.filter((r) => r.contentType !== undefined).map(key).sort(),
     )
-    expect(carriers.length, 'no route carries a contentType — the manifest half is missing').toBe(9)
+    expect(carriers.length, 'no route carries a contentType — the manifest half is missing').toBe(7)
     // Key order is what the documentation site reads: `contentType` sits
     // between `response` and `errors`, not appended past `transport`.
     for (const r of carriers) {
@@ -2254,177 +2249,89 @@ describe("the organization's plan routes (2026-10-02, fleetless/fleetless#103)",
   })
 })
 
-describe('billing through Mollie (2026-10-04, fleetless/fleetless#104)', () => {
-  it('the billing routes', () => {
-    const r = (m: string, p: string) => ROUTES.find((x) => x.method === m && x.path === p)
-    const billing = ROUTES.filter((x) => x.section === 'billing')
-    expect(billing).toHaveLength(20)
-    expect(billing.filter((x) => x.path !== '/api/billing/mollie/webhook').every((x) => x.ownerTier && x.auth === 'developer' && x.errors.includes('tier_required'))).toBe(true)
-    expect(r('POST', '/api/billing/mollie/webhook')).toMatchObject({ audience: 'internal', auth: 'none', ownerTier: false, status: 200, rateLimited: true })
-    expect(r('GET', '/api/billing/invoices/:id/pdf')).toMatchObject({ contentType: 'application/pdf', response: null })
-    expect(r('POST', '/api/billing/checkout')?.errors).toEqual(expect.arrayContaining(['billing_unavailable', 'payment_provider_unavailable', 'plan_limit']))
-    expect(r('PATCH', '/api/admin/orgs/:id/plan')?.errors).toContain('target_state_conflict')
-    expect(r('PUT', '/api/org/plan/change')?.notes).not.toMatch(/until payment exists/)
+describe('billing through Stripe (fleetless/fleetless#1355)', () => {
+  const r = (k: string) => {
+    const route = ROUTES.find((x) => key(x) === k)
+    if (!route) throw new Error(`No route ${k}`)
+    return route
+  }
+  const BILLING = [
+    'GET /api/billing',
+    'GET /api/billing/vat-status',
+    'POST /api/billing/cancel',
+    'POST /api/billing/cancel/preview',
+    'POST /api/billing/checkout/session',
+    'POST /api/billing/plan',
+    'POST /api/billing/plan/preview',
+    'POST /api/billing/portal',
+    'POST /api/billing/resume',
+    'POST /api/billing/robots',
+    'POST /api/billing/robots/preview',
+    'POST /api/billing/robots/request',
+    'POST /api/billing/stripe/webhook',
+  ]
+
+  it('has exactly the routes of the plan\'s interfaces, and none of Mollie\'s or Lexware\'s', () => {
+    expect(ROUTES.filter((x) => x.section === 'billing').map(key).sort()).toEqual(BILLING)
+    expect(ROUTES.filter((x) => /mollie|lexware|\/intents|\/documents|\/charges|\/details|payment-method|vat-id/i.test(x.path)).map(key)).toEqual([])
     expect(ROUTE_SECTIONS.map((s) => s.id)).toContain('billing')
   })
 
-  it('mints an owner-only display and rejects the legacy direct cancel path', () => {
-    const display = ROUTES.find((x) => key(x) === 'POST /api/billing/intents/:id/display')
-    const cancel = ROUTES.find((x) => key(x) === 'POST /api/billing/cancel')
-    expect(display).toMatchObject({ auth: 'developer', ownerTier: true, request: billingDecisionDisplayRequest, response: billingDecisionDisplayResponse })
-    expect(display?.params.map((p) => p.name)).toEqual(['id'])
-    expect(display?.notes).toMatch(/no-store/)
-    expect(display?.errors).toContain('target_state_conflict')
-    expect(cancel).toMatchObject({ status: 409, response: null })
-    expect(cancel?.errors).toContain('target_state_conflict')
-    expect(ROUTES.find((x) => key(x) === 'POST /api/billing/change')?.notes).toMatch(/nonbinding/)
+  it('is owner-only but for the view, the developer\'s request and the webhook', () => {
+    const open = ['GET /api/billing', 'POST /api/billing/robots/request', 'POST /api/billing/stripe/webhook']
+    for (const k of BILLING.filter((x) => !open.includes(x))) {
+      expect(r(k), k).toMatchObject({ auth: 'developer', ownerTier: true })
+      expect(r(k).errors, k).toContain('tier_required')
+    }
+    for (const k of open) expect(r(k).ownerTier, k).toBe(false)
   })
 
-  it('the webhook lists the 429 it can answer, like every rate-limited route', () => {
-    expect(ROUTES.find((x) => x.method === 'POST' && x.path === '/api/billing/mollie/webhook')?.errors).toEqual(['rate_limited'])
+  it('names the shapes of each route', () => {
+    expect(r('GET /api/billing').response).toBe(billingView)
+    expect(r('GET /api/limits')).toMatchObject({ section: 'org', auth: 'developer', ownerTier: false, response: limitsResponse })
+    expect(r('POST /api/billing/checkout/session')).toMatchObject({ request: checkoutSessionRequest, response: checkoutSessionResponse })
+    expect(r('POST /api/billing/robots/preview').response).toBe(robotsPreviewResponse)
+    expect(r('POST /api/billing/robots').response).toBe(robotsChangeResponse)
+    expect(r('POST /api/billing/robots/request')).toMatchObject({ request: null, response: robotsRequestResponse })
+    expect(r('POST /api/billing/plan/preview').response).toBe(planPreviewResponse)
+    expect(r('POST /api/billing/plan').response).toBe(planChangeConfirmResponse)
+    expect(r('POST /api/billing/cancel/preview').response).toBe(cancelPreviewResponse)
+    expect(r('POST /api/billing/resume')).toMatchObject({ status: 204, response: null })
+  })
+
+  it('takes the Stripe webhook as a public raw body without a contract shape', () => {
+    expect(r('POST /api/billing/stripe/webhook')).toMatchObject({
+      audience: 'internal', auth: 'none', ownerTier: false, status: 200, rateLimited: true, request: null, response: null,
+    })
+    expect(r('POST /api/billing/stripe/webhook').notes).toMatch(/raw body/i)
+    expect(r('POST /api/billing/stripe/webhook').notes).toMatch(/Stripe-Signature/)
     expect(ROUTES.filter((x) => x.rateLimited && !x.errors.includes('rate_limited')).map(key)).toEqual([])
   })
 
-  it('billing_unavailable is promised only where the manifest declares it', () => {
-    const view = ROUTES.find((x) => x.method === 'GET' && x.path === '/api/billing')!
-    expect(view.notes).not.toMatch(/every mutating/)
-    expect(view.notes).toMatch(/charges or opens a Mollie checkout/)
-    const off = ROUTES.filter((x) => x.section === 'billing' && x.errors.includes('billing_unavailable')).map(key).sort()
-    expect(off).toEqual(['POST /api/billing/change', 'POST /api/billing/charges/:id/pay', 'POST /api/billing/checkout', 'POST /api/billing/intents/:id/confirm', 'POST /api/billing/invoices/:id/pay', 'POST /api/billing/payment-method'])
+  it('promises billing_unavailable and payment_provider_unavailable only where Stripe is called', () => {
+    const off = ROUTES.filter((x) => x.errors.includes('billing_unavailable')).map(key).sort()
+    expect(off).toEqual(BILLING.filter((k) => !['GET /api/billing', 'GET /api/billing/vat-status', 'POST /api/billing/robots/request', 'POST /api/billing/stripe/webhook'].includes(k)))
+    const stripe = ROUTES.filter((x) => x.errors.includes('payment_provider_unavailable')).map(key).sort()
+    expect(stripe).toEqual([...off.filter((k) => k !== 'POST /api/billing/cancel/preview'), 'PUT /api/org/plan/change'].sort())
   })
 
-  it('the payment-method notes say Mollie offers the listed methods and no method is sent, and no billing note names SEPA (fleetless/fleetless#1196)', () => {
-    const change = ROUTES.find((x) => x.method === 'POST' && x.path === '/api/billing/payment-method')!
-    expect(change.notes).toContain('payment_method_options')
-    expect(change.notes).toMatch(/a body that still sends `method` is 400 validation_error/)
-    expect(change.notes).not.toMatch(/applepay_needs_open_invoice|payment_method_invoice|one operation_key per method/)
-    expect(ROUTES.find((x) => x.method === 'POST' && x.path === '/api/billing/checkout')!.notes).toMatch(/card, PayPal or Apple Pay/)
-    expect(ROUTES.filter((x) => x.section === 'billing' && /\bsepa\b|directdebit/i.test(x.notes ?? '')).map(key)).toEqual([])
+  it('answers robots_above_plan_max where a request names a number of robots', () => {
+    expect(ROUTES.filter((x) => x.errors.includes('robots_above_plan_max')).map(key).sort()).toEqual([
+      'POST /api/billing/checkout/session', 'POST /api/billing/robots', 'POST /api/billing/robots/preview',
+    ])
   })
 
-  it("the admin route's target_state_conflict names the billed rule", () => {
-    const admin = ROUTES.find((x) => x.method === 'PATCH' && x.path === '/api/admin/orgs/:id/plan')!
-    expect(admin.notes ?? '').toContain('`billed`')
+  it('closes buying, never cancelling, while paid plans are closed', () => {
+    expect(ROUTES.filter((x) => x.errors.includes('plan_purchase_closed')).map(key).sort()).toEqual([
+      'POST /api/billing/checkout/session', 'POST /api/billing/plan', 'POST /api/billing/plan/preview', 'POST /api/billing/robots', 'POST /api/billing/robots/preview',
+    ])
   })
 
-  it("the PUT /api/org/plan/change note sends an upgrade to the billing routes instead", () => {
-    const put = ROUTES.find((x) => x.method === 'PUT' && x.path === '/api/org/plan/change')!
-    expect(put.notes ?? '').toContain('billing routes')
-  })
-})
-
-describe('Lexware billing documents (2026-10-19, fleetless/fleetless#544)', () => {
-  const r = (m: string, p: string) => ROUTES.find((x) => x.method === m && x.path === p)!
-
-  it('three GET routes, owner-tier developer, rate limited', () => {
-    for (const path of ['/api/billing/documents', '/api/billing/documents/:id', '/api/billing/documents/:id/file']) {
-      const route = r('GET', path)
-      expect(route, path).toMatchObject({ method: 'GET', section: 'billing', audience: 'developer', auth: 'developer', ownerTier: true, rateLimited: true, status: 200, transport: 'http' })
-      expect(route.errors).toEqual(expect.arrayContaining(['unauthorized', 'token_expired', 'token_revoked', 'tier_required', 'billing_documents_unavailable', 'rate_limited']))
-    }
-  })
-
-  it('the list and detail responses are the document schemas', () => {
-    expect(r('GET', '/api/billing/documents').response).toBe(billingDocumentList)
-    expect(r('GET', '/api/billing/documents/:id').response).toBe(billingDocumentDetail)
-    expect(r('GET', '/api/billing/documents/:id').errors).toContain('not_found')
-  })
-
-  it("the id param reads from the document list", () => {
-    for (const path of ['/api/billing/documents/:id', '/api/billing/documents/:id/file']) {
-      expect(r('GET', path).params).toEqual([{ name: 'id', description: expect.stringContaining('document list') }])
-    }
-  })
-
-  it('the file route answers bytes, defaults to pdf, and carries validation_error for its query', () => {
-    const file = r('GET', '/api/billing/documents/:id/file')
-    expect(file).toMatchObject({ contentType: 'application/pdf', response: null })
-    expect(file.query).toBe(billingDocumentFileQuery)
-    expect(file.errors).toEqual(expect.arrayContaining(['not_found', 'validation_error', 'billing_documents_unavailable']))
-  })
-
-  it('the list notes describe completeness, the 10,000-document ceiling and the excluded voucher kinds', () => {
-    const list = r('GET', '/api/billing/documents')
-    expect(list.notes).toContain("Cloud resolves the org's own Lexware contact")
-    expect(list.notes).toContain('never client supplied')
-    expect(list.notes).toContain('never a truncated page')
-    expect(list.notes).toContain('more than 10,000 documents answers 503 list_limit_exceeded')
-    expect(list.notes).toMatch(/draft.*quotation.*order confirmation.*delivery note.*purchase voucher never appears/)
-    expect(list.notes).toMatch(/voided document does/)
-    expect(list.notes).toContain('complete: false')
-    expect(list.notes).toContain('unsupported_count')
-  })
-
-  it('the file notes describe the XML case, no-store, streaming and the two indistinguishable 404s', () => {
-    const file = r('GET', '/api/billing/documents/:id/file')
-    expect(file.notes).toContain('format=xml')
-    expect(file.notes).toContain('application/xml')
-    expect(file.notes).toMatch(/XRechnung.*only/)
-    expect(file.notes).toContain('404')
-    expect(file.notes).toContain('a NONE document is a plain PDF and not an e-invoice')
-    expect(file.notes).toContain('Cache-Control: no-store')
-    expect(file.notes).toContain('never persisted')
-    expect(file.notes).toContain('404 for a document of another organization or a guessed id')
-    expect(file.notes).toContain('502 billing_documents_unavailable')
-    expect(file.notes).toContain('unsupported_document')
-  })
-
-  it('the detail notes explain the three e-invoice profiles', () => {
-    const detail = r('GET', '/api/billing/documents/:id')
-    expect(detail.notes).toContain('NONE')
-    expect(detail.notes).toContain('EN16931')
-    expect(detail.notes).toContain('XRechnung')
-    expect(detail.notes).toContain('electronic_document_profile` is `null` for a bookkeeping voucher')
-  })
-
-  it('leaves GET /api/billing and GET /api/billing/invoices/:id/pdf unchanged', () => {
-    expect(r('GET', '/api/billing').response).toBe(billingView)
-    expect(r('GET', '/api/billing/invoices/:id/pdf')).toMatchObject({ contentType: 'application/pdf', response: null })
-  })
-})
-
-describe('the Lexware issuer cutover (2026-10-19, fleetless/fleetless#327)', () => {
-  const r = (m: string, p: string) => ROUTES.find((x) => x.method === m && x.path === p)!
-
-  it('POST /api/billing/charges/:id/pay is owner-tier, rate limited and takes the same body as invoice pay', () => {
-    const pay = r('POST', '/api/billing/charges/:id/pay')
-    expect(pay).toMatchObject({ section: 'billing', audience: 'developer', auth: 'developer', ownerTier: true, rateLimited: true, status: 201, transport: 'http' })
-    expect(pay.request).toBe(chargePayRequest)
-    expect(z.toJSONSchema(pay.request!)).toEqual(z.toJSONSchema(r('POST', '/api/billing/invoices/:id/pay').request!))
-    expect(pay.errors).toEqual(expect.arrayContaining(['not_found', 'validation_error', 'tier_required', 'target_state_conflict', 'rate_limited']))
-  })
-
-  it("the invoices/:id/pay notes say a due charge answers 404 after the cutover", () => {
-    const pay = r('POST', '/api/billing/invoices/:id/pay')
-    expect(pay.notes).toContain('historical open FL-… invoice only')
-    expect(pay.notes).toContain('404 not_found')
-  })
-
-  it('the invoices/:id/pdf notes say historical Cloud invoices only', () => {
-    const pdf = r('GET', '/api/billing/invoices/:id/pdf')
-    expect(pdf.notes).toContain('historical Cloud invoices only')
-  })
-
-  it('the historical invoice PDF route accepts only invoice or cancellation kind', () => {
-    const pdf = r('GET', '/api/billing/invoices/:id/pdf')
-    expect(pdf.query?.safeParse({}).success).toBe(true)
-    expect(pdf.query?.safeParse({ kind: 'invoice' }).success).toBe(true)
-    expect(pdf.query?.safeParse({ kind: 'cancellation' }).success).toBe(true)
-    expect(pdf.query?.safeParse({ kind: 'other' }).success).toBe(false)
-    expect(pdf.ownerTier).toBe(true)
-    expect(pdf.notes).toContain('404 not_found')
-    expect(pdf.notes).toContain('kind=cancellation` returns `404 not_found`')
-    expect(pdf.notes).toContain('Lexware')
-  })
-})
-
-describe('the VAT-ID hold and chargebacks (André, 2026-10-04, Multica DR-297)', () => {
-  it('the invoice-pay route documents due charges and the VAT-ID hold', () => {
-    const pay = ROUTES.find((x) => x.method === 'POST' && x.path === '/api/billing/invoices/:id/pay')
-    expect(pay?.notes).toMatch(/vat_id_invalid/)
-    expect(pay?.notes).toMatch(/no number/)
-    expect(pay?.errors).toContain('target_state_conflict')
-    expect(pay?.notes).toMatch(/charged back/)
+  it('keeps /api/org/plan/change for a move to Basic only, and the admin route for operator assignments', () => {
+    expect(r('POST /api/org/plan/change/prepare').notes).toMatch(/Basic only/)
+    expect(r('PUT /api/org/plan/change').notes).toMatch(/Basic only/)
+    expect(r('PATCH /api/admin/orgs/:id/plan').notes).toContain('`billed`')
+    expect(r('PATCH /api/admin/orgs/:id/plan').errors).toContain('target_state_conflict')
   })
 })
 
@@ -2452,41 +2359,4 @@ describe('the slug rename and the app locks', () => {
     expect(usage.notes ?? '').toMatch(/lock_count/)
     expect(usage.notes ?? '').not.toMatch(/grant/i)
   })
-})
-
-describe('owner purchase intents', () => {
-  it('requires operation keys on both hosted payment entries and supports unpaid responses', () => {
-    for (const path of ['/api/billing/invoices/:id/pay', '/api/billing/payment-method']) {
-      const route = ROUTES.find((r) => r.method === 'POST' && r.path === path)!
-      expect(route.request?.safeParse({}).success).toBe(false)
-      expect(route.request?.safeParse({ operation_key: operationKey }).success).toBe(true)
-      for (const intent of [pendingIntent, eligibleIntent, heldIntent, startedIntent]) expect(route.response?.safeParse(intent).success).toBe(true)
-      expect(route.errors).toContain('target_state_conflict')
-    }
-  })
-  it('looks up by exactly one identity, scoped to owner and operation', () => {
-    const route = ROUTES.find((r) => r.method === 'GET' && r.path === '/api/billing/intents')
-    expect(route).toMatchObject({ ownerTier: true, auth: 'developer', response: expect.anything() })
-    expect(route?.query?.safeParse({ operation_key: operationKey, operation: 'checkout' }).success).toBe(true)
-    expect(route?.query?.safeParse({ intent_id: intentBase.intent_id, operation: 'checkout' }).success).toBe(true)
-    expect(route?.query?.safeParse({ operation_key: operationKey, intent_id: intentBase.intent_id, operation: 'checkout' }).success).toBe(false)
-    expect(route?.query?.safeParse({}).success).toBe(false)
-    expect(route?.errors).toEqual(expect.arrayContaining(['tier_required', 'not_found']))
-  })
-  it('requires the displayed revision, fingerprint and proof for customer confirmation', () => {
-    const route = ROUTES.find((r) => r.method === 'POST' && r.path === '/api/billing/intents/:id/confirm')
-    expect(route).toMatchObject({ ownerTier: true, auth: 'developer' })
-    const body = { operation_key: operationKey, operation: 'checkout', quote_revision: 'quote-2', buyer_fingerprint: 'buyer-2', confirmation_proof: 'x'.repeat(43) }
-    expect(route?.request?.safeParse(body).success).toBe(true)
-    expect(route?.request?.safeParse({ ...body, confirmation_proof: undefined }).success).toBe(false)
-    expect(route?.request?.safeParse({ ...body, quote_revision: undefined }).success).toBe(false)
-    expect(route?.request?.safeParse({ ...body, buyer_fingerprint: '' }).success).toBe(false)
-    expect(route?.errors).toContain('target_state_conflict')
-  })
-})
-
-
-it('publishes lookup identities as query parameters in OpenAPI', () => {
-  const route = openApiDocument().paths['/api/billing/intents']?.get as { parameters?: { name: string }[] } | undefined
-  expect(route?.parameters?.map((p) => p.name)).toEqual(expect.arrayContaining(['operation_key', 'intent_id', 'operation']))
 })

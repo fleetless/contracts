@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "checkout",
+    "add_robots",
+    "remove_robots",
+    "change_plan",
+    "change_cycle",
+    "cancel",
+    "keep_basic"
+  ]
+}

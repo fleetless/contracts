@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "net_cents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Excluding VAT, in integer cents. Negative only for a credit."
+    },
+    "vat_cents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "VAT, in integer cents, as Stripe Tax computed it."
+    },
+    "gross_cents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Net plus VAT, in integer cents."
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "credit",
+              "period"
+            ],
+            "description": "`charge`: a prorated charge for the rest of the period. `credit`: a prorated credit. `period`: a full period at the new price."
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "plus",
+              "pro"
+            ],
+            "description": "The plan the line bills."
+          },
+          "robots": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "The robots the line counts: the added or removed ones for a proration, all of them for a period."
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+            "description": "The start of the time the line covers."
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+            "description": "The end of the time the line covers."
+          },
+          "net_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The line, excluding VAT, in integer cents; negative for a credit."
+          }
+        },
+        "required": [
+          "kind",
+          "plan",
+          "robots",
+          "period_start",
+          "period_end",
+          "net_cents"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The lines Stripe previewed, in Stripe's order. `[]` when nothing is due."
+    }
+  },
+  "required": [
+    "net_cents",
+    "vat_cents",
+    "gross_cents",
+    "lines"
+  ],
+  "additionalProperties": false,
+  "description": "Amounts with their lines."
+}

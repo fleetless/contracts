@@ -4,8 +4,8 @@
   "properties": {
     "provider": {
       "type": "string",
-      "const": "mollie",
-      "description": "The payment provider. Always `mollie` today."
+      "const": "stripe",
+      "description": "The payment provider: Stripe."
     },
     "status": {
       "anyOf": [
@@ -18,7 +18,7 @@
           "type": "null"
         }
       ],
-      "description": "Mollie's own HTTP status, or `null` when the request timed out instead of answering."
+      "description": "Stripe's own HTTP status, or `null` when the request timed out instead of answering."
     }
   },
   "required": [

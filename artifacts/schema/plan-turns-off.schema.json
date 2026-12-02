@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "deploy_tokens": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Deploy tokens revoked. They do not come back with a later upgrade."
+    },
+    "oidc_apps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Apps whose sign-in with an identity provider stops."
+    },
+    "logo_apps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Apps whose logo on hosted pages stops."
+    },
+    "require_two_factor": {
+      "type": "boolean",
+      "description": "Whether the team-wide two-factor rule ends."
+    },
+    "audit_export": {
+      "type": "boolean",
+      "description": "Whether the audit export ends (it is on now)."
+    },
+    "history_days_after": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Days of history and audit log kept after it; older history is deleted."
+    }
+  },
+  "required": [
+    "deploy_tokens",
+    "oidc_apps",
+    "logo_apps",
+    "require_two_factor",
+    "audit_export",
+    "history_days_after"
+  ],
+  "additionalProperties": false
+}

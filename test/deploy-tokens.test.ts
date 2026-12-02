@@ -72,7 +72,7 @@ describe('deploy tokens (fleetless/fleetless#896)', () => {
     expect(auditActor.safeParse({ kind: 'deploy_token', id: ID, label: 'ci-main' }).success).toBe(true)
     expect(planFeature.options).toContain('deploy_tokens')
     expect(PLANS.basic.features.deploy_tokens).toBe(false)
-    expect(requiredPlanFor('deploy_tokens')).toBe('plus')
+    expect(requiredPlanFor('deploy_tokens')).toBe('pro')
     expect(configAuthor.safeParse({ id: ID, name: 'ci-main', kind: 'deploy_token' }).success).toBe(true)
     expect(configAuthor.safeParse({ id: ID, name: 'andre' }).success).toBe(true)
   })
