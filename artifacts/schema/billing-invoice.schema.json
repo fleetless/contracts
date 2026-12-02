@@ -4,86 +4,140 @@
   "properties": {
     "id": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-      "description": "The invoice's id."
+      "pattern": "^in_[A-Za-z0-9]+$",
+      "description": "Stripe's invoice id."
     },
     "number": {
-      "type": "string",
-      "pattern": "^FL-\\d{4}-\\d{4,}$",
-      "description": "The invoice number: `FL-<year>-<seq>`, `seq` zero-padded to four digits, gapless per calendar year in `Europe/Berlin`."
-    },
-    "issued_at": {
-      "type": "string",
-      "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-      "description": "When the invoice was issued."
-    },
-    "status": {
-      "type": "string",
-      "enum": [
-        "open",
-        "paid",
-        "uncollectible",
-        "cancelled"
-      ],
-      "description": "This invoice's own status."
-    },
-    "cancellation_document_url": {
       "anyOf": [
         {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         {
           "type": "null"
         }
       ],
-      "description": "Cloud always returns `null` for this field, including cancelled historical Cloud invoices. Cancellation documents are held in Lexware."
+      "description": "The invoice number (`FL-…`), assigned when Stripe finalizes it; `null` on a draft."
     },
-    "currency": {
+    "status": {
       "type": "string",
       "enum": [
-        "eur",
-        "usd"
+        "draft",
+        "open",
+        "paid",
+        "uncollectible",
+        "void"
       ],
-      "description": "The org's billing currency."
+      "description": "Stripe's status of the invoice."
     },
-    "net_cents": {
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+      "description": "When Stripe created the invoice."
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+      "description": "The start of the time the invoice bills."
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+      "description": "The end of the time the invoice bills."
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "subscription_create",
+        "subscription_cycle",
+        "subscription_update",
+        "manual"
+      ],
+      "description": "Why Stripe issued it: the purchase, a renewal, a change (robots, plan, cycle), or by hand in the dashboard."
+    },
+    "plan": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "plus",
+            "pro"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The plan the invoice bills; `null` for a manual invoice."
+    },
+    "robots": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Robots on the subscription it bills; `null` for a manual invoice."
+    },
+    "total_cents": {
       "type": "integer",
-      "minimum": 0,
+      "minimum": -9007199254740991,
       "maximum": 9007199254740991,
-      "description": "The charge, excluding VAT, in integer cents."
+      "description": "The total, VAT included, in integer cents."
     },
-    "vat_rate_percent": {
+    "tax_cents": {
       "type": "integer",
-      "minimum": 0,
-      "maximum": 100,
-      "description": "The VAT rate applied, in whole percent."
-    },
-    "vat_cents": {
-      "type": "integer",
-      "minimum": 0,
+      "minimum": -9007199254740991,
       "maximum": 9007199254740991,
-      "description": "VAT, in integer cents (`vatCents`)."
+      "description": "The VAT in it, in integer cents."
     },
-    "gross_cents": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "Net plus VAT, in integer cents."
+    "invoice_pdf": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Stripe's invoice PDF; `null` on a draft."
+    },
+    "hosted_invoice_url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Stripe's hosted invoice page, where an open invoice is paid without a sign-in; `null` on a draft and for developers."
     }
   },
   "required": [
     "id",
     "number",
-    "issued_at",
     "status",
-    "cancellation_document_url",
-    "currency",
-    "net_cents",
-    "vat_rate_percent",
-    "vat_cents",
-    "gross_cents"
+    "created_at",
+    "period_start",
+    "period_end",
+    "reason",
+    "plan",
+    "robots",
+    "total_cents",
+    "tax_cents",
+    "invoice_pdf",
+    "hosted_invoice_url"
   ],
   "additionalProperties": false
 }

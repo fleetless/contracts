@@ -1817,13 +1817,9 @@ export const orgQuotas = z.object({
   max_retention_bytes: z.number().int().nonnegative(),
   max_retention_writes_per_minute: z.number().int().nonnegative(),
   max_realtime_connections: z.number().int().positive(),
-  collection_records: z.number().int().positive().nullable().meta({
-    description:
-      'The most records the app collections of all the org\'s apps may hold together: the plan limit `collection_records`, or the operator\'s override of it. `null` is by contract (Enterprise).',
-  }),
   collection_bytes: z.number().int().positive().nullable().meta({
     description:
-      'The most bytes the current records of the org\'s app collections may occupy together: the plan limit `collection_bytes`, or the operator\'s override of it. `null` is by contract (Enterprise).',
+      'The most bytes the current records of the org\'s app collections may occupy together: the plan limit `collection_bytes`. `null` is by contract (Enterprise).',
   }),
 })
 export type OrgQuotas = z.infer<typeof orgQuotas>
@@ -1850,9 +1846,6 @@ export const orgQuotaUsageCounts = z.object({
   max_retention_bytes: z.number().int().nonnegative(),
   max_retention_writes_per_minute: z.number().int().nonnegative(),
   max_realtime_connections: z.number().int().nonnegative(),
-  collection_records: z.number().int().nonnegative().meta({
-    description: 'Current records in the app collections of all the org\'s apps. Deleted records do not count.',
-  }),
   collection_bytes: z.number().int().nonnegative().meta({
     description: 'Bytes the current records of the org\'s app collections occupy, as stored JSON.',
   }),

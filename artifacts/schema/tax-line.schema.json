@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "treatment": {
+      "type": "string",
+      "enum": [
+        "de_standard",
+        "reverse_charge",
+        "outside_eu"
+      ],
+      "description": "How Stripe Tax taxes this org's invoices."
+    },
+    "rate_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "The rate Stripe Tax applied, in percent."
+    }
+  },
+  "required": [
+    "treatment",
+    "rate_percent"
+  ],
+  "additionalProperties": false
+}

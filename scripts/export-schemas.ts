@@ -385,15 +385,20 @@ import {
 } from '../src/rest.js'
 import {
   planId,
+  paidPlanId,
+  planRobots,
+  billingCycle,
   planLimits,
   planFeatures,
   planPrices,
   planCatalogueEntry,
-  addonKey,
-  addonCatalogueEntry,
+  limitWayOut,
+  meteredLimitKey,
+  limitMeter,
+  limitsResponse,
   planCurrency,
-  orgAddons,
   orgPlanUsage,
+  billingStatus,
   planChangeKeep,
   planChangeReason,
   pendingPlanChange,
@@ -413,62 +418,50 @@ import {
   orgLockedDetails,
   fileTooLargeDetails,
   paymentProviderUnavailableDetails,
-  billingDocumentsUnavailableDetails,
+  robotsAbovePlanMaxDetails,
   cameraOfflineDetails,
 } from '../src/errors.js'
 import {
-  purchaseBillingDetails,
   purchaseOperationKey,
-  purchaseOperation,
-  purchaseQuote,
-  purchaseHoldReason,
-  purchaseRefusalRule,
-  purchaseIntentLookupQuery,
-  purchaseIntentConfirmRequest,
-  billingDecisionDisplayRequest,
   confirmationProof,
-  billingDecisionAmounts,
-  billingDecisionPeriod,
-  billingDecisionSnapshot,
-  billingDecisionDisplayResponse,
-  planChangePrepareResponse,
-  purchaseIntentDraft,
-  purchaseIntentPaymentStarted,
-  purchaseIntentAcceptedWithoutPayment,
-  purchaseConflictDetails,
-  invoicePayRequest,
-  purchaseIntentResponse,
-  vatDecision,
-  viesPendingReason,
-  viesOutage,
-  billingAddress,
-  billingDetails,
-  checkoutRequest,
-  checkoutResponse,
-  checkoutStartResponse,
-  checkoutDraftResponse,
-  checkoutOpenDetails,
-  viesUnavailableDetails,
-  checkoutStatus,
-  vatIdCheckRequest,
-  vatIdCheckResponse,
-  billingChangeRequest,
+  vatTreatment,
+  vatIdStatus,
+  taxLine,
+  billingAmounts,
+  billingPreviewLine,
+  billingDue,
+  c4Action,
+  c4Values,
+  c4DeclarationShape,
+  c4Display,
+  stripePublishableKey,
+  checkoutSessionRequest,
+  checkoutSessionResponse,
+  vatStatusResponse,
+  robotsPreviewRequest,
+  robotsPreviewResponse,
+  robotsChangeRequest,
+  robotsChangeResponse,
+  planPreviewRequest,
+  planTurnsOff,
+  planPreviewResponse,
+  planChangeConfirmRequest,
+  planChangeConfirmResponse,
+  cancelPreviewRequest,
+  cancelPreviewResponse,
   billingCancelRequest,
-  billingDetailsUpdate,
-  billingDetailsConflictDetails,
-  paymentMethodChangeRequest,
+  billingCancelResponse,
+  planChangePrepareResponse,
+  billingResumeRequest,
+  billingPortalResponse,
+  robotsRequestResponse,
+  invoiceStatus,
   billingInvoice,
-  billingInvoicePdfQuery,
-  paymentMethod,
+  billedTo,
+  billingBanner,
   billingView,
-  billingChangeResponse,
-  billingDocument,
-  billingDocumentList,
-  billingDocumentDetail,
-  billingDocumentFileQuery,
-  billingIssuer,
-  billingChargeInvoice,
-  billingCharge,
+  billingConflictRule,
+  billingConflictDetails,
 } from '../src/billing.js'
 
 export const exportedSchemas = {
@@ -809,22 +802,28 @@ export const exportedSchemas = {
   'datapoint-display': datapointDisplay,
   'put-datapoint-display-request': putDatapointDisplayRequest,
 
-  // The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1). `PLANS`
-  // and `ADDONS` are not registered here — they are not schemas, and
-  // `constants.json` stays unchanged, since the bridge vendors it.
+  // The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1; per robot
+  // since fleetless/fleetless#1355). `PLANS` is not registered here — it is
+  // not a schema, and `constants.json` stays unchanged, since the bridge
+  // vendors it.
   'plan-id': planId,
+  'paid-plan-id': paidPlanId,
+  'plan-robots': planRobots,
+  'billing-cycle': billingCycle,
   'plan-limits': planLimits,
   'plan-features': planFeatures,
   'plan-prices': planPrices,
   'plan-catalogue-entry': planCatalogueEntry,
-  'addon-key': addonKey,
-  'addon-catalogue-entry': addonCatalogueEntry,
+  'limit-way-out': limitWayOut,
+  'metered-limit-key': meteredLimitKey,
+  'limit-meter': limitMeter,
+  'limits-response': limitsResponse,
 
-  // The organization's plan, plan changes, the admin route and plan errors
-  // (2026-10-02, fleetless/fleetless#103, I-2 and I-3).
+  // The organization's plan, the move to Basic, the admin route and plan
+  // errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3).
   'plan-currency': planCurrency,
-  'org-addons': orgAddons,
   'org-plan-usage': orgPlanUsage,
+  'billing-status': billingStatus,
   'plan-change-keep': planChangeKeep,
   'plan-change-reason': planChangeReason,
   'pending-plan-change': pendingPlanChange,
@@ -843,69 +842,49 @@ export const exportedSchemas = {
   'file-too-large-details': fileTooLargeDetails,
   'camera-offline-details': cameraOfflineDetails,
 
-  // --- Billing through Mollie (2026-10-04, fleetless/fleetless#104, I-2, I-4)
-  'purchase-billing-details': purchaseBillingDetails,
+  // --- Billing through Stripe (fleetless/fleetless#1355) --------------------
   'purchase-operation-key': purchaseOperationKey,
-  'purchase-operation': purchaseOperation,
-  'purchase-quote': purchaseQuote,
-  'purchase-hold-reason': purchaseHoldReason,
-  'purchase-refusal-rule': purchaseRefusalRule,
-  'purchase-intent-lookup-query': purchaseIntentLookupQuery,
-  'purchase-intent-confirm-request': purchaseIntentConfirmRequest,
-  'billing-decision-display-request': billingDecisionDisplayRequest,
   'confirmation-proof': confirmationProof,
-  'billing-decision-amounts': billingDecisionAmounts,
-  'billing-decision-period': billingDecisionPeriod,
-  'billing-decision-snapshot': billingDecisionSnapshot,
-  'billing-decision-display-response': billingDecisionDisplayResponse,
-  'plan-change-prepare-response': planChangePrepareResponse,
-  'purchase-intent-draft': purchaseIntentDraft,
-  'purchase-intent-payment-started': purchaseIntentPaymentStarted,
-  'purchase-intent-accepted-without-payment': purchaseIntentAcceptedWithoutPayment,
-  'purchase-conflict-details': purchaseConflictDetails,
-  'invoice-pay-request': invoicePayRequest,
-  'purchase-intent-response': purchaseIntentResponse,
-  'vat-decision': vatDecision,
-  'vies-pending-reason': viesPendingReason,
-  'vies-outage': viesOutage,
-  'billing-address': billingAddress,
-  'billing-details': billingDetails,
-  'checkout-request': checkoutRequest,
-  'vat-id-check-request': vatIdCheckRequest,
-  'billing-change-request': billingChangeRequest,
+  'vat-treatment': vatTreatment,
+  'vat-id-status': vatIdStatus,
+  'tax-line': taxLine,
+  'billing-amounts': billingAmounts,
+  'billing-preview-line': billingPreviewLine,
+  'billing-due': billingDue,
+  'c4-action': c4Action,
+  'c4-values': c4Values,
+  'c4-declaration': c4DeclarationShape,
+  'c4-display': c4Display,
+  'stripe-publishable-key': stripePublishableKey,
+  'checkout-session-request': checkoutSessionRequest,
+  'checkout-session-response': checkoutSessionResponse,
+  'vat-status-response': vatStatusResponse,
+  'robots-preview-request': robotsPreviewRequest,
+  'robots-preview-response': robotsPreviewResponse,
+  'robots-change-request': robotsChangeRequest,
+  'robots-change-response': robotsChangeResponse,
+  'plan-preview-request': planPreviewRequest,
+  'plan-turns-off': planTurnsOff,
+  'plan-preview-response': planPreviewResponse,
+  'plan-change-confirm-request': planChangeConfirmRequest,
+  'plan-change-confirm-response': planChangeConfirmResponse,
+  'cancel-preview-request': cancelPreviewRequest,
+  'cancel-preview-response': cancelPreviewResponse,
   'billing-cancel-request': billingCancelRequest,
-  'billing-details-update': billingDetailsUpdate,
-  'billing-details-conflict-details': billingDetailsConflictDetails,
-  'payment-method-change-request': paymentMethodChangeRequest,
-  'checkout-response': checkoutResponse,
-  'checkout-start-response': checkoutStartResponse,
-  'checkout-draft-response': checkoutDraftResponse,
-  'checkout-open-details': checkoutOpenDetails,
-  'vies-unavailable-details': viesUnavailableDetails,
-  'checkout-status': checkoutStatus,
-  'vat-id-check-response': vatIdCheckResponse,
-  'billing-view': billingView,
-  'billing-change-response': billingChangeResponse,
+  'billing-cancel-response': billingCancelResponse,
+  'plan-change-prepare-response': planChangePrepareResponse,
+  'billing-resume-request': billingResumeRequest,
+  'billing-portal-response': billingPortalResponse,
+  'robots-request-response': robotsRequestResponse,
+  'invoice-status': invoiceStatus,
   'billing-invoice': billingInvoice,
-  'billing-invoice-pdf-query': billingInvoicePdfQuery,
-  'payment-method': paymentMethod,
+  'billed-to': billedTo,
+  'billing-banner': billingBanner,
+  'billing-view': billingView,
+  'billing-conflict-rule': billingConflictRule,
+  'billing-conflict-details': billingConflictDetails,
   'payment-provider-unavailable-details': paymentProviderUnavailableDetails,
-
-  // --- Lexware billing documents (2026-10-19, fleetless/fleetless#544) -----
-  'billing-document': billingDocument,
-  'billing-document-list': billingDocumentList,
-  'billing-document-detail': billingDocumentDetail,
-  'billing-document-file-query': billingDocumentFileQuery,
-  'billing-documents-unavailable-details': billingDocumentsUnavailableDetails,
-
-  // --- The Lexware issuer cutover (2026-10-19, fleetless/fleetless#327) ----
-  // `chargePayRequest` is not registered on its own: it is the identical
-  // `invoicePayRequest` object, already registered above as
-  // `invoice-pay-request` — a second key over the same object would be the
-  // registration error `schemaName` below refuses to build.
-  'billing-issuer': billingIssuer,
-  'billing-charge-invoice': billingChargeInvoice,
-  'billing-charge': billingCharge,
+  'robots-above-plan-max-details': robotsAbovePlanMaxDetails,
 
   // --- The route manifest's referenced shapes (`src/routes.ts`) ------------
   //
@@ -1291,16 +1270,10 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   // there — never a response shape of its own.
   'plan-change-request', 'plan-change-prepare-request', 'plan-change-decision-lookup-query', 'admin-plan-change-request', 'plan-overrides', 'plan-change-keep',
 
-  // Billing through Mollie (2026-10-04, fleetless/fleetless#104, I-2). The
-  // New company purchase writes are stricter than the historical billing-details
-  // reads. Address/detail edits are revalidated as a complete buyer before charging.
-  'purchase-billing-details', 'purchase-operation-key', 'purchase-intent-lookup-query', 'purchase-intent-confirm-request', 'billing-decision-display-request', 'confirmation-proof', 'invoice-pay-request',
-  'billing-address', 'billing-details', 'checkout-request', 'vat-id-check-request', 'billing-change-request',
-  'billing-cancel-request', 'billing-details-update', 'payment-method-change-request',
-  'billing-invoice-pdf-query',
-
-  // Lexware billing documents (2026-10-19, fleetless/fleetless#544): the one query string this group has.
-  'billing-document-file-query',
+  // Billing through Stripe (fleetless/fleetless#1355): the requests the
+  // billing routes validate on arrival.
+  'purchase-operation-key', 'confirmation-proof', 'plan-robots', 'checkout-session-request', 'robots-preview-request', 'robots-change-request',
+  'plan-preview-request', 'plan-change-confirm-request', 'cancel-preview-request', 'billing-cancel-request', 'billing-resume-request',
 
   // --- shapes embedded in the above ----------------------------------------
   // A config document travels inside BOTH a draft PUT and the `cloud-config`
@@ -1421,14 +1394,15 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'feedback-response',
 
   // --- The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1) -------
-  'plan-id', 'plan-limits', 'plan-features', 'plan-prices', 'plan-catalogue-entry', 'addon-key', 'addon-catalogue-entry',
+  'plan-id', 'paid-plan-id', 'billing-cycle', 'plan-limits', 'plan-features', 'plan-prices', 'plan-catalogue-entry',
+  'limit-way-out', 'metered-limit-key', 'limit-meter', 'limits-response',
 
   // --- The organization's plan, plan changes, the admin route and plan
   // errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3). Every one of
   // these is read off `GET /api/org/plan` or rides an `apiError.details`
   // the server sends — a document somebody receives, never one the server
   // validates on arrival.
-  'plan-currency', 'org-addons', 'org-plan-usage', 'plan-change-reason', 'pending-plan-change',
+  'plan-currency', 'org-plan-usage', 'billing-status', 'plan-change-reason', 'pending-plan-change',
   'org-lock', 'org-plan', 'plan-change-decision-status-response', 'plan-limit-details', 'asset-plan-limit-details', 'plan-required-details',
   'org-locked-details',
 
@@ -1440,26 +1414,16 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // The `details` of a `409 camera_offline`, sent, never received.
   'camera-offline-details',
 
-  // --- Billing through Mollie (2026-10-04, fleetless/fleetless#104) ---------
-  // The billing routes' answers, and the `details` of a `502
-  // payment_provider_unavailable` — documents the server sends.
-  'purchase-operation', 'purchase-quote', 'purchase-hold-reason', 'purchase-refusal-rule', 'purchase-conflict-details', 'purchase-intent-response', 'purchase-intent-draft', 'purchase-intent-payment-started', 'purchase-intent-accepted-without-payment', 'vat-decision', 'vies-pending-reason', 'vies-outage',
-  'billing-decision-amounts', 'billing-decision-period', 'billing-decision-snapshot', 'billing-decision-display-response', 'plan-change-prepare-response',
-  'checkout-response', 'checkout-status', 'vat-id-check-response', 'billing-view', 'billing-change-response',
-  // The one-page checkout (2026-11-18, fleetless/fleetless#1168): the start's
-  // answer, the draft read, and two `409` details — all sent, never received.
-  'checkout-start-response', 'checkout-draft-response', 'checkout-open-details', 'vies-unavailable-details', 'billing-details-conflict-details',
-  'billing-invoice', 'payment-method', 'payment-provider-unavailable-details',
-
-  // --- Lexware billing documents (2026-10-19, fleetless/fleetless#544) -----
-  // Documents the server sends: the list, one document's detail, and the
-  // `details` of a `billing_documents_unavailable` refusal.
-  'billing-document', 'billing-document-list', 'billing-document-detail', 'billing-documents-unavailable-details',
-
-  // --- The Lexware issuer cutover (2026-10-19, fleetless/fleetless#327) ----
-  // Embedded in `billing-view`, which the server sends; never validated on
-  // arrival.
-  'billing-issuer', 'billing-charge-invoice', 'billing-charge',
+  // --- Billing through Stripe (fleetless/fleetless#1355) --------------------
+  // The billing routes' answers and the `details` of their refusals —
+  // documents the server sends.
+  'vat-treatment', 'vat-id-status', 'tax-line', 'billing-amounts', 'billing-preview-line', 'billing-due',
+  'c4-action', 'c4-values', 'c4-declaration', 'c4-display', 'stripe-publishable-key',
+  'checkout-session-response', 'vat-status-response', 'robots-preview-response', 'robots-change-response', 'plan-turns-off',
+  'plan-preview-response', 'plan-change-confirm-response', 'cancel-preview-response', 'billing-cancel-response',
+  'plan-change-prepare-response', 'billing-portal-response', 'robots-request-response', 'invoice-status', 'billing-invoice',
+  'billed-to', 'billing-banner', 'billing-view', 'billing-conflict-rule', 'billing-conflict-details',
+  'payment-provider-unavailable-details', 'robots-above-plan-max-details',
 
   // --- Collection records --------------------------------------------------
   // Documents the server sends: a record and the actor inside it, a page of

@@ -13,7 +13,7 @@
           "type": "null"
         }
       ],
-      "description": "Developers, owners included, plus pending team invitations."
+      "description": "Developer seats: developers, owners included, plus pending team invitations."
     },
     "robots": {
       "anyOf": [
@@ -26,7 +26,7 @@
           "type": "null"
         }
       ],
-      "description": "Robots in the org."
+      "description": "Robots in the org. The catalogue names the most a plan sells (100 on Plus and Pro); an org's own limit is the number it pays for."
     },
     "apps": {
       "anyOf": [
@@ -39,7 +39,7 @@
           "type": "null"
         }
       ],
-      "description": "Apps in the org."
+      "description": "Apps in the org. `null` on Pro: no limit."
     },
     "app_users": {
       "anyOf": [
@@ -91,33 +91,7 @@
           "type": "null"
         }
       ],
-      "description": "Days the org's robot history is kept."
-    },
-    "audit_days": {
-      "anyOf": [
-        {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Days the org's audit log is kept."
-    },
-    "collection_records": {
-      "anyOf": [
-        {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Records in the app collections of all the org's apps, together. Only current records count, deleted ones and the history do not. A write or an import that would add records past it is refused `409 plan_limit` naming this key; reads continue."
+      "description": "Days the org's robot history and audit log are kept: one retention for both."
     },
     "collection_bytes": {
       "anyOf": [
@@ -130,7 +104,7 @@
           "type": "null"
         }
       ],
-      "description": "Bytes the current records of all the org's app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000). The history is shown beside it and not limited. A write or an import that would add data past it is refused `409 plan_limit` naming this key; reads continue."
+      "description": "Bytes the current records of all the org's app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000): one budget shared by all apps. The history is shown beside it and not limited. A write or an import that would add data past it is refused `409 plan_limit` naming this key; reads continue."
     }
   },
   "required": [
@@ -141,8 +115,6 @@
     "live_video_ms_per_month",
     "asset_bytes_per_robot",
     "history_days",
-    "audit_days",
-    "collection_records",
     "collection_bytes"
   ],
   "additionalProperties": false

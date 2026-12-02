@@ -8,7 +8,7 @@
         "payment",
         "migration"
       ],
-      "description": "`payment`: a payment is missing. `migration`: the org did not choose what stays when the beta ended."
+      "description": "`payment`: an invoice is unpaid after Stripe's retries. `migration`: the org did not choose what stays when the beta ended."
     },
     "since": {
       "type": "string",
