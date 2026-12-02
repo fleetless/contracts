@@ -268,15 +268,39 @@ export const billingViewPlanEnded: BillingView = {
   banners: [{ kind: 'locked_plan_ended', plan: 'pro', ended_at: PERIOD_END, over_limit: ['robots', 'app_users', 'seats', 'apps'] }],
 }
 
-/** A Belgian VAT ID VIES does not confirm: reverse charge for now, Pro ends on Jan 2 unless it is corrected. */
+/**
+ * A Belgian VAT ID VIES does not confirm: reverse charge for now, Pro ends on
+ * Jan 2 unless it is corrected. The VAT check set that end, not the owner:
+ * `cancel_at_period_end` is `false`, no `cancel_scheduled` banner, and
+ * `next_invoice` is the Jan 2 invoice that comes if the ID is corrected. Over
+ * Basic's limits, so the org is locked then.
+ */
 export const billingViewVatUnconfirmed: BillingView = {
   ...billingViewPro,
+  cancel_at_period_end: false,
+  next_invoice_if_kept: null,
   next_invoice: { at: PERIOD_END, amounts: amounts(11600, 0) },
   billed_to: {
     name: ORG_NAME, city: 'Antwerpen', country: 'BE', email: INVOICE_EMAIL, vat_id: VAT_ID_BE, vat_status: 'unverified', tax_treatment: 'reverse_charge',
   },
   invoices: invoicesPro.map((invoice) => ({ ...invoice, total_cents: invoice.total_cents - invoice.tax_cents, tax_cents: 0 })),
   banners: [{ kind: 'vat_unconfirmed', vat_id: VAT_ID_BE, plan: 'pro', ends_at: PERIOD_END, then: 'locked' }],
+}
+
+/** The same for Plus with 1 robot, within Basic's limits: the org moves to Basic on Jan 2 unless the ID is corrected. */
+export const billingViewVatUnconfirmedWithinBasic: BillingView = {
+  ...billingViewPlus,
+  robots_paid: 1,
+  robots_in_use: 1,
+  next_invoice: { at: PERIOD_END, amounts: amounts(PLUS_MONTH, 0) },
+  billed_to: billingViewVatUnconfirmed.billed_to,
+  invoices: [{
+    id: 'in_fixture0011', number: 'FL-2026-0011', status: 'paid', created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
+    period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Plus, 1 robot', plan: 'plus', robots: 1, total_cents: PLUS_MONTH,
+    tax_cents: 0, invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0011/pdf',
+    hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0011',
+  }],
+  banners: [{ kind: 'vat_unconfirmed', vat_id: VAT_ID_BE, plan: 'plus', ends_at: PERIOD_END, then: 'basic' }],
 }
 
 /** Pro cancelled at the period's end: `Keep Pro` until Jan 2, which would bring the Jan 2 invoice over 138,04 €. */

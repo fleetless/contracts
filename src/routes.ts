@@ -3996,7 +3996,9 @@ export const ROUTES: readonly RouteEntry[] = [
       'robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the ' +
       'robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the plan ends. ' +
       'The display\'s proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
-      '`POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`.',
+      '`POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`. Robots may change while the switch to ' +
+      'monthly is scheduled: the cloud sets the new quantity on the subscription schedule\'s current and monthly phases, so the switch ' +
+      'keeps it.',
   },
   {
     method: 'POST', path: '/api/billing/robots', section: 'billing',
@@ -4062,7 +4064,11 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'Within Basic\'s limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what ' +
       'stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`. A locked org ' +
-      'moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`).',
+      'moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` with rule ' +
+      '`one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` first: Stripe refuses `cancel_at_period_end` on a ' +
+      'subscription its schedule manages), `cancel_scheduled` when the owner already cancelled. While only the VAT check set the plan\'s ' +
+      'end (`vat_unconfirmed`), the owner may still cancel: that is the owner\'s own cancellation, shown as `cancel_scheduled`, and it ' +
+      'stands even if the VAT ID is corrected.',
   },
   {
     method: 'POST', path: '/api/billing/cancel', section: 'billing',
@@ -4074,7 +4080,10 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'Sets `cancel_at_period_end` at Stripe and stores the keep choice with the C.4 decision; at the period\'s end Stripe deletes the ' +
       'subscription and the webhook moves the org to Basic, deleting what was not kept. Nothing is charged or refunded. The `reason` is ' +
-      'idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result.',
+      'idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result. ' +
+      'Refused as the preview: `one_change_at_a_time` while the switch to monthly is scheduled, `cancel_scheduled` when the owner ' +
+      'already cancelled. While only the VAT check set the end, the cloud records this as the owner\'s cancellation (it keeps which ' +
+      'of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`.',
   },
   {
     method: 'POST', path: '/api/billing/resume', section: 'billing',
@@ -4084,10 +4093,12 @@ export const ROUTES: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'One change is scheduled at a time, and this releases it. `Keep Pro`: sets `cancel_at_period_end: false` and withdraws the ' +
-      'stored keep choice (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays ' +
-      'yearly (`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
-      '`not_scheduled` when nothing is scheduled. An exact replay with the same `operation_key` answers the first result.',
+      'One change of the owner\'s is scheduled at a time, and this releases it. `Keep Pro`: withdraws the owner\'s cancellation and ' +
+      'the stored keep choice, and sets `cancel_at_period_end: false` at Stripe unless the VAT check\'s end still stands ' +
+      '(`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly ' +
+      '(`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
+      '`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected ' +
+      'and verified VAT ID lifts that, not a click. An exact replay with the same `operation_key` answers the first result.',
   },
   {
     method: 'POST', path: '/api/billing/portal', section: 'billing',

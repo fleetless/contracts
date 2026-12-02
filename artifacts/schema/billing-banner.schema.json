@@ -189,7 +189,7 @@
         "kind": {
           "type": "string",
           "const": "vat_unconfirmed",
-          "description": "VIES does not confirm the VAT ID."
+          "description": "VIES does not confirm the VAT ID, and the VAT check set the plan's end. This banner alone shows that end: it is not the owner's cancellation, so no `cancel_scheduled` and no `Keep Pro`. A corrected and verified ID lifts it, not a click."
         },
         "vat_id": {
           "type": "string",
@@ -234,7 +234,7 @@
         "kind": {
           "type": "string",
           "const": "cancel_scheduled",
-          "description": "The plan ends at the period's end (`Keep Pro`)."
+          "description": "The owner cancelled; the plan ends at the period's end (`Keep Pro`). Never for an end the VAT check set."
         },
         "plan": {
           "type": "string",

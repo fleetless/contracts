@@ -64,7 +64,7 @@ describe('every billing fixture', () => {
     expect(new Set(names).size).toBe(names.length)
     for (const state of [
       'basic', 'plus', 'pro', 'proDeveloper', 'pastDue', 'pastDueDeveloper', 'locked', 'planEnded', 'vatUnconfirmed', 'cancelScheduled',
-      'cycleScheduled', 'unavailable',
+      'cycleScheduled', 'unavailable', 'vatUnconfirmedWithinBasic',
     ]) expect(names).toContain(`view.${state}`)
     for (const state of ['basic', 'plus', 'pro', 'pastDue', 'locked', 'planEnded', 'cancelScheduled', 'paidPlansClosed']) expect(names).toContain(`orgPlan.${state}`)
     expect(names).toEqual(expect.arrayContaining([
@@ -424,6 +424,15 @@ describe('the lock after a plan ended', () => {
     expect(banner).toMatchObject({ kind: 'locked_plan_ended', plan: 'pro', over_limit: ['robots', 'app_users', 'seats', 'apps'] })
     expect('invoice_number' in banner).toBe(false)
     expect(billingView.safeParse({ ...f.view.planEnded, banners: [{ ...banner, over_limit: [] }] }).success).toBe(false)
+  })
+  it('an end the VAT check set is not the owner\'s cancellation', () => {
+    const vat = f.view.vatUnconfirmed
+    expect(vat).toMatchObject({ cancel_at_period_end: false, next_invoice_if_kept: null })
+    expect(vat.next_invoice).toEqual({ at: f.world.PERIOD_END, amounts: { net_cents: 11600, vat_cents: 0, gross_cents: 11600 } })
+    expect(vat.banners.map((b) => b.kind)).toEqual(['vat_unconfirmed'])
+    const asCancelled = { ...vat, cancel_at_period_end: true, next_invoice: null }
+    expect(billingView.safeParse(asCancelled).success).toBe(false)
+    expect(f.view.vatUnconfirmedWithinBasic.banners[0]).toMatchObject({ kind: 'vat_unconfirmed', then: 'basic' })
   })
   it('the VAT ID banner says what follows its deadline', () => {
     const banner = f.view.vatUnconfirmed.banners[0]!
