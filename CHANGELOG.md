@@ -77,6 +77,11 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   `vat_unconfirmed` (with `then`: `basic` or `locked`), `cancel_scheduled`
   and `cycle_scheduled`. When Stripe's invoice preview fails, the view
   still answers, with `next_invoice` and `next_invoice_if_kept` `null`.
+  `cancel_at_period_end`, `cancel_scheduled` and `next_invoice_if_kept`
+  describe the owner's own cancellation only. A plan end the VAT check set
+  shows only through `vat_unconfirmed`, with `next_invoice` as if the ID is
+  corrected, and `POST /api/billing/resume` answers it with rule
+  `not_scheduled`.
   Developers read it too and get every `hosted_invoice_url` as `null`.
 - `billingInvoice` carries a `description` for the invoice list (`1 robot
   added`) and a `reason` from Stripe's `billing_reason`:

@@ -69,6 +69,7 @@ export const billingFixtures = {
     locked: states.billingViewLocked,
     planEnded: states.billingViewPlanEnded,
     vatUnconfirmed: states.billingViewVatUnconfirmed,
+    vatUnconfirmedWithinBasic: states.billingViewVatUnconfirmedWithinBasic,
     cancelScheduled: states.billingViewCancelScheduled,
     cycleScheduled: states.billingViewCycleScheduled,
     unavailable: states.billingViewUnavailable,
