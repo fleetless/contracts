@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [21.0.1] — 2026-12-03
+
 ### Fixed
 
 - **`DELETE /api/org/plan/change` and `downgrade_scheduled` say when a
