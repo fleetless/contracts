@@ -209,8 +209,9 @@ export type ApplyErrorKind = z.infer<typeof applyErrorKind>
  * what it knows and passes the rest through. The codes the bridge produces
  * today are `field_path_invalid`, `whole_kind_failed` and `unknown`.
  *
- * `details` carries whatever a classifier has to add. **Nothing redacts it** —
- * the same rule `auditEvent.details` states.
+ * `details` carries whatever a classifier has to add. **Nothing redacts it**:
+ * the call site is responsible, the rule `auditEvent.details` states, without
+ * that field's one exception for a cancellation reason the owner typed.
  */
 export const applyError = z.object({
   slug: z.string(),
