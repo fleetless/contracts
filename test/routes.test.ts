@@ -2423,7 +2423,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     expect(notes).toMatch(/`reason: cancel`\)[\s\S]*rule `cancel_scheduled`/)
     expect(notes).toMatch(/`reason: downgrade`\) answers `409 target_state_conflict` with rule `downgrade_scheduled`/)
     expect(notes).toMatch(/`POST \/api\/billing\/plan` once the move to Plus has landed/)
-    expect(notes).toMatch(/a dated `downgrade` stored before\s+Stripe is withdrawn here as before until it is due/)
+    expect(notes).toMatch(/a dated `downgrade` stored before\s+Stripe is withdrawn here as before while it is neither due nor partly applied/)
     // A pre-Stripe row the sweep is applying is refused like the Stripe-era keep (cloud `heldByStripe`).
     expect(notes).toMatch(/one that is due or partly applied is being applied and answers `409\s+target_state_conflict` with rule `downgrade_scheduled`/)
     expect(billingConflictRule.options).toContain('downgrade_scheduled')
