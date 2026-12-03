@@ -996,7 +996,9 @@ export type BillingView = z.infer<typeof billingView>
  * `robots`, `currency` or `period_ends_at` on an org with a Stripe
  * subscription, which owns them) and `downgrade_scheduled`
  * (`DELETE /api/org/plan/change` on the choice of what stays that a move
- * from Pro to Plus stored; the way back to Pro is `POST /api/billing/plan`).
+ * from Pro to Plus stored, `effective_at` `null`; the way back to Pro is
+ * `POST /api/billing/plan` once the move to Plus has landed, and while the
+ * choice is pending the plan routes answer `one_change_at_a_time`).
  */
 export const billingConflictRule = z.enum([
   'subscription_exists', 'no_subscription', 'no_customer', 'below_robots_in_use', 'unchanged', 'preview_stale', 'keep_required', 'locked',
