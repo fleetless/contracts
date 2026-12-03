@@ -1179,7 +1179,7 @@ export const ROUTES: readonly RouteEntry[] = [
     params: [], query: auditQuery, request: null, response: auditListResponse,
     errors: [...DEVELOPER_GUARD, 'validation_error'], transport: 'http',
     notes:
-      '`action` and `action_prefix` are mutually exclusive, a cross-field rule no JSON Schema can express — this route is where it is ' +
+      '`action` and `action_prefix` are mutually exclusive, a cross-field rule no JSON Schema can express: this route is where it is ' +
       'enforced. An event\'s `details` come back exactly as the call site wrote them, with one exception: a cancellation reason the owner ' +
       'typed (`billing.canceled`, `details.reason`) is withheld, and only Fleetless reads it.',
   },
