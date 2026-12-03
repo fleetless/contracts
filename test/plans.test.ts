@@ -176,11 +176,13 @@ describe("the organization's plan", () => {
 
   it('shows a cancellation and a Pro → Plus keep the billing routes stored, undated until the webhook applies them', () => {
     const pending = {
-      target_plan: 'plus', reason: 'downgrade', effective_at: null, keep: null, history_days_after: 30,
+      // The cloud stores a downgrade row only with a keep (`storeKeep`).
+      target_plan: 'plus', reason: 'downgrade', effective_at: null, history_days_after: 30,
+      keep: { robots: ['6f1c3b0e-2d4a-4c8e-9b1a-0e5f7d3c2a91'], apps: [], app_users: [], developers: [] },
       chosen_by: '039172ce-712c-4ec8-897c-15492a7eeb76', chosen_at: '2026-12-03T10:00:00Z',
     }
     expect(orgPlan.safeParse({ ...pro, pending_change: pending }).success).toBe(true)
-    expect(orgPlan.safeParse({ ...pro, pending_change: { ...pending, target_plan: 'basic', reason: 'cancel', history_days_after: 7 } }).success).toBe(true)
+    expect(orgPlan.safeParse({ ...pro, pending_change: { ...pending, target_plan: 'basic', reason: 'cancel', keep: null, history_days_after: 7 } }).success).toBe(true)
     expect(planChangeReason.options).toContain('downgrade')
     expect(pendingPlanChange.shape.reason.description).toContain('`downgrade` (the owner chose what stays on a move from Pro to Plus)')
     expect(pendingPlanChange.shape.effective_at.description).toMatch(/`null` for a `cancel` or `downgrade` the billing routes stored/)

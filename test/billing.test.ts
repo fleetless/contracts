@@ -469,7 +469,7 @@ describe('the billing refusals', () => {
     expect(paymentProviderUnavailableDetails.safeParse({ provider: 'mollie', status: 503 }).success).toBe(false)
   })
   it('names no_customer, one_change_at_a_time and billed', () => {
-    for (const rule of ['no_customer', 'one_change_at_a_time', 'billed', 'not_scheduled']) expect(billingConflictRule.options).toContain(rule)
+    for (const rule of ['no_customer', 'one_change_at_a_time', 'billed', 'not_scheduled', 'downgrade_scheduled']) expect(billingConflictRule.options).toContain(rule)
     expect(billingConflictDetails.safeParse({ field: 'plan', rule: 'billed' }).success).toBe(true)
   })
   it('names robots_in_use exactly with below_robots_in_use', () => {
