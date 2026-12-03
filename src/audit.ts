@@ -86,11 +86,14 @@ export const auditEvent = z.object({
   /**
    * Action-specific extras.
    *
-   * **Nothing redacts this.** There is no denylist, no allowlist and no pass
-   * over what a call site puts here — the call site is responsible, and this
-   * comment is where that responsibility is written down. Since the org event
-   * stream, the same object also reaches every developer with the console
-   * overview open, not only whoever later reads the audit log.
+   * **Returned as written, with one exception.** A cancellation reason the
+   * owner typed (`billing.canceled`, `details.reason`) is stored, but every read
+   * the org makes withholds it. Only Fleetless reads it. Beyond that there is
+   * no denylist, no allowlist and no pass over what a call site puts here: the
+   * call site is responsible, and this comment is where that responsibility
+   * is written down. Since the org event stream, the same object also reaches
+   * every developer with the console overview open, not only whoever later
+   * reads the audit log.
    *
    * So: never credentials, never tokens. That is a rule, not a guarantee the
    * schema enforces.

@@ -1180,7 +1180,8 @@ export const ROUTES: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'validation_error'], transport: 'http',
     notes:
       '`action` and `action_prefix` are mutually exclusive, a cross-field rule no JSON Schema can express — this route is where it is ' +
-      'enforced. Nothing redacts an event\'s `details`: it is returned exactly as the call site wrote it.',
+      'enforced. An event\'s `details` come back exactly as the call site wrote them, with one exception: a cancellation reason the owner ' +
+      'typed (`billing.canceled`, `details.reason`) is withheld, and only Fleetless reads it.',
   },
   {
     method: 'GET', path: '/api/audit/export', section: 'org',

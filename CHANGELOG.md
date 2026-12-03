@@ -9,6 +9,16 @@ version.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`GET /api/audit` no longer says nothing redacts `details`**
+  (fleetless/fleetless#1355). A cancellation reason the owner typed
+  (`billing.canceled`, `details.reason`) is withheld from every read the org
+  makes; only Fleetless reads it. Everything else still comes back as the
+  call site wrote it. The route note and the doc comments on
+  `auditEvent.details` and `applyError.details` say so. Description only; no
+  shape changed.
+
 ## [21.0.1] — 2026-12-03
 
 ### Fixed
