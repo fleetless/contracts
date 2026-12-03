@@ -164,12 +164,44 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   `{ change_id, display }` with the `keep_basic` display.
   `DELETE /api/org/plan/change` answers `409 target_state_conflict` for a
   cancellation, which `POST /api/billing/resume` withdraws.
-  `planChangeReason` keeps `downgrade` for stored changes only.
+  `planChangeReason` keeps `downgrade`: `POST /api/billing/plan` writes it
+  for a move from Pro to Plus with `keep`. That change and an owner's
+  `cancel` carry `effective_at: null` in `pending_change`, since only the
+  webhook applies them, when Stripe moves the plan or ends the period.
 - `planOverrides` holds only `asset_bytes_per_robot`.
   `adminPlanChangeRequest` loses `addons` and gains `robots`, 1 to 100, for
   an operator assignment without a Stripe subscription.
 - `billingCancelRequest` is `{ operation_key, keep, confirmation_proof,
   reason? }`. `invoiceStatus` mirrors Stripe's invoice status.
+- Error lists that now hold every code the cloud answers:
+  - `POST /api/billing/cancel/preview`, `POST /api/billing/cancel`,
+    `POST /api/billing/resume`, `POST /api/org/plan/change/prepare` and
+    `PUT /api/org/plan/change` list `403 forbidden`, a synthetic
+    organization's answer. `DELETE /api/org/plan/change` lists it and
+    `403 support_forbidden`.
+  - `POST /api/billing/stripe/webhook` lists `500 internal_error`, which
+    Stripe retries. A cloud without Stripe answers it `400 bad_request`.
+- Route notes for the cloud's refusals:
+  - The robots, plan, cancel and resume routes name each rule of their
+    `409 target_state_conflict`: `locked` while the organization is locked
+    or an operator's contract end stands, `no_subscription`,
+    `keep_required`, `preview_stale`, and `one_change_at_a_time` while an
+    earlier change waits for its payment. A plan or cycle change is also
+    refused with `one_change_at_a_time` while the VAT check's end stands.
+  - `POST /api/billing/robots/preview` and `POST /api/billing/robots` take
+    a change while the VAT check's end stands. The change never lifts or
+    moves that end.
+  - `POST /api/billing/plan/preview` names the `400 validation_error`
+    rules of a `keep`: `not_found`, `app_not_kept`, `owner` and
+    `not_needed`.
+  - `POST /api/billing/checkout/session` answers `403
+    plan_purchase_closed` on Enterprise and while a contract end lies
+    ahead, and rule `locked` under a `payment` or `migration` lock. A
+    `plan_ended` lock is no refusal: the purchase lifts it.
+  - `PATCH /api/admin/orgs/:id/plan` answers `robots` with a plan other
+    than Plus or Pro with rule `plus_or_pro_only`.
+  - Below Pro, `GET /api/client/providers` lists no provider and a start
+    answers `403 provider_disabled`.
 
 ### Removed
 
