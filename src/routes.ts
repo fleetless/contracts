@@ -2818,7 +2818,7 @@ export const ROUTES: readonly RouteEntry[] = [
       'does not, so sending a browser anywhere on the strength of an unvalidated parameter is the attack rather than the error report. ' +
       '`400 invalid_redirect_uri` is a malformed target or an origin outside the app\'s `allowed_origins`, and it is checked **first**. ' +
       '\n\n`404 not_found` is an unknown `app_identifier` or a slug this app does not carry; `403 provider_disabled` is a slug it carries with ' +
-      '`enabled` off, or any slug while the org is below Pro (feature `app_oidc`), which is a distinction a developer\'s own page can ' +
+      '`enabled` off, or any slug it carries while the org is below Pro (feature `app_oidc`), which is a distinction a developer\'s own page can ' +
       'render as "temporarily off" rather than "gone". `422 ' +
       'provider_misconfigured` and `502 idp_unavailable` are the provider\'s discovery failing the two ways the create route already ' +
       'describes. \n\n**The app runs its own PKCE against Fleetless here**, which is a second exchange independent of the one Fleetless runs ' +
@@ -3868,7 +3868,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Prepares a move to Basic and its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: planChangePrepareRequest, response: planChangePrepareResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'legal_acceptance_required'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF], transport: 'http',
     notes:
       'Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org\'s choice before the switch; the display is ' +
       '`keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the ' +
@@ -3877,14 +3877,15 @@ export const ROUTES: readonly RouteEntry[] = [
       'and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. ' +
       'Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while ' +
       'undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support ' +
-      'session `403 support_forbidden`.',
+      'session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for ' +
+      'the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably.',
   },
   {
     method: 'PUT', path: '/api/org/plan/change', section: 'org',
     summary: 'Confirms a prepared move to Basic with its C.4 proof.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: planChangeRequest, response: orgPlan,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'legal_acceptance_required', ...STRIPE], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE], transport: 'http',
     notes:
       'Owner tier, Basic only: requires the prepare\'s `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands ' +
       'on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in ' +
@@ -3892,15 +3893,18 @@ export const ROUTES: readonly RouteEntry[] = [
       'but counts against Basic\'s `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at ' +
       'most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with ' +
       'the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 ' +
-      'support_forbidden`.',
+      'support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 ' +
+      'plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be ' +
+      'verified durably, or while an accepted locked choice is still being applied: retry the same decision.',
   },
   {
     method: 'GET', path: '/api/org/plan/change/decisions', section: 'org',
     summary: 'Looks up the prepared or accepted owner plan decision by operation key.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: planChangeDecisionLookupQuery, request: null, response: planChangeDecisionStatusResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found'], transport: 'http',
-    notes: 'Scope the operation key to the authenticated real Owner and organization. An unknown or foreign key returns 404 without disclosure. Prepared returns only change_id; accepted returns the stored original orgPlan result. No proof is returned. Console checks this before asking for a fresh display after a lost final response.',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found'], transport: 'http',
+    notes: 'Scope the operation key to the authenticated real Owner and organization. An unknown or foreign key returns 404 without disclosure. Prepared returns only change_id; accepted returns the stored original orgPlan result. No proof is returned. Console checks this before asking for a fresh display after a lost final response. ' +
+      'A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.',
   },
   {
     method: 'DELETE', path: '/api/org/plan/change', section: 'org',
@@ -3911,7 +3915,9 @@ export const ROUTES: readonly RouteEntry[] = [
     notes:
       'Owner tier: withdraws a beta org\'s choice before the switch. `404 not_found` when the org has no `pending_change` to withdraw. A ' +
       'cancellation at the period\'s end (`reason: cancel`) is withdrawn with `POST /api/billing/resume` instead, and here answers ' +
-      '`409 target_state_conflict` with rule `cancel_scheduled`. The org stays on its current plan, unchanged, as if the choice had never ' +
+      '`409 target_state_conflict` with rule `cancel_scheduled`. The choice of what stays that a move from Pro to Plus stored ' +
+      '(`reason: downgrade`) answers `409 target_state_conflict` with rule `downgrade_scheduled`: the way back to Pro is ' +
+      '`POST /api/billing/plan`. The org stays on its current plan, unchanged, as if the choice had never ' +
       'been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT. A synthetic ' +
       'organization answers `403 forbidden`, a support session `403 support_forbidden`.',
   },
@@ -4003,7 +4009,8 @@ export const ROUTES: readonly RouteEntry[] = [
       'Stripe\'s `invoices.createPreview` with the new quantity and a `proration_date`, `always_invoice` for more ' +
       'robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the ' +
       'robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
-      'cancellation stands, `locked` while the org is locked or an operator\'s contract end stands, and `one_change_at_a_time` while an ' +
+      'cancellation stands, `locked` while the org is locked or an operator\'s contract end is the end in force, and ' +
+      '`one_change_at_a_time` while an ' +
       'earlier change waits for its payment. An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or ' +
       'moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. ' +
       'The display\'s proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
@@ -4051,7 +4058,8 @@ export const ROUTES: readonly RouteEntry[] = [
       'monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to ' +
       'monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
       'corrected VAT ID lifts it, not a click), while a choice of what stays is stored, and while an earlier change waits for its ' +
-      'payment; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end stands; ' +
+      'payment; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +
+      'end in force; ' +
       '`no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names ' +
       'Plus\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
       '`409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org\'s (rule `not_found`), an app user of an app ' +
@@ -4125,7 +4133,7 @@ export const ROUTES: readonly RouteEntry[] = [
       '(`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly ' +
       '(`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
       '`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected ' +
-      'and verified VAT ID lifts that, not a click; rule `locked` while an operator\'s contract end stands, and for a cancellation while the org ' +
+      'and verified VAT ID lifts that, not a click; rule `locked` while an operator\'s contract end is the end in force, and for a cancellation while the org ' +
       'is locked. ' +
       'Releasing the cancellation arms the next end that still stands, the VAT check\'s or an operator\'s contract end, whichever ' +
       'comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with ' +
@@ -4153,8 +4161,8 @@ export const ROUTES: readonly RouteEntry[] = [
     errors: ['rate_limited', 'bad_request', 'internal_error'], transport: 'http',
     notes:
       'The **raw body** is Stripe\'s event, verified against `Stripe-Signature` with the webhook signing secret (5 minutes tolerance); a ' +
-      'bad signature answers `400 bad_request` and is logged without the body, as does a cloud without Stripe, which has no secret to ' +
-      'verify with. The event id is recorded once; a duplicate answers `200` at ' +
+      'bad signature answers `400 bad_request` and is logged without the body. A cloud without Stripe answers `400 bad_request` too: it ' +
+      'has no secret to verify with. The event id is recorded once; a duplicate answers `200` at ' +
       'once. Otherwise the customer it names is synced from Stripe (`syncCustomer`, which re-reads every object), and the answer is `200`, ' +
       'also for an unknown customer (an operator alert) and for an object of another environment (`metadata.fleetless_env`; a debug ' +
       'line), with the body `{ "received": true }`. A processing fault answers `500 internal_error`, so Stripe retries. The ' +

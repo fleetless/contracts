@@ -983,21 +983,24 @@ export type BillingView = z.infer<typeof billingView>
  * preview: preview again), `keep_required` (over the target plan's limits
  * without `keep`), `locked` (only a move to Basic while locked),
  * `cancel_scheduled` (a robots change or a second cancellation while the
- * owner's cancellation stands; resume first), `one_change_at_a_time` (a plan
+ * owner's cancellation stands, or `DELETE /api/org/plan/change` on it;
+ * resume first), `one_change_at_a_time` (a plan
  * change together with yearly → monthly; a plan or cycle change while the
  * owner's cancellation or the switch to monthly is scheduled; a cancellation
  * while the switch to monthly is scheduled; resume first. Robots may change
  * while the switch is scheduled), `not_scheduled` (resume with nothing of
  * the owner's scheduled, an end the VAT check set included),
  * `not_locked` (`POST /api/org/plan/change/prepare` for a paying org that is
- * neither locked nor on the beta: cancel through the billing routes) and
+ * neither locked nor on the beta: cancel through the billing routes),
  * `billed` (the operator's `PATCH /api/admin/orgs/:id/plan` names `plan`,
  * `robots`, `currency` or `period_ends_at` on an org with a Stripe
- * subscription, which owns them).
+ * subscription, which owns them) and `downgrade_scheduled`
+ * (`DELETE /api/org/plan/change` on the choice of what stays that a move
+ * from Pro to Plus stored; the way back to Pro is `POST /api/billing/plan`).
  */
 export const billingConflictRule = z.enum([
   'subscription_exists', 'no_subscription', 'no_customer', 'below_robots_in_use', 'unchanged', 'preview_stale', 'keep_required', 'locked',
-  'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'not_locked', 'billed',
+  'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'not_locked', 'billed', 'downgrade_scheduled',
 ])
 export type BillingConflictRule = z.infer<typeof billingConflictRule>
 
