@@ -110,7 +110,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   them `one_change_at_a_time`, `no_customer`, `billed` (the operator's
   `PATCH /api/admin/orgs/:id/plan` on an organization Stripe bills) and
   `downgrade_scheduled` (`DELETE /api/org/plan/change` on the choice of
-  what stays that a move from Pro to Plus stored).
+  what stays that a move from Pro to Plus stored, `effective_at` `null`).
 - Fixtures: `billingFixtures` holds a fixture for every billing request and
   answer and for each state of the billing page: Basic, Plus, Pro, Pro as a
   developer reads it, past due, locked for payment, locked after a plan
@@ -167,8 +167,10 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   `DELETE /api/org/plan/change` answers `409 target_state_conflict` for a
   cancellation, which `POST /api/billing/resume` withdraws (rule
   `cancel_scheduled`), and for the choice of what stays on a move from Pro
-  to Plus (rule `downgrade_scheduled`; `POST /api/billing/plan` is the way
-  back to Pro).
+  to Plus (rule `downgrade_scheduled`). `POST /api/billing/plan` is the way
+  back to Pro once the move to Plus has landed; while the choice is
+  pending, the plan routes answer `one_change_at_a_time`. A dated
+  `downgrade` stored before Stripe is withdrawn as before.
   `planChangeReason` keeps `downgrade`: `POST /api/billing/plan` writes it
   for a move from Pro to Plus with `keep`. That change and an owner's
   `cancel` carry `effective_at: null` in `pending_change`, since only the

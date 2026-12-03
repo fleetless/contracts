@@ -2422,7 +2422,8 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     const notes = r('DELETE /api/org/plan/change').notes ?? ''
     expect(notes).toMatch(/`reason: cancel`\)[\s\S]*rule `cancel_scheduled`/)
     expect(notes).toMatch(/`reason: downgrade`\) answers `409 target_state_conflict` with rule `downgrade_scheduled`/)
-    expect(notes).toContain('`POST /api/billing/plan`')
+    expect(notes).toMatch(/`POST \/api\/billing\/plan` once the move to Plus has landed/)
+    expect(notes).toMatch(/a dated `downgrade` stored before\s+Stripe is withdrawn here as before/)
     expect(billingConflictRule.options).toContain('downgrade_scheduled')
     expect(r('PUT /api/org/plan/change').errors).toContain('not_found')
   })
