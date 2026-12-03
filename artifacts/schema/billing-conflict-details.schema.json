@@ -22,7 +22,8 @@
         "one_change_at_a_time",
         "not_scheduled",
         "not_locked",
-        "billed"
+        "billed",
+        "downgrade_scheduled"
       ],
       "description": "Why."
     },

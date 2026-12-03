@@ -2350,9 +2350,14 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
 
   it('promises billing_unavailable and payment_provider_unavailable only where Stripe is called', () => {
     const off = ROUTES.filter((x) => x.errors.includes('billing_unavailable')).map(key).sort()
-    expect(off).toEqual(BILLING.filter((k) => !['GET /api/billing', 'GET /api/billing/vat-status', 'POST /api/billing/robots/request', 'POST /api/billing/stripe/webhook'].includes(k)))
+    // The move to Basic answers 503 billing_unavailable when its C.4 record cannot be stored or verified durably.
+    const toBasic = ['POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change']
+    expect(off).toEqual([
+      ...BILLING.filter((k) => !['GET /api/billing', 'GET /api/billing/vat-status', 'POST /api/billing/robots/request', 'POST /api/billing/stripe/webhook'].includes(k)),
+      ...toBasic,
+    ].sort())
     const stripe = ROUTES.filter((x) => x.errors.includes('payment_provider_unavailable')).map(key).sort()
-    expect(stripe).toEqual([...off.filter((k) => k !== 'POST /api/billing/cancel/preview'), 'PUT /api/org/plan/change'].sort())
+    expect(stripe).toEqual(off.filter((k) => !['POST /api/billing/cancel/preview', 'POST /api/org/plan/change/prepare'].includes(k)))
   })
 
   it('answers robots_above_plan_max where a request names a number of robots', () => {
@@ -2364,13 +2369,15 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
   it('closes buying, never cancelling, while paid plans are closed', () => {
     expect(ROUTES.filter((x) => x.errors.includes('plan_purchase_closed')).map(key).sort()).toEqual([
       'POST /api/billing/checkout/session', 'POST /api/billing/plan', 'POST /api/billing/plan/preview', 'POST /api/billing/robots', 'POST /api/billing/robots/preview',
+      // A target other than Basic, refused by the purchase gate before the body is checked.
+      'POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change',
     ])
   })
 
   it('lists the synthetic organization\'s 403 forbidden wherever the cloud answers it (Task 16)', () => {
     for (const k of [
       'POST /api/billing/checkout/session', 'POST /api/billing/cancel/preview', 'POST /api/billing/cancel', 'POST /api/billing/resume',
-      'POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change', 'DELETE /api/org/plan/change',
+      'POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change', 'DELETE /api/org/plan/change', 'GET /api/org/plan/change/decisions',
     ]) {
       expect(r(k).errors, k).toEqual(expect.arrayContaining(['forbidden', 'support_forbidden']))
     }
@@ -2411,6 +2418,22 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     expect(r('PATCH /api/admin/orgs/:id/plan').notes).toContain('`plus_or_pro_only`')
   })
 
+  it('keeps the owner\'s cancellation and the Pro → Plus keep out of DELETE /api/org/plan/change', () => {
+    const notes = r('DELETE /api/org/plan/change').notes ?? ''
+    expect(notes).toMatch(/`reason: cancel`\)[\s\S]*rule `cancel_scheduled`/)
+    expect(notes).toMatch(/`reason: downgrade`\) answers `409 target_state_conflict` with rule `downgrade_scheduled`/)
+    expect(notes).toContain('`POST /api/billing/plan`')
+    expect(billingConflictRule.options).toContain('downgrade_scheduled')
+    expect(r('PUT /api/org/plan/change').errors).toContain('not_found')
+  })
+
+  it('names `locked` for an operator\'s contract end only where it is the end in force', () => {
+    for (const k of ['POST /api/billing/robots/preview', 'POST /api/billing/plan/preview', 'POST /api/billing/resume']) {
+      expect(r(k).notes, k).toMatch(/operator\'s contract end is the\s+end in force/)
+      expect(r(k).notes, k).not.toMatch(/operator\'s contract end stands/)
+    }
+  })
+
   it('answers a webhook it could not process with 500 internal_error, so Stripe retries', () => {
     expect(r('POST /api/billing/stripe/webhook').errors).toEqual(['rate_limited', 'bad_request', 'internal_error'])
     expect(r('POST /api/billing/stripe/webhook').notes).toMatch(/cloud without Stripe/)
@@ -2418,7 +2441,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
 
   it('offers no federated sign-in below Pro', () => {
     expect(r('GET /api/client/providers').notes).toMatch(/below Pro[\s\S]*the array is empty/)
-    expect(r('GET /api/client/oidc/:slug/start').notes).toMatch(/any slug while the org is below Pro/)
+    expect(r('GET /api/client/oidc/:slug/start').notes).toMatch(/any slug it carries while the org is below Pro/)
   })
 
   it('keeps /api/org/plan/change for a move to Basic only, and the admin route for operator assignments', () => {

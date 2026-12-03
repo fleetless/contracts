@@ -107,8 +107,10 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   a request asks for more than 100 robots.
 - `billingConflictDetails` for a billing route's `409
   target_state_conflict`, with its rules in `billingConflictRule`, among
-  them `one_change_at_a_time`, `no_customer` and `billed` (the operator's
-  `PATCH /api/admin/orgs/:id/plan` on an organization Stripe bills).
+  them `one_change_at_a_time`, `no_customer`, `billed` (the operator's
+  `PATCH /api/admin/orgs/:id/plan` on an organization Stripe bills) and
+  `downgrade_scheduled` (`DELETE /api/org/plan/change` on the choice of
+  what stays that a move from Pro to Plus stored).
 - Fixtures: `billingFixtures` holds a fixture for every billing request and
   answer and for each state of the billing page: Basic, Plus, Pro, Pro as a
   developer reads it, past due, locked for payment, locked after a plan
@@ -163,7 +165,10 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   organization's choice. `planChangePrepareResponse` is
   `{ change_id, display }` with the `keep_basic` display.
   `DELETE /api/org/plan/change` answers `409 target_state_conflict` for a
-  cancellation, which `POST /api/billing/resume` withdraws.
+  cancellation, which `POST /api/billing/resume` withdraws (rule
+  `cancel_scheduled`), and for the choice of what stays on a move from Pro
+  to Plus (rule `downgrade_scheduled`; `POST /api/billing/plan` is the way
+  back to Pro).
   `planChangeReason` keeps `downgrade`: `POST /api/billing/plan` writes it
   for a move from Pro to Plus with `keep`. That change and an owner's
   `cancel` carry `effective_at: null` in `pending_change`, since only the
@@ -178,16 +183,22 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
     `POST /api/billing/resume`, `POST /api/org/plan/change/prepare` and
     `PUT /api/org/plan/change` list `403 forbidden`, a synthetic
     organization's answer. `DELETE /api/org/plan/change` lists it and
-    `403 support_forbidden`.
+    `403 support_forbidden`, and so does
+    `GET /api/org/plan/change/decisions`.
+  - `POST /api/org/plan/change/prepare` and `PUT /api/org/plan/change` list
+    `503 billing_unavailable` and `403 plan_purchase_closed`, the answer to
+    a target other than Basic while paid plans are closed. The PUT lists
+    `404 not_found` for an unknown `change_id`.
   - `POST /api/billing/stripe/webhook` lists `500 internal_error`, which
     Stripe retries. A cloud without Stripe answers it `400 bad_request`.
-  - `POST /api/billing/cancel/preview` and `POST /api/billing/cancel` no
-    longer list `403 legal_acceptance_required`: a cancellation never waits
-    on new Terms.
+  - `POST /api/billing/cancel/preview` and `POST /api/billing/cancel` do
+    not list `403 legal_acceptance_required`: a cancellation never waits on
+    new Terms.
 - Route notes for the cloud's refusals:
   - The robots, plan, cancel and resume routes name each rule of their
     `409 target_state_conflict`: `locked` while the organization is locked
-    or an operator's contract end stands, `no_subscription`,
+    or an operator's contract end is the end in force (a cancellation also
+    while one is recorded for later), `no_subscription`,
     `keep_required`, `preview_stale`, and `one_change_at_a_time` while an
     earlier change waits for its payment. A plan or cycle change is also
     refused with `one_change_at_a_time` while the VAT check's end stands.
