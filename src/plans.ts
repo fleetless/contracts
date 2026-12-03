@@ -538,7 +538,8 @@ export type PlanChangeReason = z.infer<typeof planChangeReason>
  * platform, not yet in effect. A `cancel` or `downgrade` stored by the
  * billing routes has `effective_at` `null`: the webhook applies it when
  * Stripe ends the subscription or moves it to Plus, so the org keeps full use
- * of what it has until then. A choice made while the org was locked takes
+ * of what it has until then; while it is being applied, `effective_at` is the
+ * time it applied. A choice made while the org was locked takes
  * effect at once; a `migration` takes effect at the platform's switch date,
  * and is `null` only while that date is not yet set. `keep` is `null` when the
  * org's usage already fits the target plan outright and nothing is deleted;
@@ -557,7 +558,8 @@ export const pendingPlanChange = z.object({
   effective_at: z.iso.datetime().nullable().meta({
     description:
       'When the change takes effect. `null` for a `cancel` or `downgrade` the billing routes stored, which the webhook applies when Stripe ' +
-      'ends the period or moves the plan, and for a move off the beta whose date is not set yet.',
+      'ends the period or moves the plan (then the time it applied, while it is being applied), and for a move off the beta whose date ' +
+      'is not set yet.',
   }),
   keep: planChangeKeep.nullable().meta({
     description: 'What stays. `null` when the org already fits the target plan and nothing is deleted.',

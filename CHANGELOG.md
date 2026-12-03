@@ -11,11 +11,15 @@ version.
 
 ### Fixed
 
-- `DELETE /api/org/plan/change` and `downgrade_scheduled` say what the
-  cloud answers for a dated `downgrade` stored before Stripe: it is
-  withdrawn as before until it is due; one that is due or partly applied
-  is being applied and answers `409 target_state_conflict` with rule
+- **`DELETE /api/org/plan/change` and `downgrade_scheduled` say when a
+  dated downgrade is refused** (fleetless/fleetless#1355). A dated
+  `downgrade` (one stored before Stripe) is withdrawn as before while it is
+  neither due nor partly applied; one that is due or partly applied is being
+  applied and answers `409 target_state_conflict` with rule
   `downgrade_scheduled`. 21.0.0 said such a row is always withdrawn.
+  `pendingPlanChange.effective_at` adds that a `cancel` or `downgrade` the
+  billing routes stored carries the time it applied while it is being
+  applied. Description only; no shape changed.
 
 ## [21.0.0] — 2026-12-03
 

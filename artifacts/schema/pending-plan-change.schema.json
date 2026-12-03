@@ -33,7 +33,7 @@
           "type": "null"
         }
       ],
-      "description": "When the change takes effect. `null` for a `cancel` or `downgrade` the billing routes stored, which the webhook applies when Stripe ends the period or moves the plan, and for a move off the beta whose date is not set yet."
+      "description": "When the change takes effect. `null` for a `cancel` or `downgrade` the billing routes stored, which the webhook applies when Stripe ends the period or moves the plan (then the time it applied, while it is being applied), and for a move off the beta whose date is not set yet."
     },
     "keep": {
       "anyOf": [
