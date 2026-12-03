@@ -173,7 +173,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   an operator assignment without a Stripe subscription.
 - `billingCancelRequest` is `{ operation_key, keep, confirmation_proof,
   reason? }`. `invoiceStatus` mirrors Stripe's invoice status.
-- Error lists that now hold every code the cloud answers:
+- Error lists that now hold the codes the cloud answers:
   - `POST /api/billing/cancel/preview`, `POST /api/billing/cancel`,
     `POST /api/billing/resume`, `POST /api/org/plan/change/prepare` and
     `PUT /api/org/plan/change` list `403 forbidden`, a synthetic
@@ -181,6 +181,9 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
     `403 support_forbidden`.
   - `POST /api/billing/stripe/webhook` lists `500 internal_error`, which
     Stripe retries. A cloud without Stripe answers it `400 bad_request`.
+  - `POST /api/billing/cancel/preview` and `POST /api/billing/cancel` no
+    longer list `403 legal_acceptance_required`: a cancellation never waits
+    on new Terms.
 - Route notes for the cloud's refusals:
   - The robots, plan, cancel and resume routes name each rule of their
     `409 target_state_conflict`: `locked` while the organization is locked

@@ -11216,7 +11216,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `target_state_conflict`, `plan_limit`, `legal_acceptance_required`, `billing_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `target_state_conflict`, `plan_limit`, `billing_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11226,7 +11226,7 @@
             }
           }
         },
-        "description": "Within Basic's limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`. A locked org moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` (`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the end of its contract (the plan ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), `cancel_scheduled` when the owner already cancelled, and `keep_required` when the org uses more than Basic allows and `keep` is `null`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the plan's end (`vat_unconfirmed`), the owner may still cancel: that is the owner's own cancellation, shown as `cancel_scheduled`, and it stands even if the VAT ID is corrected.",
+        "description": "Within Basic's limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`, nor by `legal_acceptance_required`: a cancellation never waits on new Terms. A locked org moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` (`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the end of its contract (the plan ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), `cancel_scheduled` when the owner already cancelled, and `keep_required` when the org uses more than Basic allows and `keep` is `null`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the plan's end (`vat_unconfirmed`), the owner may still cancel: that is the owner's own cancellation, shown as `cancel_scheduled`, and it stands even if the VAT ID is corrected.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11264,7 +11264,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `target_state_conflict`, `plan_limit`, `legal_acceptance_required`, `billing_unavailable`, `payment_provider_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `target_state_conflict`, `plan_limit`, `billing_unavailable`, `payment_provider_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
