@@ -20,7 +20,7 @@
         "migration",
         "lock"
       ],
-      "description": "Why the change is pending: `cancel`, `migration` or `lock` (`downgrade` only on changes stored before Stripe)."
+      "description": "Why the change is pending: `cancel` (the owner cancelled), `downgrade` (the owner chose what stays on a move from Pro to Plus), `migration` or `lock`."
     },
     "effective_at": {
       "anyOf": [
@@ -33,7 +33,7 @@
           "type": "null"
         }
       ],
-      "description": "When the change takes effect. `null` only for a move off the beta whose date is not set yet."
+      "description": "When the change takes effect. `null` for a `cancel` or `downgrade` the billing routes stored, which the webhook applies when Stripe ends the period or moves the plan, and for a move off the beta whose date is not set yet."
     },
     "keep": {
       "anyOf": [

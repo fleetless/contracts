@@ -12,7 +12,7 @@ import {
   orgPlan, billingView, limitsResponse, checkoutSessionRequest, checkoutSessionResponse, robotsChangeResponse,
   robotsPreviewResponse, planChangeConfirmResponse, planPreviewResponse, cancelPreviewResponse, robotsRequestResponse,
   planChangePrepareRequest, planChangePrepareResponse, planChangeDecisionLookupQuery, planChangeDecisionStatusResponse,
-  billingResumeResponse,
+  billingResumeResponse, billingConflictRule,
 } from '../src/index.js'
 import {
   BRIDGE_SENT_SCHEMAS,
@@ -2365,6 +2365,60 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     expect(ROUTES.filter((x) => x.errors.includes('plan_purchase_closed')).map(key).sort()).toEqual([
       'POST /api/billing/checkout/session', 'POST /api/billing/plan', 'POST /api/billing/plan/preview', 'POST /api/billing/robots', 'POST /api/billing/robots/preview',
     ])
+  })
+
+  it('lists the synthetic organization\'s 403 forbidden wherever the cloud answers it (Task 16)', () => {
+    for (const k of [
+      'POST /api/billing/checkout/session', 'POST /api/billing/cancel/preview', 'POST /api/billing/cancel', 'POST /api/billing/resume',
+      'POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change', 'DELETE /api/org/plan/change',
+    ]) {
+      expect(r(k).errors, k).toEqual(expect.arrayContaining(['forbidden', 'support_forbidden']))
+    }
+    for (const k of ['POST /api/billing/cancel/preview', 'POST /api/billing/resume']) expect(r(k).notes, k).toContain('`403 forbidden`')
+    // The robots and plan routes ask only for the owner: a synthetic organization reaches Stripe's test data there.
+    for (const k of ['POST /api/billing/robots/preview', 'POST /api/billing/robots', 'POST /api/billing/plan/preview', 'POST /api/billing/plan']) {
+      expect(r(k).errors, k).not.toContain('forbidden')
+    }
+  })
+
+  it('changes the robots during an end the VAT check set, and never lifts or moves it (Task 16)', () => {
+    expect(r('POST /api/billing/robots/preview').notes).toMatch(/`vat_unconfirmed`\) refuses nothing: the change never lifts or\s+moves it/)
+    expect(r('POST /api/billing/robots').notes).toMatch(/never lifts or moves that end/)
+    expect(r('POST /api/billing/robots/preview').notes).not.toMatch(/`cancel_scheduled` while the plan ends/)
+    // Plan and cycle changes are refused while that end stands.
+    expect(r('POST /api/billing/plan/preview').notes).toMatch(/end the VAT check set stands/)
+  })
+
+  it('names the conflict rules the cloud answers on the billing routes (Task 16)', () => {
+    const rules: Record<string, readonly string[]> = {
+      'POST /api/billing/checkout/session': ['subscription_exists', 'locked'],
+      'POST /api/billing/robots/preview': ['below_robots_in_use', 'unchanged', 'no_subscription', 'cancel_scheduled', 'locked', 'one_change_at_a_time'],
+      'POST /api/billing/robots': ['preview_stale'],
+      'POST /api/billing/plan/preview': ['one_change_at_a_time', 'unchanged', 'locked', 'no_subscription'],
+      'POST /api/billing/plan': ['keep_required', 'preview_stale'],
+      'POST /api/billing/cancel/preview': ['no_subscription', 'locked', 'one_change_at_a_time', 'cancel_scheduled', 'keep_required'],
+      'POST /api/billing/cancel': ['preview_stale'],
+      'POST /api/billing/resume': ['not_scheduled', 'locked'],
+      'POST /api/billing/portal': ['no_customer'],
+    }
+    for (const [k, list] of Object.entries(rules)) {
+      for (const rule of list) {
+        expect(billingConflictRule.options, rule).toContain(rule)
+        expect(r(k).notes, `${k}: ${rule}`).toContain(`\`${rule}\``)
+      }
+    }
+    for (const rule of ['not_found', 'app_not_kept', 'owner', 'not_needed']) expect(r('POST /api/billing/plan/preview').notes).toContain(`\`${rule}\``)
+    expect(r('PATCH /api/admin/orgs/:id/plan').notes).toContain('`plus_or_pro_only`')
+  })
+
+  it('answers a webhook it could not process with 500 internal_error, so Stripe retries', () => {
+    expect(r('POST /api/billing/stripe/webhook').errors).toEqual(['rate_limited', 'bad_request', 'internal_error'])
+    expect(r('POST /api/billing/stripe/webhook').notes).toMatch(/cloud without Stripe/)
+  })
+
+  it('offers no federated sign-in below Pro', () => {
+    expect(r('GET /api/client/providers').notes).toMatch(/below Pro[\s\S]*the array is empty/)
+    expect(r('GET /api/client/oidc/:slug/start').notes).toMatch(/any slug while the org is below Pro/)
   })
 
   it('keeps /api/org/plan/change for a move to Basic only, and the admin route for operator assignments', () => {
