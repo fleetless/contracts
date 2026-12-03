@@ -9,6 +9,14 @@ version.
 
 ## [Unreleased]
 
+### Fixed
+
+- `DELETE /api/org/plan/change` and `downgrade_scheduled` say what the
+  cloud answers for a dated `downgrade` stored before Stripe: it is
+  withdrawn as before until it is due; one that is due or partly applied
+  is being applied and answers `409 target_state_conflict` with rule
+  `downgrade_scheduled`. 21.0.0 said such a row is always withdrawn.
+
 ## [21.0.0] — 2026-12-03
 
 Billing moves from Mollie to Stripe (fleetless/fleetless#1355). Breaking

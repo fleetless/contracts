@@ -3919,7 +3919,8 @@ export const ROUTES: readonly RouteEntry[] = [
       '(`reason: downgrade`) answers `409 target_state_conflict` with rule `downgrade_scheduled`: the way back to Pro is ' +
       '`POST /api/billing/plan` once the move to Plus has landed (while the choice is pending, the plan routes answer ' +
       '`one_change_at_a_time`). That is the Stripe-era choice, with `effective_at` `null`; a dated `downgrade` stored before ' +
-      'Stripe is withdrawn here as before. The org stays on its current plan, unchanged, as if the choice had never ' +
+      'Stripe is withdrawn here as before until it is due; one that is due or partly applied is being applied and answers `409 ' +
+      'target_state_conflict` with rule `downgrade_scheduled`. The org stays on its current plan, unchanged, as if the choice had never ' +
       'been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT. A synthetic ' +
       'organization answers `403 forbidden`, a support session `403 support_forbidden`.',
   },
