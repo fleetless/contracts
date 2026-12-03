@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [21.0.0] — 2026-12-03
+
 Billing moves from Mollie to Stripe (fleetless/fleetless#1355). Breaking
 (major): plans are priced per robot, Stripe computes every amount, and every
 Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
