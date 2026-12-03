@@ -10,6 +10,8 @@ const GATED = [
   'POST /api/billing/plan',
 ]
 
+const TO_BASIC = ['POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change']
+
 const row = (key: string) => {
   const [method, path] = key.split(' ')
   return ROUTES.find((r) => r.method === method && r.path === path)
@@ -25,11 +27,17 @@ describe('open beta: paid plans unlocked per organization', () => {
     expect(codes).toContain('signup_closed')
   })
 
-  it('lists plan_purchase_closed on exactly the five purchase routes', () => {
+  it('lists plan_purchase_closed on exactly the five purchase routes, and on the move to Basic for another target', () => {
     const listing = ROUTES
       .filter((r) => (r.errors as readonly string[]).includes('plan_purchase_closed'))
       .map((r) => `${r.method} ${r.path}`)
-    expect(listing.sort()).toEqual([...GATED].sort())
+    expect(listing.sort()).toEqual([...GATED, ...TO_BASIC].sort())
+  })
+
+  // The cloud's purchase gate answers a target other than Basic before the body is checked, which 21's request refuses
+  // anyway: a move to Basic itself is never refused with it.
+  it.each(TO_BASIC)('answers %s with it only for a target other than Basic', (key) => {
+    expect(row(key)?.notes).toMatch(/A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed/)
   })
 
   it.each([
@@ -39,8 +47,6 @@ describe('open beta: paid plans unlocked per organization', () => {
     'POST /api/billing/resume',
     'POST /api/billing/portal',
     'POST /api/billing/stripe/webhook',
-    'POST /api/org/plan/change/prepare',
-    'PUT /api/org/plan/change',
     'DELETE /api/org/plan/change',
     'GET /api/org/plan',
   ])('never refuses %s with it', (key) => {
