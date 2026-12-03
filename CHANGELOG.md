@@ -11,7 +11,7 @@ version.
 
 ### Fixed
 
-- **`GET /api/audit` no longer says nothing redacts `details`**
+- **`GET /api/audit` names the one detail the org does not read**
   (fleetless/fleetless#1355). A cancellation reason the owner typed
   (`billing.canceled`, `details.reason`) is withheld from every read the org
   makes; only Fleetless reads it. Everything else still comes back as the
