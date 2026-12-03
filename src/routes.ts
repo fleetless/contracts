@@ -4079,11 +4079,12 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Previews cancelling Plus or Pro at the period end: what Basic keeps, and its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: cancelPreviewRequest, response: cancelPreviewResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'legal_acceptance_required', ...BILLING_OFF],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', ...BILLING_OFF],
     transport: 'http',
     notes:
       'Within Basic\'s limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what ' +
-      'stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`. A locked org ' +
+      'stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`, nor by ' +
+      '`legal_acceptance_required`: a cancellation never waits on new Terms. A locked org ' +
       'moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` ' +
       '(`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the ' +
       'end of its contract (the plan ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` ' +
@@ -4098,7 +4099,7 @@ export const ROUTES: readonly RouteEntry[] = [
     summary: 'Cancels Plus or Pro at the end of the current period, as previewed.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: billingCancelRequest, response: billingCancelResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
       'Sets `cancel_at_period_end` at Stripe and stores the keep choice with the C.4 decision; at the period\'s end Stripe deletes the ' +
