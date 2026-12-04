@@ -1,0 +1,412 @@
+{
+  "pending": {
+    "src/routes.ts": "the ROUTES table, until its split (fleetless/fleetless#1393)"
+  },
+  "files": {
+    "scripts/export-schemas.ts": {
+      "lines": 2000
+    },
+    "scripts/internal-markers.mjs": {
+      "lines": 696,
+      "codenames": 7
+    },
+    "src/app-users.ts": {
+      "lines": 1003
+    },
+    "src/assets.ts": {
+      "lines": 616
+    },
+    "src/billing.ts": {
+      "lines": 1021
+    },
+    "src/client-auth.ts": {
+      "lines": 708
+    },
+    "src/collections-records.ts": {
+      "lines": 613
+    },
+    "src/config.ts": {
+      "lines": 2441
+    },
+    "src/errors.ts": {
+      "lines": 1398
+    },
+    "src/identity.ts": {
+      "lines": 668
+    },
+    "src/index.ts": {
+      "lines": 1395
+    },
+    "src/plans.ts": {
+      "lines": 733
+    },
+    "src/protocol.ts": {
+      "lines": 1139
+    },
+    "src/realtime.ts": {
+      "lines": 742
+    },
+    "src/rest.ts": {
+      "lines": 2312
+    },
+    "src/routes.ts": {
+      "lines": 4651
+    },
+    "test/assets-sync-request.test.ts": {
+      "codenames": 1
+    },
+    "test/routes.test.ts": {
+      "lines": 2483
+    }
+  },
+  "functions": {
+    "scripts/export-schemas.ts": {
+      "openApiDocument": {
+        "lines": 102,
+        "complexity": 26
+      }
+    },
+    "scripts/internal-markers.mjs": {
+      "detectors": {
+        "lines": 337
+      }
+    },
+    "src/billing.ts": {
+      "c4Declaration > [label, rest] > <iife>": {
+        "complexity": 17
+      },
+      "planPreviewResponse > z.object().strict().superRefine()": {
+        "complexity": 22
+      }
+    },
+    "src/collections-issues.ts": {
+      "collectionsDocumentIssues": {
+        "lines": 173
+      },
+      "collectionsDocumentIssues > checkField": {
+        "complexity": 26
+      },
+      "patternProblem": {
+        "complexity": 20
+      }
+    },
+    "src/collections-records.ts": {
+      "parseCollectionFilter": {
+        "lines": 134
+      },
+      "parseCollectionFilter > operandIsValid": {
+        "complexity": 20
+      },
+      "parseCollectionFilter > walk": {
+        "complexity": 19
+      }
+    },
+    "src/collections-values.ts": {
+      "checkCollectionValue": {
+        "lines": 104,
+        "complexity": 67
+      }
+    },
+    "src/config.ts": {
+      "parameterSpec > strictObject().superRefine()": {
+        "lines": 83,
+        "complexity": 30
+      }
+    },
+    "src/journal-manifests.ts": {
+      "journalManifestBinding > z.strictObject().superRefine()": {
+        "complexity": 44
+      },
+      "retentionRangeProblems": {
+        "complexity": 19
+      },
+      "rowKey": {
+        "complexity": 23
+      }
+    },
+    "src/journal-restore.ts": {
+      "journalReplayReceiptBody > z.strictObject().superRefine()": {
+        "lines": 90,
+        "complexity": 28
+      }
+    },
+    "src/rights.ts": {
+      "requirementOf": {
+        "complexity": 18
+      }
+    },
+    "src/routes.ts": {
+      "developerSignInRoutes": {
+        "lines": 82
+      }
+    },
+    "test/app-users.test.ts": {
+      "describe(\"appOidcProvider — the secret goes in and never comes back\")": {
+        "lines": 83
+      },
+      "describe(\"appUser and the requests that write one\")": {
+        "lines": 96
+      },
+      "describe(\"the enums, by arity AND content\")": {
+        "lines": 127
+      }
+    },
+    "test/asset-limits.test.ts": {
+      "describe(\"a per-file refusal on the sync wire\")": {
+        "lines": 92
+      }
+    },
+    "test/billing.test.ts": {
+      "describe(\"the C.4 sentences (fleetless/fleetless#1168, #1355)\")": {
+        "lines": 125
+      }
+    },
+    "test/cameras.test.ts": {
+      "describe(\"cameras\")": {
+        "lines": 110
+      }
+    },
+    "test/collections-document.test.ts": {
+      "describe(\"the collections document\")": {
+        "lines": 84
+      },
+      "describe(\"the published JSON Schema\")": {
+        "lines": 83
+      }
+    },
+    "test/collections-issues.test.ts": {
+      "describe(\"display templates\")": {
+        "lines": 167
+      },
+      "describe(\"invalid_pattern\")": {
+        "lines": 138
+      },
+      "describe(\"invalid_pattern\") > describe(\"with a matchPattern\")": {
+        "lines": 85
+      }
+    },
+    "test/collections-records.test.ts": {
+      "describe(\"collectionRecordListQuery\")": {
+        "lines": 81
+      },
+      "describe(\"parseCollectionFilter\")": {
+        "lines": 231
+      }
+    },
+    "test/collections-schema.test.ts": {
+      "describe(\"collectionsEffect\")": {
+        "lines": 87
+      }
+    },
+    "test/collections-templates.test.ts": {
+      "describe(\"parseDisplayTemplate\")": {
+        "lines": 97
+      }
+    },
+    "test/collections-transfer.test.ts": {
+      "describe(\"the import preview\")": {
+        "lines": 84
+      },
+      "describe(\"the import request\")": {
+        "lines": 99
+      }
+    },
+    "test/collections-values.test.ts": {
+      "describe(\"checkCollectionValue refuses a NUL character\")": {
+        "lines": 100
+      },
+      "describe(\"checkCollectionValue refuses half of a surrogate pair\")": {
+        "lines": 90
+      }
+    },
+    "test/config-format.test.ts": {
+      "describe(\"message template\")": {
+        "lines": 102
+      }
+    },
+    "test/config-issues.test.ts": {
+      "describe(\"formatPath and splitFormatPath\")": {
+        "lines": 116
+      },
+      "describe(\"the seven codes the schema decides, mapped rather than re-checked\")": {
+        "lines": 142
+      }
+    },
+    "test/config-live-even-size.test.ts": {
+      "describe(\"a hardware encoder and a camera of odd size\")": {
+        "lines": 126
+      }
+    },
+    "test/config-live.test.ts": {
+      "describe(\"the live section\")": {
+        "lines": 138
+      }
+    },
+    "test/config-messages.test.ts": {
+      "collect": {
+        "complexity": 17
+      }
+    },
+    "test/config-snippets.test.ts": {
+      "describe(\"every map entry offers a whole entry\")": {
+        "lines": 120
+      },
+      "describe(\"every nested object offers a skeleton\")": {
+        "lines": 108
+      },
+      "describe(\"every value position a skeleton belongs at carries one\")": {
+        "lines": 247
+      }
+    },
+    "test/config-zod-messages.test.ts": {
+      "requiredPositions": {
+        "complexity": 18
+      }
+    },
+    "test/deletion-and-health.test.ts": {
+      "describe(\"deletion\")": {
+        "lines": 82
+      }
+    },
+    "test/exposure.test.ts": {
+      "describe(\"REST shapes\")": {
+        "lines": 152
+      },
+      "describe(\"exposure model\")": {
+        "lines": 106
+      }
+    },
+    "test/identity-apps-and-roles.test.ts": {
+      "describe(\"identity\")": {
+        "lines": 81
+      }
+    },
+    "test/identity-shapes.test.ts": {
+      "describe(\"the group-and-assignment model is gone from the contract\")": {
+        "lines": 83
+      },
+      "describe(\"the team invitation\")": {
+        "lines": 84
+      }
+    },
+    "test/jobs-and-commands.test.ts": {
+      "describe(\"bridge protocol\")": {
+        "lines": 141
+      },
+      "describe(\"jobs\")": {
+        "lines": 86
+      }
+    },
+    "test/journal-controls.test.ts": {
+      "describe(\"package 3 journal control wire\")": {
+        "lines": 84
+      }
+    },
+    "test/journal-intents.test.ts": {
+      "describe(\"closed v2 journal intents\") > it(`${name}: preserves every branch and rejects malformed iden…)": {
+        "complexity": 21
+      }
+    },
+    "test/journal-manifest-wire.test.ts": {
+      "describe(\"package 3 protected manifest wire\")": {
+        "lines": 156
+      },
+      "describe(\"package 3 protected manifest wire\") > describe(\"the waiting list (fleetless/fleetless#1082)\")": {
+        "lines": 82
+      }
+    },
+    "test/journal-restore-wire.test.ts": {
+      "describe(\"package 3 restore wire\")": {
+        "lines": 139
+      }
+    },
+    "test/journal-seals.test.ts": {
+      "describe(\"sequenced checkpoints and final seal\")": {
+        "lines": 87
+      }
+    },
+    "test/legal-offers.test.ts": {
+      "describe(\"H.3 legal offers\")": {
+        "lines": 128
+      }
+    },
+    "test/legal.test.ts": {
+      "describe(\"versioned legal document references\")": {
+        "lines": 139
+      }
+    },
+    "test/mcp.test.ts": {
+      "describe(\"descriptions on the configuration\")": {
+        "lines": 93
+      },
+      "describe(\"mcp datasheet contracts\")": {
+        "lines": 106
+      }
+    },
+    "test/oversized-frames.test.ts": {
+      "describe(\"result_omitted\")": {
+        "lines": 85
+      }
+    },
+    "test/protocol.test.ts": {
+      "describe(\"contracts v1\")": {
+        "lines": 172
+      },
+      "describe(\"schema artifacts\")": {
+        "lines": 83
+      }
+    },
+    "test/retention-and-camera-sources.test.ts": {
+      "describe(\"H.264 passthrough (fleetless/fleetless#1117)\")": {
+        "lines": 82
+      }
+    },
+    "test/rights.test.ts": {
+      "describe(\"requirementOf an entry\")": {
+        "lines": 83
+      },
+      "describe(\"roleIssues\")": {
+        "lines": 115
+      }
+    },
+    "test/routes.test.ts": {
+      "describe(\"billing through Stripe (fleetless/fleetless#1355)\")": {
+        "lines": 204
+      },
+      "describe(\"openapi hygiene\")": {
+        "lines": 122
+      },
+      "describe(\"openapi hygiene\") > it(\"carries only JSON Schema and OpenAPI keywords, and leaves the editor its own\")": {
+        "complexity": 18
+      },
+      "describe(\"the app-user auth surface\")": {
+        "lines": 347
+      },
+      "describe(\"the parked-items round\")": {
+        "lines": 238
+      },
+      "describe(\"the per-app MCP surface\")": {
+        "lines": 463
+      },
+      "describe(\"the per-app OIDC surface\")": {
+        "lines": 275
+      },
+      "describe(\"the route artifacts\")": {
+        "lines": 259
+      },
+      "describe(\"the route manifest\")": {
+        "lines": 292
+      }
+    },
+    "test/usage.test.ts": {
+      "describe(\"usage metering shapes\")": {
+        "lines": 85
+      }
+    },
+    "test/waitlist-and-signup-closed.test.ts": {
+      "describe(\"closed beta\")": {
+        "lines": 89
+      }
+    }
+  }
+}
