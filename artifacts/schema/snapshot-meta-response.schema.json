@@ -62,15 +62,11 @@
       "description": "Height of the stored frame in pixels, or `null` when nothing has been captured yet."
     },
     "mime": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The media type of the stored frame, such as `image/jpeg`, or `null` when nothing has been captured yet."
+      "description": "The media type of the stored frame, such as `image/jpeg`, or `null` when nothing has been captured yet.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [

@@ -551,15 +551,11 @@
       }
     },
     "token": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Stands for exactly what this restore would do: send it as `confirm`. Null when the restore changes no data and needs no confirmation."
+      "description": "Stands for exactly what this restore would do: send it as `confirm`. Null when the restore changes no data and needs no confirmation.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [

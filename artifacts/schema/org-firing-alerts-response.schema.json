@@ -94,16 +94,10 @@
                     "const": "equals"
                   },
                   "value": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "boolean"
-                      }
+                    "type": [
+                      "number",
+                      "string",
+                      "boolean"
                     ]
                   }
                 },

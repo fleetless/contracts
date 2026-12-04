@@ -7,26 +7,18 @@
       "description": "The MCP client this consent is for: the id its dynamic registration was issued, or the HTTPS URL of its Client ID Metadata Document. It is the value the withdrawal routes take in their path, percent-encoded, and it is the only stable handle on a client — the name beside it is not one."
     },
     "client_id_host": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The hostname of `client_id` when it is a Client ID Metadata Document URL; `null` for a self-registered client. The grant is to whoever controls that domain."
+      "description": "The hostname of `client_id` when it is a Client ID Metadata Document URL; `null` for a self-registered client. The grant is to whoever controls that domain.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "client_name": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "What the client calls itself, or `null` once its registration or cached metadata document is gone. **Unverified** — see `client_name_verified`."
+      "description": "What the client calls itself, or `null` once its registration or cached metadata document is gone. **Unverified** — see `client_name_verified`.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "client_name_verified": {
       "type": "boolean",

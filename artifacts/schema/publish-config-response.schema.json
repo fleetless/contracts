@@ -23,15 +23,11 @@
             "description": "Where in the document, as a dotted path such as `datapoints.battery.topic`; `(document)` for the whole file."
           },
           "slug": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The entry the finding belongs to, or `null` when it belongs to none."
+            "description": "The entry the finding belongs to, or `null` when it belongs to none.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "code": {
             "type": "string",

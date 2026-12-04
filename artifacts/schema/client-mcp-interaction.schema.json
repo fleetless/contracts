@@ -13,15 +13,11 @@
       "description": "The app this authorization is for. The approving token's `app_id` must match it — an interaction of one app cannot be approved with a session from another."
     },
     "client_name": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "What the MCP client calls itself, or `null` if it named nothing. **Unverified** — see `client_name_verified`."
+      "description": "What the MCP client calls itself, or `null` if it named nothing. **Unverified** — see `client_name_verified`.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "client_name_verified": {
       "type": "boolean",
@@ -29,15 +25,11 @@
       "description": "Always `false`. The client named itself — in an unauthenticated dynamic registration or in its own Client ID Metadata Document — so the name must be rendered as a claim and never as an identity. Only `client_id_host` was checked, by fetching the document from it. There is no verified case, which is why this is a literal and not a boolean: a `true` branch would be dead code that looked like a safeguard."
     },
     "client_id_host": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The hostname of the client's `client_id` when that id is the HTTPS URL of a Client ID Metadata Document, which the authorization server fetched from this host; `null` for a client that registered itself by dynamic registration. Show it beside the name: it is the one part of the client's description somebody checked."
+      "description": "The hostname of the client's `client_id` when that id is the HTTPS URL of a Client ID Metadata Document, which the authorization server fetched from this host; `null` for a client that registered itself by dynamic registration. Show it beside the name: it is the one part of the client's description somebody checked.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "redirect_uri_host": {
       "type": "string",

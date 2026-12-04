@@ -22,6 +22,7 @@ import {
   exportedSchemas,
   openApiDocument,
   routesArtifact,
+  renderSchema,
   schemaIo,
 } from '../scripts/export-schemas.js'
 
@@ -446,7 +447,7 @@ describe('the route artifacts', () => {
   describe('the per-schema JSON Schema artifacts', () => {
     const schemaDir = join(dir, 'schema')
     const render = (name: string) =>
-      JSON.stringify(z.toJSONSchema(exportedSchemas[name as keyof typeof exportedSchemas], { io: schemaIo(name) }), null, 2) + '\n'
+      JSON.stringify(renderSchema(exportedSchemas[name as keyof typeof exportedSchemas], schemaIo(name)), null, 2) + '\n'
 
     it('every exported schema has an artifact whose bytes match a fresh render', () => {
       const names = Object.keys(exportedSchemas)
@@ -475,7 +476,7 @@ describe('the route artifacts', () => {
       const outgoingDir = join(dir, 'schema-outgoing')
       expect(BRIDGE_SENT_SCHEMAS.length).toBeGreaterThan(5)
       for (const name of BRIDGE_SENT_SCHEMAS) {
-        const expected = JSON.stringify(z.toJSONSchema(exportedSchemas[name as keyof typeof exportedSchemas], { io: 'output' }), null, 2) + '\n'
+        const expected = JSON.stringify(renderSchema(exportedSchemas[name as keyof typeof exportedSchemas], 'output'), null, 2) + '\n'
         expect(readFileSync(join(outgoingDir, `${name}.schema.json`), 'utf8'), `artifacts/schema-outgoing/${name}.schema.json is stale`).toBe(expected)
       }
       const onDisk = readdirSync(outgoingDir).filter((f) => f.endsWith('.schema.json')).map((f) => f.replace(/\.schema\.json$/, ''))

@@ -30,15 +30,11 @@
       "description": "The robot a lock warning is about; `null` for `unknown_default_role`."
     },
     "slug": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The slug an `unknown_lock_slug` warning is about; `null` for the other warnings."
+      "description": "The slug an `unknown_lock_slug` warning is about; `null` for the other warnings.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [

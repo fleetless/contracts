@@ -1471,6 +1471,29 @@ const INPUT = new Set(SCHEMA_IO_INPUT)
 export const schemaIo = (name: string): 'input' | 'output' => (INPUT.has(name) ? 'input' : 'output')
 
 /**
+ * **Zod's check names, which JSON Schema has no format for.** Since zod 4.6 a
+ * string check writes its own name into `format`: `.startsWith('/')` renders
+ * `"format": "starts_with"` beside the `pattern` that already carries the
+ * rule. JSON Schema defines no such format, and ajv with `ajv-formats` refuses
+ * to compile a schema naming one (`unknown format "starts_with"`). So the
+ * artifacts carry the pattern alone, as zod 4.4 wrote them.
+ */
+const CHECK_FORMATS = new Set(['starts_with', 'ends_with', 'includes', 'lowercase', 'uppercase'])
+
+/**
+ * Every artifact's JSON Schema, and every test that compares one with a fresh
+ * render, goes through here.
+ */
+export function renderSchema(schema: z.ZodType, io: 'input' | 'output'): Record<string, unknown> {
+  return z.toJSONSchema(schema, {
+    io,
+    override: ({ jsonSchema }) => {
+      if (typeof jsonSchema.format === 'string' && CHECK_FORMATS.has(jsonSchema.format)) delete jsonSchema.format
+    },
+  }) as Record<string, unknown>
+}
+
+/**
  * **Every schema must be classified, and this is why that is code and not a
  * note.** An unlisted schema falling back to a default is exactly how this
  * class survived four releases: the wrong mode was never *chosen* for any of
@@ -1778,7 +1801,7 @@ function stripEditorKeywords<T>(value: T): T {
 
 function componentSchemasRaw(name: string): Record<string, Record<string, unknown>> {
   const schema = exportedSchemas[name as keyof typeof exportedSchemas]
-  const { $schema: _dropped, $defs, ...rest } = z.toJSONSchema(schema, { io: schemaIo(name) }) as Record<string, unknown>
+  const { $schema: _dropped, $defs, ...rest } = renderSchema(schema, schemaIo(name))
   const defs = ($defs as Record<string, unknown> | undefined) ?? {}
   const rename = new Map(Object.keys(defs).map((d) => [`#/$defs/${d}`, `#/components/schemas/${name}--${d}`]))
   const rewrite = (value: unknown): unknown => {
@@ -1956,14 +1979,14 @@ if (isMain) {
     // a schema added without a classification fails the export instead of
     // quietly inheriting output mode, which is exactly how this class survived
     // four releases.
-    writeFileSync(join(dir, `${name}.schema.json`), JSON.stringify(z.toJSONSchema(schema, { io: schemaIo(name) }), null, 2) + '\n')
+    writeFileSync(join(dir, `${name}.schema.json`), JSON.stringify(renderSchema(schema, schemaIo(name)), null, 2) + '\n')
     console.log(`wrote ${name}.schema.json`)
   }
   const outgoingDir = join(import.meta.dirname, '..', 'artifacts', 'schema-outgoing')
   mkdirSync(outgoingDir, { recursive: true })
   for (const name of BRIDGE_SENT_SCHEMAS) {
     const schema = exportedSchemas[name as keyof typeof exportedSchemas]
-    writeFileSync(join(outgoingDir, `${name}.schema.json`), JSON.stringify(z.toJSONSchema(schema, { io: 'output' }), null, 2) + '\n')
+    writeFileSync(join(outgoingDir, `${name}.schema.json`), JSON.stringify(renderSchema(schema, 'output'), null, 2) + '\n')
   }
   console.log(`wrote ${BRIDGE_SENT_SCHEMAS.length} outgoing (output-mode) schemas`)
   const constantsPath = join(import.meta.dirname, '..', 'artifacts', 'constants.json')

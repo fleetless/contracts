@@ -14,13 +14,9 @@
     },
     "bridge_version": {
       "description": "The bridge version the graph was read under. `null` for a snapshot older than this field. Absent when the server predates this field.",
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "string",
+        "null"
       ]
     },
     "types_fetched_at": {
