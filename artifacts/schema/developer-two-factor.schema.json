@@ -39,15 +39,11 @@
             "description": "When it last signed the person in or confirmed a sign-in, or `null` if never."
           },
           "synced": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Whether the authenticator reported the passkey as syncable across the person's devices (the backup-eligible flag), or `null` when it said nothing."
+            "description": "Whether the authenticator reported the passkey as syncable across the person's devices (the backup-eligible flag), or `null` when it said nothing.",
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [

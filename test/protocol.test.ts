@@ -18,7 +18,7 @@ import {
   apiError,
   slug,
 } from '../src/index.js'
-import { exportedSchemas, schemaIo, BRIDGE_SENT_SCHEMAS } from '../scripts/export-schemas.js'
+import { exportedSchemas, schemaIo, renderSchema, BRIDGE_SENT_SCHEMAS } from '../scripts/export-schemas.js'
 import { z } from 'zod'
 
 describe('contracts v1', () => {
@@ -208,7 +208,7 @@ describe('schema artifacts', () => {
     // against per-schema files — permanently red, for a reason unrelated to
     // staleness.
     const fresh = Object.fromEntries(
-      Object.entries(exportedSchemas).map(([name, schema]) => [name, z.toJSONSchema(schema, { io: schemaIo(name) })]),
+      Object.entries(exportedSchemas).map(([name, schema]) => [name, renderSchema(schema, schemaIo(name))]),
     )
     expect(onDisk).toEqual(fresh)
   })
@@ -258,7 +258,7 @@ describe('schema artifacts', () => {
         .map((f) => [f.replace('.schema.json', ''), JSON.parse(readFileSync(join(dir, f), 'utf8'))]),
     )
     const fresh = Object.fromEntries(
-      BRIDGE_SENT_SCHEMAS.map((name) => [name, z.toJSONSchema(exportedSchemas[name as keyof typeof exportedSchemas], { io: 'output' })]),
+      BRIDGE_SENT_SCHEMAS.map((name) => [name, renderSchema(exportedSchemas[name as keyof typeof exportedSchemas], 'output')]),
     )
     expect(onDisk).toEqual(fresh)
   })

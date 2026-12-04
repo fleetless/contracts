@@ -137,13 +137,9 @@
     },
     "bridge_version": {
       "description": "The bridge version the graph was read under. `null` for a snapshot older than this field. Absent when the server predates this field.",
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "string",
+        "null"
       ]
     },
     "types_fetched_at": {
@@ -175,13 +171,9 @@
     },
     "next_cursor": {
       "description": "Send it as `cursor` for the next page. `null` on the last page. Present whenever a parameter was sent.",
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "string",
+        "null"
       ]
     },
     "total": {

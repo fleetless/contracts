@@ -295,13 +295,9 @@
           "description": "The newest published version the robot runs: the version its bridge last reported applied, or a later one that changed only fields the cloud acts on, such as a chart, an alert or a role. While a version that changes what the robot acts on is pending, the version the bridge last reported. Null until the robot's bridge has reported since the cloud started."
         },
         "applied_ok": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "boolean",
+            "null"
           ]
         },
         "applied_errors": {

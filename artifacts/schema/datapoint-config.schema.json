@@ -217,21 +217,15 @@
             "type": "object",
             "properties": {
               "fire_at": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "boolean"
-                  }
-                ],
                 "description": "The value at which the alert starts firing. Alone it is an **equality**: it fires while the value equals `fire_at` and is ok again as soon as it differs, which is what makes a boolean or a string condition meaningful. Adding `resolve_at` turns it into a threshold instead.",
                 "examples": [
                   15,
                   true
+                ],
+                "type": [
+                  "number",
+                  "string",
+                  "boolean"
                 ]
               },
               "resolve_at": {

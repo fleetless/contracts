@@ -17,6 +17,42 @@ version.
   `z.iso.datetime()` accepted up to zod 4.4, so `2026-12-04T10:00Z` stays valid
   with a newer zod, which requires the seconds. No artifact changed.
 
+### Changed
+
+- **zod 4.6.7** (fleetless/fleetless#1386). Dependency update: the package
+  requires zod `^4.6.7`. A project with zod of its own updates it to 4.6.7 as
+  well, so that one copy is installed; with two, its type check can run out of
+  memory. **Breaking (major):** some values change with it.
+  - A length bound on a string (`min`, `max`, `length`) counts Unicode code
+    points instead of UTF-16 code units, as the `minLength` and `maxLength` of
+    the artifacts already do. Text in the Basic Multilingual Plane counts as
+    before; a character outside it, such as most emoji, now counts once instead
+    of twice. A `max` admits more of them: a robot name of 40 emoji fits its
+    `max(63)`. A `min` asks for more: a password of six emoji no longer meets
+    the `min(12)` of `clientRegisterRequest`, `clientAcceptInvitationRequest`,
+    `createAppUserRequest`, `clientPasswordResetConfirmRequest` and
+    `passwordChangeRequest`.
+  - A strict object refuses a `__proto__` key in its input
+    (`unrecognized_keys`), where zod 4.4 dropped it. `JSON.parse` makes such a
+    key out of `{"__proto__": …}`.
+  - A URL field returns the address without tab and line-break characters, and
+    its `max` and pattern (that of `httpsLegalUrl`) apply to that address, so an
+    address that failed only through those characters is now valid.
+
+  Some error reports change. When a value fails a union and only an object
+  branch matched its type, zod reports that branch's issue at the union's path
+  (`unrecognized_keys` under `access.update` of an app collection, say) instead
+  of `invalid_union`. A strict object with an extra key still runs the checks
+  attached to it, so their issues are reported beside `unrecognized_keys`; zod
+  4.4 stopped at the extra key. An array, set or map longer than its `max` or
+  `length` reports only that bound, not the issues of its elements; one below
+  its `min` reports both, as before.
+
+  Two spellings in the JSON Schema artifacts change and accept the same values
+  as before. A union of plain types becomes one `type` list
+  (`"type": ["string", "null"]` instead of an `anyOf` of the two), and the
+  `format: email` pattern is written without lookaheads.
+
 ### Fixed
 
 - **`GET /api/audit` names the one detail the org does not read**

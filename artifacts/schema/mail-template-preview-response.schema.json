@@ -11,15 +11,11 @@
       "description": "The rendered plain-text body."
     },
     "html": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The rendered HTML body, or `null` when the template is text-only."
+      "description": "The rendered HTML body, or `null` when the template is text-only.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [

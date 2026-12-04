@@ -89,26 +89,18 @@
             "description": "For `rule`, the position of the deciding rule in `access.rules`, counted from zero; `null` otherwise."
           },
           "rule_match": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "For `rule`, that rule's `match` glob; `null` otherwise."
+            "description": "For `rule`, that rule's `match` glob; `null` otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "satisfied_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The key from `requirement` that the role holds through inheritance. `null` when the role is named in the requirement itself, and when it does not meet the requirement at all. Independent of locks."
+            "description": "The key from `requirement` that the role holds through inheritance. `null` when the role is named in the requirement itself, and when it does not meet the requirement at all. Independent of locks.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "locked": {
             "type": "boolean",

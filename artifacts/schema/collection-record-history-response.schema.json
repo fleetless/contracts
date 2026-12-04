@@ -62,15 +62,11 @@
             "description": "Who or what made a change to a record."
           },
           "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Why a change was made when it was not an ordinary write: `schema v5`, `import`, `restore v4`. Null otherwise."
+            "description": "Why a change was made when it was not an ordinary write: `schema v5`, `import`, `restore v4`. Null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "revision": {
             "type": "integer",

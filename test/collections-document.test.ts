@@ -144,12 +144,15 @@ describe('the collections document', () => {
       expect(result.success, where).toBe(false)
       expect(result.error?.issues[0]?.code, where).toBe('unrecognized_keys')
     }
-    // `update` and `delete` are a union of a role value and `{ all, own }`, so zod reports the
-    // refusal of the unknown key one level down, inside the union issue.
+    // `update` and `delete` are a union of a role value and `{ all, own }`. An object matches only
+    // the `{ all, own }` branch, so zod (since 4.6) reports that branch's refusal itself, at the
+    // union's path, rather than wrapping it in an `invalid_union` issue.
     expect(accessObject.success).toBe(false)
-    const union = accessObject.error?.issues[0] as { code: string; errors?: { code: string }[][] } | undefined
-    expect(union?.code).toBe('invalid_union')
-    expect(union?.errors?.flat().some((issue) => issue.code === 'unrecognized_keys')).toBe(true)
+    expect(accessObject.error?.issues[0]).toMatchObject({
+      code: 'unrecognized_keys',
+      keys: ['extra'],
+      path: ['collections', 'logbook', 'access', 'update'],
+    })
   })
 
   it('refuses an option that does not belong to the type of the field', () => {

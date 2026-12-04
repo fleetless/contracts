@@ -19,15 +19,11 @@
             "description": "`true` for the datapoint every robot has, `bridge_state`, and `false` for everything the published configuration adds."
           },
           "unit": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The unit the value carries **after** any scale and offset, shown beside the number so nobody has to guess whether `15` means percent, volts or minutes. `null` when the configuration names none."
+            "description": "The unit the value carries **after** any scale and offset, shown beside the number so nobody has to guess whether `15` means percent, volts or minutes. `null` when the configuration names none.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "rate_throttle_hz": {
             "anyOf": [

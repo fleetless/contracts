@@ -119,13 +119,9 @@
         },
         "next_cursor": {
           "description": "Send it as `cursor` for the next page. `null` on the last page. Present whenever a parameter was sent.",
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "string",
+            "null"
           ]
         },
         "total": {
@@ -181,13 +177,9 @@
         },
         "next_cursor": {
           "description": "Send it as `cursor` for the next page. `null` on the last page. Present whenever a parameter was sent.",
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "string",
+            "null"
           ]
         },
         "total": {
