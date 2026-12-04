@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
-import { wireSeqCursor } from './common.js'
+import { wireSeqCursor, isoDateTime } from './common.js'
 import {
   COLLECTION_LIMITS,
   COLLECTION_RESERVED_KEYS,
@@ -33,7 +33,7 @@ import {
 /** The cap on problems reported for one filter: enough to fix a filter in one go, few enough to read. */
 const MAX_FILTER_ISSUES = 20
 
-const timestamp = z.iso.datetime()
+const timestamp = isoDateTime()
 const count = z.number().int().min(0)
 const schemaVersion = z.number().int().min(1)
 

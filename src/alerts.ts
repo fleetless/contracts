@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
-import { slug } from './common.js'
+import { slug, isoDateTime } from './common.js'
 
 /**
  * Datapoint alerts and per-datapoint chart display config.
@@ -121,7 +121,7 @@ export const datapointAlertRow = z.object({
   condition: alertRowCondition,
   state: alertState,
   /** `null` only until the first evaluation writes a state; every alert is created `ok`, so in practice this is set from creation onward. */
-  state_since: z.iso.datetime().nullable(),
+  state_since: isoDateTime().nullable(),
   /**
    * The value at the alert's last state transition — written only when the
    * alert fires or resolves, never on a per-sample basis. This is a
@@ -138,7 +138,7 @@ export const datapointAlertRow = z.object({
    * anything against.
    */
   last_value: z.unknown().nullable(),
-  created_at: z.iso.datetime(),
+  created_at: isoDateTime(),
   /**
    * `true` for the two alerts every robot has without any configuration, on
    * the built-in datapoint `bridge_state`: `robot_offline` ("Robot offline",

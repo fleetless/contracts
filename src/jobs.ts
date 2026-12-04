@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
-import { slug, wireSeqCursor, wireTimestampMs } from './common.js'
+import { slug, wireSeqCursor, wireTimestampMs, isoDateTime } from './common.js'
 
 /**
  * Jobs: one running unit of work on a robot — an action
@@ -101,10 +101,10 @@ export const job = z.object({
   origin: jobOrigin.meta({
     description: "Who started this job. `fleetless` for everything minted by the cloud; `external` for a goal the bridge found active on a published action without having sent it — no parameters, no starter, never written to `job_runs`.",
   }),
-  started_at: z.iso.datetime().meta({
+  started_at: isoDateTime().meta({
     description: 'When the cloud minted this job, as an ISO 8601 timestamp. For a job adopted from a reconnecting bridge, this is **adoption time**, not the real start — the cloud never minted it.',
   }),
-  updated_at: z.iso.datetime().meta({
+  updated_at: isoDateTime().meta({
     description: 'When this job last changed, as an ISO 8601 timestamp.',
   }),
   /**
@@ -324,10 +324,10 @@ export const jobRun = z.object({
   state: jobState.meta({
     description: 'How the run ended, or `running` while it is still going. `unknown` while the robot has not accounted for it — offline or silent — and updated once the bridge says how it stands. `lost` is final after an action server disappears before terminal status (`action_server_lost`), a later query confirms the bridge does not know the job and no active goal accounts for it (`job_unknown_to_bridge`), or a terminal goal status is observed but its result cannot be recovered within the bounded wait (`job_lost`). An unqualified bridge loss report also uses `job_lost`, with a message distinguishing it from terminal-result loss. Cloud cleanup may settle a superseded run or a deleted robot\'s run as `lost` without an error code. A reconnect or omission from `hello.active_jobs` alone is not final.',
   }),
-  started_at: z.iso.datetime().meta({
+  started_at: isoDateTime().meta({
     description: 'When the run started, as an ISO 8601 timestamp. Runs are listed and filtered by this instant.',
   }),
-  ended_at: z.iso.datetime().nullable().meta({
+  ended_at: isoDateTime().nullable().meta({
     description: 'When the run finished, as an ISO 8601 timestamp. `null` while it is still `running` or `unknown` — a run has an end only once it has one.',
   }),
   duration_ms: z.number().int().nonnegative().nullable().meta({

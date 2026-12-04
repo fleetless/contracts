@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 import { idpIssuer, mailStatus, password } from './identity.js'
 import { DEFAULT_MAIL_HTML } from './app-mail-html.js'
 import { httpsLegalUrl } from './legal.js'
@@ -112,7 +113,7 @@ export const appUser = z.object({
   providers: z.array(providerSlug).max(20).meta({
     description: 'The slugs of the identity providers this account is linked to, empty for a password-only user. Lets a developer\'s user list say where an account came from without a second request.',
   }),
-  last_login_at: z.iso.datetime().nullable().meta({
+  last_login_at: isoDateTime().nullable().meta({
     description: 'When this user last signed in, or `null` if they never have. Required and nullable rather than optional, so *never logged in* stays distinguishable from *this field was not loaded*.',
   }),
   two_factor: z
@@ -120,7 +121,7 @@ export const appUser = z.object({
       enabled: z.boolean().meta({
         description: 'Whether the account has a confirmed authenticator app (TOTP). When it has, every sign-in that yields a session asks for a code as well — whatever the app\'s policy — except a sign-in through an identity provider, which owns that sign-in.',
       }),
-      enabled_at: z.iso.datetime().nullable().meta({
+      enabled_at: isoDateTime().nullable().meta({
         description: 'When the authenticator was confirmed, or `null` while `enabled` is `false`.',
       }),
       recovery_codes_left: z.number().int().min(0).max(10).meta({
@@ -130,7 +131,7 @@ export const appUser = z.object({
     .meta({
       description: 'The account\'s second factor, as a developer\'s user list shows it. No secret and no code travels here; resetting it is `DELETE /api/apps/:id/users/:userId/two-factor`.',
     }),
-  created_at: z.iso.datetime().meta({
+  created_at: isoDateTime().meta({
     description: 'When the account was created, as an ISO 8601 timestamp.',
   }),
 })
@@ -237,7 +238,7 @@ export const appInvitation = z.object({
   app_id: z.uuid().meta({ description: 'The app the invitee will belong to.' }),
   email: z.email().meta({ description: 'The address the invitation was addressed to.' }),
   role: roleKey.meta({ description: 'The key of the role the invitee holds once they accept. Resolved at creation, so a later change to the app\'s default role does not silently re-aim an outstanding invitation. A role deleted in the meantime leaves the key behind, and it grants nothing.' }),
-  expires_at: z.iso.datetime().meta({ description: 'When the token stops working. Seven days from issue; an expired token answers exactly as an unknown one does.' }),
+  expires_at: isoDateTime().meta({ description: 'When the token stops working. Seven days from issue; an expired token answers exactly as an unknown one does.' }),
   accept_url: z.url().max(500).meta({
     description: 'The link to give the invitee: the app\'s `invite_url` with the token substituted for `{token}`, or the Fleetless-hosted invitation page when the app has configured none. Bounded like every other URL that gets mailed, logged and rendered.',
   }),
@@ -316,7 +317,7 @@ export const appOidcProvider = z.object({
   enabled: z.boolean().meta({
     description: 'Whether this provider is offered. A disabled provider disappears from `GET /api/client/providers` and refuses a start with `provider_disabled`, without the row and its linked identities being deleted.',
   }),
-  created_at: z.iso.datetime().meta({ description: 'When the provider was configured, as an ISO 8601 timestamp.' }),
+  created_at: isoDateTime().meta({ description: 'When the provider was configured, as an ISO 8601 timestamp.' }),
 }).strict()
 export type AppOidcProvider = z.infer<typeof appOidcProvider>
 
@@ -669,7 +670,7 @@ export const appAuthConfig = z.object({
   oidc_callback_url: z.url().meta({
     description: 'The one callback URL to register at every identity provider, the same for every app and every provider. **Read-only** — it is minted by the cloud from its own public base URL, and a writable version of this field would let a caller point the return leg, which carries an authorization code, at a host they own.',
   }),
-  updated_at: z.iso.datetime().meta({ description: 'When the configuration was last written, as an ISO 8601 timestamp.' }),
+  updated_at: isoDateTime().meta({ description: 'When the configuration was last written, as an ISO 8601 timestamp.' }),
 })
 export type AppAuthConfig = z.infer<typeof appAuthConfig>
 
@@ -907,7 +908,7 @@ export const appMailTemplate = z.object({
   subject: z.string().min(1).max(200).meta({ description: 'The subject line, a Liquid template. Bounded because a subject is rendered into a header.' }),
   text: z.string().min(1).max(20_000).meta({ description: 'The plain-text body, a Liquid template. Required even when an HTML part is given: a mail with no text part is unreadable to a client that refuses HTML.' }),
   html: z.string().min(1).max(100_000).nullable().meta({ description: 'The optional HTML body, a Liquid template. `null` means this template is text-only, which is a complete mail and not a half-configured one.' }),
-  updated_at: z.iso.datetime().meta({ description: 'When the template was last written, as an ISO 8601 timestamp.' }),
+  updated_at: isoDateTime().meta({ description: 'When the template was last written, as an ISO 8601 timestamp.' }),
 })
 export type AppMailTemplate = z.infer<typeof appMailTemplate>
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
 
@@ -431,7 +432,7 @@ export const limitsResponse = z.object({
   plan: planId.meta({ description: 'The org\'s plan.' }),
   robots_paid: planRobots.nullable().meta({ description: 'Robots the org pays for: 1 on Basic, `null` on Enterprise (by contract).' }),
   history_days: z.number().int().positive().nullable().meta({ description: 'Days of robot history and audit log kept; `null` by contract.' }),
-  live_video_resets_at: z.iso.datetime().meta({ description: 'When this month\'s live video starts over: the next UTC calendar month.' }),
+  live_video_resets_at: isoDateTime().meta({ description: 'When this month\'s live video starts over: the next UTC calendar month.' }),
   meters: z.array(limitMeter).length(meteredLimitKey.options.length).meta({
     description: 'One meter per metered key, in the order `robots`, `app_users`, `live_video_ms_per_month`, `collection_bytes`, `seats`, `apps`.',
   }),
@@ -555,7 +556,7 @@ export const pendingPlanChange = z.object({
       'Why the change is pending: `cancel` (the owner cancelled), `downgrade` (the owner chose what stays on a move from Pro to Plus), ' +
       '`migration` or `lock`.',
   }),
-  effective_at: z.iso.datetime().nullable().meta({
+  effective_at: isoDateTime().nullable().meta({
     description:
       'When the change takes effect. `null` for a `cancel` or `downgrade` the billing routes stored, which the webhook applies when Stripe ' +
       'ends the period or moves the plan (then the time it applied, while it is being applied), and for a move off the beta whose date ' +
@@ -568,7 +569,7 @@ export const pendingPlanChange = z.object({
     description: 'Days of history and audit log the org keeps on the target plan.',
   }),
   chosen_by: z.uuid().meta({ description: 'The user id of the owner who chose the change, or the nil UUID when Fleetless queued it.' }),
-  chosen_at: z.iso.datetime().meta({ description: 'When the change was chosen.' }),
+  chosen_at: isoDateTime().meta({ description: 'When the change was chosen.' }),
 })
 export type PendingPlanChange = z.infer<typeof pendingPlanChange>
 
@@ -591,7 +592,7 @@ export const orgLock = z.object({
       '`payment`: an invoice is unpaid after Stripe\'s retries. `plan_ended`: the plan ended without a choice of what stays, over Basic\'s ' +
       'limits. `migration`: the org did not choose what stays when the beta ended.',
   }),
-  since: z.iso.datetime().meta({ description: 'When the org was locked.' }),
+  since: isoDateTime().meta({ description: 'When the org was locked.' }),
 })
 export type OrgLock = z.infer<typeof orgLock>
 
@@ -612,7 +613,7 @@ export const orgPlan = z.object({
   }),
   robots_in_use: usageCount.meta({ description: 'Robots registered in the org: `usage.robots`, named next to `robots_paid`.' }),
   billing_status: billingStatus.meta({ description: 'The Stripe subscription as the plan sees it: `none`, `active`, `past_due` or `unpaid`.' }),
-  period_ends_at: z.iso.datetime().meta({
+  period_ends_at: isoDateTime().meta({
     description:
       "The end of the organization's current billing period; without a subscription, the end of the current UTC calendar month. A " +
       'cancellation takes effect at this instant — except one chosen while the org was locked, which lands at once, and the ' +
@@ -629,7 +630,7 @@ export const orgPlan = z.object({
   lock: orgLock.nullable().meta({ description: 'Why and since when the org is locked, or `null` when it is not.' }),
   switch: z
     .object({
-      at: z.iso.datetime().nullable().meta({
+      at: isoDateTime().nullable().meta({
         description: 'When the org moves from the beta onto its plan. `null` while the date is not set.',
       }),
       needs_choice: z.boolean().meta({
@@ -725,7 +726,7 @@ export const adminPlanChangeRequest = z.object({
   }),
   overrides: planOverrides.optional().meta({ description: 'The asset storage override. `null` clears it.' }),
   currency: planCurrency.optional().meta({ description: 'The currency the org is billed in.' }),
-  period_ends_at: z.iso.datetime().nullable().optional().meta({
+  period_ends_at: isoDateTime().nullable().optional().meta({
     description: 'The end of the org\'s billing period. `null` falls back to the end of the current UTC month.',
   }),
 }).strict()

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 
 /** Customer-confirmed controller details, independent of invoice data. */
 const text = (max: number) => z.string().regex(/^\P{Cc}*$/u).trim().min(1).max(max)
@@ -34,7 +35,7 @@ export const controllerRegisterWrite = z.object({
 export const controllerRegisterOrgRecord = controllerRegisterWrite.extend({
   legalName: text(200).nullable(),
   address: controllerRegisterAddress.nullable(),
-  updatedAt: z.iso.datetime(),
+  updatedAt: isoDateTime(),
   updatedByKind: z.enum(['owner', 'operator']),
   updatedById: z.uuid(),
 }).strict()

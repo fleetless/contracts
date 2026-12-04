@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 
 /**
  * **Fleetless users: the org's team, and the only people who reach the
@@ -86,7 +87,7 @@ export const org = z.object({
   require_two_factor: z.boolean().meta({
     description: 'Whether every member must have a second factor — a passkey or an authenticator app. A member without one sets it up at their next sign-in, before any session exists; nobody is signed out when it is switched on. It covers the console and the central MCP endpoint; server keys and robot bridges are not people and are not affected. Owners change it through `PATCH /api/org`.',
   }),
-  created_at: z.iso.datetime().meta({
+  created_at: isoDateTime().meta({
     description: 'When the organisation was created, as an ISO 8601 timestamp.',
   }),
 })
@@ -142,7 +143,7 @@ export const fleetlessUser = z.object({
     .meta({
       description: 'The person\'s second factors, as the team list shows them: none, passkeys, an authenticator, or both. No credential travels here. An owner resets them through `DELETE /api/org/users/:id/two-factor`.',
     }),
-  created_at: z.iso.datetime().meta({
+  created_at: isoDateTime().meta({
     description: 'When the account was created, as an ISO 8601 timestamp.',
   }),
 })
@@ -323,7 +324,7 @@ export const teamInvite = z.object({
   id: z.uuid().meta({ description: 'The invitation, as listed and revoked by the team.' }),
   email: z.email().meta({ description: 'The address the invitation was addressed to.' }),
   tier: orgAdminTier.meta({ description: 'The tier the invitee holds on acceptance, fixed when the invitation was created.' }),
-  expires_at: z.iso.datetime().meta({ description: 'When the token stops working. Seven days from issue; an expired token answers exactly as an unknown one does.' }),
+  expires_at: isoDateTime().meta({ description: 'When the token stops working. Seven days from issue; an expired token answers exactly as an unknown one does.' }),
   accept_url: z.url().max(500).meta({
     description: 'The link to give the invitee, on the Fleetless auth portal. Bounded like `idpIssuer`: an unbounded URL on a shape that gets mailed, logged and rendered is a size nobody chose. Unlike an app invitation\'s link this is never `null` — the portal is a page Fleetless does serve.',
   }),
@@ -352,7 +353,7 @@ export const pendingTeamInvite = z.object({
   id: z.uuid().meta({ description: 'The invitation, as revoked and re-issued by the team.' }),
   email: z.email().meta({ description: 'The address the invitation was addressed to.' }),
   tier: orgAdminTier.meta({ description: 'The tier the invitee would hold. Visible so an owner can spot an owner-tier invitation they did not authorise.' }),
-  expires_at: z.iso.datetime().meta({ description: 'When the token stops working.' }),
+  expires_at: isoDateTime().meta({ description: 'When the token stops working.' }),
 })
 export type PendingTeamInvite = z.infer<typeof pendingTeamInvite>
 
@@ -586,8 +587,8 @@ export type WebauthnOptionsResponse = z.infer<typeof webauthnOptionsResponse>
 export const developerPasskey = z.object({
   id: z.uuid().meta({ description: 'The passkey in the API, as renamed and removed through `/api/auth/passkeys/:id`.' }),
   name: z.string().min(1).max(80).meta({ description: 'What the person called it, such as the device it lives on.' }),
-  created_at: z.iso.datetime().meta({ description: 'When it was registered.' }),
-  last_used_at: z.iso.datetime().nullable().meta({ description: 'When it last signed the person in or confirmed a sign-in, or `null` if never.' }),
+  created_at: isoDateTime().meta({ description: 'When it was registered.' }),
+  last_used_at: isoDateTime().nullable().meta({ description: 'When it last signed the person in or confirmed a sign-in, or `null` if never.' }),
   synced: z.boolean().nullable().meta({
     description: 'Whether the authenticator reported the passkey as syncable across the person\'s devices (the backup-eligible flag), or `null` when it said nothing.',
   }),
@@ -598,7 +599,7 @@ export type DeveloperPasskey = z.infer<typeof developerPasskey>
 export const developerTwoFactor = z.object({
   passkeys: z.array(developerPasskey).meta({ description: 'Every passkey the caller has registered, oldest first. Empty when none.' }),
   authenticator: z
-    .object({ created_at: z.iso.datetime().meta({ description: 'When the authenticator was confirmed.' }) })
+    .object({ created_at: isoDateTime().meta({ description: 'When the authenticator was confirmed.' }) })
     .nullable()
     .meta({ description: 'The confirmed authenticator app, or `null` when there is none. At most one.' }),
   recovery_codes_left: z.number().int().min(0).max(10).meta({

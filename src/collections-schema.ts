@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 import { COLLECTION_LIMITS, collectionBinding, collectionKey, collectionsDocument } from './collections.js'
 import { collectionsIssue } from './collections-issues.js'
 import { collectionActor } from './collections-records.js'
@@ -20,7 +21,7 @@ import { collectionActor } from './collections-records.js'
  * and its preview says so with `token: null`. Purge always needs one.
  */
 
-const timestamp = z.iso.datetime()
+const timestamp = isoDateTime()
 const count = z.number().int().min(0)
 const schemaVersion = z.number().int().min(1)
 

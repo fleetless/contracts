@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 import { bridgeState, MAX_PATIENCE_MS, MIN_PATIENCE_MS } from './protocol.js'
-import { slug, rosTypeName, wireTimestampMs } from './common.js'
+import { slug, rosTypeName, wireTimestampMs, isoDateTime } from './common.js'
 import { configState, rateThrottleHz, robotConfigDoc, snapshotIntervalSeconds, validationIssue } from './config.js'
 import { INTROSPECTION_LIMITS, introspectionCounts, rosGraph, typeDefinition, typeHeader } from './introspection.js'
 import { job, resultOmitted } from './jobs.js'
@@ -18,7 +18,7 @@ export const robot = z.object({
   name: z.string().min(1).max(63).meta({
     description: 'The robot\'s display name, at most 63 characters. Free text, changed through `PATCH /api/robots/:id`.',
   }),
-  created_at: z.iso.datetime().meta({
+  created_at: isoDateTime().meta({
     description: 'When the robot was created, as an ISO 8601 timestamp.',
   }),
 })
@@ -199,7 +199,7 @@ export const robotDetailResponse = z.object({
     .object({
       code: z.string().min(1),
       message: z.string().min(1),
-      at: z.iso.datetime(),
+      at: isoDateTime(),
     })
     .nullable(),
   config: configState,
@@ -284,7 +284,7 @@ export type ConfigDraftTypeFetch = z.infer<typeof configDraftTypeFetch>
 export const configDraftResponse = z.object({
   doc: robotConfigDoc.nullable(),
   source: z.string(),
-  updated_at: z.iso.datetime().nullable(),
+  updated_at: isoDateTime().nullable(),
   updated_by: configAuthor.nullable().optional().meta({
     description: 'Who saved the draft last. `null` when nobody has saved it yet, when the cloud itself rewrote it (a slug rename), when the member has since been removed, or when the draft is older than this field. Absent when the server predates this field: read an absent field as unknown, the same as `null`. The cloud always sends it.',
   }),
@@ -320,7 +320,7 @@ export type PutConfigDraftRequest = z.infer<typeof putConfigDraftRequest>
 /** Publishing freezes the draft into the next immutable version. */
 export const publishConfigResponse = z.object({
   version: z.number().int().positive(),
-  published_at: z.iso.datetime(),
+  published_at: isoDateTime(),
   warnings: z.array(validationIssue).meta({
     description: 'Every `warning` of the published document — an unknown topic, a role key that names no role of the organization, a rule that fits nothing. A warning never blocks a publish; it is here so the author does not have to go looking for it. `[]` for a document with none.',
   }),
@@ -331,7 +331,7 @@ export const configVersionsResponse = z.object({
   versions: z.array(
     z.object({
       version: z.number().int().positive(),
-      published_at: z.iso.datetime(),
+      published_at: isoDateTime(),
       published_by: configAuthor.nullable().optional().meta({
         description: 'Who published the version. `null` when the member has since been removed, or when the version is older than this field. Absent when the server predates this field: read an absent field as unknown, the same as `null`. The cloud always sends it.',
       }),
@@ -350,7 +350,7 @@ export type ConfigVersionsResponse = z.infer<typeof configVersionsResponse>
  */
 export const configVersionResponse = z.object({
   version: z.number().int().positive(),
-  published_at: z.iso.datetime(),
+  published_at: isoDateTime(),
   published_by: configAuthor.nullable().optional().meta({
     description: 'Who published the version. `null` when the member has since been removed, or when the version is older than this field. Absent when the server predates this field: read an absent field as unknown, the same as `null`. The cloud always sends it.',
   }),
@@ -372,12 +372,12 @@ export type ConfigVersionResponse = z.infer<typeof configVersionResponse>
  */
 export const introspectionResponse = z.object({
   graph: rosGraph,
-  fetched_at: z.iso.datetime(),
+  fetched_at: isoDateTime(),
   stale: z.boolean(),
   bridge_version: z.string().nullable().optional().meta({
     description: 'The bridge version the graph was read under. `null` for a snapshot older than this field. Absent when the server predates this field.',
   }),
-  types_fetched_at: z.iso.datetime().nullable().optional().meta({
+  types_fetched_at: isoDateTime().nullable().optional().meta({
     description: 'When the types of this snapshot were read and replaced the stored definitions. `null` while they have not been, or when reading them failed: the stored definitions are then the older ones. Absent when the server predates this field.',
   }),
   unresolved_types: z.array(z.string()).optional().meta({
@@ -428,7 +428,7 @@ export type TypesListResponse = z.infer<typeof typesListResponse>
  * before it asks for entries.
  */
 export const introspectionSummaryResponse = z.object({
-  fetched_at: z.iso.datetime().meta({ description: 'When the counted graph was read from the robot.' }),
+  fetched_at: isoDateTime().meta({ description: 'When the counted graph was read from the robot.' }),
   stale: z.boolean().meta({ description: 'True while no bridge is connected: the graph is the last one read.' }),
   bridge_version: introspectionResponse.shape.bridge_version,
   types_fetched_at: introspectionResponse.shape.types_fetched_at,
@@ -1179,7 +1179,7 @@ export const liveSessionResponse = z.object({
   token: z.string().min(1).meta({
     description: 'The LiveKit access token to join `room` with. It is checked when the participant connects and **not again afterwards** — which is not the same as irrevocable: the cloud can still disconnect a participant after the fact, and does when membership, a role or a key changes.',
   }),
-  expires_at: z.iso.datetime().meta({
+  expires_at: isoDateTime().meta({
     description: 'The deadline for **joining**, as an ISO 8601 timestamp — not a session backstop. A viewer who has already joined keeps receiving video past this moment, so cleanup belongs in an explicit release, never in a timer built on this value.',
   }),
 })
@@ -1937,7 +1937,7 @@ export const MAX_LATENCY_BUCKETS_PER_RESPONSE = 20_000
 
 export const latencyBucket = z.object({
   /** Truncated to the minute. */
-  bucket_at: z.iso.datetime(),
+  bucket_at: isoDateTime(),
   /**
    * `null` exactly when `samples` is 0. A minute in which the robot was offline
    * throughout has **no** latency; writing `0` would put the number meaning

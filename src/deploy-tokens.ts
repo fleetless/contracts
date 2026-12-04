@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 
 /**
  * **Deploy tokens: config as code from CI** (fleetless/fleetless#896).
@@ -55,8 +56,8 @@ export const deployToken = z
     robot_ids: z.array(z.uuid()).max(DEPLOY_TOKEN_MAX_ROBOTS).meta({
       description: 'The robots the token reaches. A deleted robot leaves the list; a token with an empty list reaches nothing.',
     }),
-    expires_at: z.iso.datetime().meta({ description: 'When it stops working; a request after it answers `401 token_expired`.' }),
-    created_at: z.iso.datetime().meta({ description: 'When an Owner made it.' }),
+    expires_at: isoDateTime().meta({ description: 'When it stops working; a request after it answers `401 token_expired`.' }),
+    created_at: isoDateTime().meta({ description: 'When an Owner made it.' }),
     created_by: z
       .object({
         id: z.uuid().meta({ description: 'The member\'s id.' }),
@@ -64,9 +65,9 @@ export const deployToken = z
       })
       .nullable()
       .meta({ description: 'The Owner who made it; `null` once that member is gone.' }),
-    rotated_at: z.iso.datetime().nullable().meta({ description: 'The last rotation; `null` when it was never rotated.' }),
-    last_used_at: z.iso.datetime().nullable().meta({ description: 'Updated at most once a minute.' }),
-    revoked_at: z.iso.datetime().nullable().meta({ description: 'Revoked tokens stay listed for 90 days, then they are deleted.' }),
+    rotated_at: isoDateTime().nullable().meta({ description: 'The last rotation; `null` when it was never rotated.' }),
+    last_used_at: isoDateTime().nullable().meta({ description: 'Updated at most once a minute.' }),
+    revoked_at: isoDateTime().nullable().meta({ description: 'Revoked tokens stay listed for 90 days, then they are deleted.' }),
     revoked_reason: deployTokenRevokedReason.nullable().meta({ description: '`owner` or `plan`; `null` while the token is live.' }),
   })
   .strict()
@@ -92,7 +93,7 @@ export const createDeployTokenRequest = z
     name: tokenName.meta({ description: '1 to 120 characters, unique among the organization\'s live tokens.' }),
     robot_ids: robotIds.meta({ description: 'Robots of the organization; one of another organization answers `404 not_found`.' }),
     expires_in_days: z.number().int().min(1).max(DEPLOY_TOKEN_MAX_DAYS).optional().meta({ description: 'Days from now, 1 to 365. Not with `expires_at`.' }),
-    expires_at: z.iso.datetime().optional().meta({ description: 'In the future and at most 365 days ahead.' }),
+    expires_at: isoDateTime().optional().meta({ description: 'In the future and at most 365 days ahead.' }),
   })
   .strict()
   .refine((body) => body.expires_in_days === undefined || body.expires_at === undefined, {
