@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [22.0.0] — 2026-12-04
+
 ### Added
 
 - **`isoDateTime()`** (fleetless/fleetless#1386). The UTC timestamp schema of
