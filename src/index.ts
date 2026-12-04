@@ -52,6 +52,7 @@ export {
   fieldPath,
   wireSeqCursor,
   wireTimestampMs,
+  isoDateTime,
   applyErrorKind,
   applyError,
 } from './common.js'

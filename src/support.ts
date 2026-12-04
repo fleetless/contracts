@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 import { authMeResponse } from './identity.js'
 
 /**
@@ -41,7 +42,7 @@ export const supportSessionInfo = z
     operator_name: z.string().min(1).max(200).meta({
       description: 'The name of the operator-admin holding this session, for the console banner the operator-admin sees. Only the operator-admin\'s own console receives it; the customer\'s audit names every edit as Fleetless-Support, never this name.',
     }),
-    expires_at: z.iso.datetime().meta({
+    expires_at: isoDateTime().meta({
       description: 'When the session stops being usable regardless of activity, as an ISO 8601 timestamp. A support session has a hard ceiling; nothing extends it past this instant.',
     }),
   })

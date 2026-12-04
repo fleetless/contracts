@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 import {
   PLANS,
   PLAN_ROBOTS_MAX,
@@ -164,8 +165,8 @@ export const billingPreviewLine = z.object({
   }),
   plan: paidPlanId.meta({ description: 'The plan the line bills.' }),
   robots: planRobots.meta({ description: 'The robots the line counts: the added or removed ones for a proration, all of them for a period.' }),
-  period_start: z.iso.datetime().meta({ description: 'The start of the time the line covers.' }),
-  period_end: z.iso.datetime().meta({ description: 'The end of the time the line covers.' }),
+  period_start: isoDateTime().meta({ description: 'The start of the time the line covers.' }),
+  period_end: isoDateTime().meta({ description: 'The end of the time the line covers.' }),
   net_cents: z.number().int().meta({ description: 'The line, excluding VAT, in integer cents; negative for a credit.' }),
 }).strict().superRefine((value, ctx) => {
   if ((value.kind === 'credit') !== (value.net_cents < 0)) ctx.addIssue({ code: 'custom', path: ['net_cents'], message: 'A credit line is negative; every other line is not.' })
@@ -349,7 +350,7 @@ export function c4Declaration(action: C4Action, values: C4Values | C4CheckoutVal
   return { text_id, text: `By selecting “${label}”, ${rest}`, action_label: label }
 }
 
-const utcInstant = z.iso.datetime().regex(/Z$/)
+const utcInstant = isoDateTime().regex(/Z$/)
 
 /** The sentence, its button and the legal texts it names, as a display shows them. */
 export const c4DeclarationShape = z.object({
@@ -446,7 +447,7 @@ export type CheckoutSessionResponse = z.infer<typeof checkoutSessionResponse>
 export const vatStatusResponse = z.object({
   status: z.enum(['none', ...vatIdStatus.options]).meta({ description: '`none` without an EU VAT ID; otherwise Stripe\'s VIES status.' }),
   name: z.string().min(1).optional().meta({ description: 'The name VIES returned, when it returned one.' }),
-  checked_at: z.iso.datetime().optional().meta({ description: 'When Stripe last had an answer from VIES.' }),
+  checked_at: isoDateTime().optional().meta({ description: 'When Stripe last had an answer from VIES.' }),
 }).strict()
 export type VatStatusResponse = z.infer<typeof vatStatusResponse>
 
@@ -491,7 +492,7 @@ export const robotsPreviewResponse = z.object({
     description: 'The recurring amount after the change, per billing period: a month, or a year on a yearly plan (`cycle`).',
   }),
   next_invoice: billingDue.safeExtend({
-    at: z.iso.datetime().meta({ description: 'When Stripe issues the next invoice: the current period\'s end.' }),
+    at: isoDateTime().meta({ description: 'When Stripe issues the next invoice: the current period\'s end.' }),
   }).meta({ description: 'The next invoice after the change, with the credit of a decrease on it.' }),
   tax: taxLine,
   payment_method_label: paymentMethodLabel,
@@ -597,12 +598,12 @@ export const planPreviewResponse = z.object({
   cycle: billingCycle.meta({ description: 'The billing period after the change.' }),
   robots: planRobots.meta({ description: 'Robots paid for; a plan change keeps them.' }),
   effective: z.enum(['now', 'period_end']).meta({ description: '`now`, or `period_end` for yearly → monthly.' }),
-  effective_at: z.iso.datetime().meta({ description: 'When the change takes effect.' }),
+  effective_at: isoDateTime().meta({ description: 'When the change takes effect.' }),
   proration_date: prorationDate.nullable().meta({ description: 'Stripe\'s proration date in Unix seconds; `null` for a change at the period\'s end.' }),
   due_today: billingDue.meta({ description: 'Charged at once: the prorated difference of a move up. Zero for a move down or a change at the period\'s end.' }),
   monthly: billingAmounts.meta({ description: 'The recurring amount after the change, per billing period of `cycle`.' }),
   next_invoice: billingDue.safeExtend({
-    at: z.iso.datetime().meta({ description: 'When Stripe issues the next invoice.' }),
+    at: isoDateTime().meta({ description: 'When Stripe issues the next invoice.' }),
   }).meta({ description: 'The next invoice after the change, with the credit of a move down on it.' }),
   tax: taxLine,
   payment_method_label: paymentMethodLabel,
@@ -656,7 +657,7 @@ export const planChangeConfirmResponse = z.discriminatedUnion('state', [
   appliedResult,
   z.object({
     state: z.literal('scheduled').meta({ description: 'Stripe scheduled the change for `effective_at`. Nothing is charged now.' }),
-    effective_at: z.iso.datetime().meta({ description: 'When the change takes effect: the paid year\'s end.' }),
+    effective_at: isoDateTime().meta({ description: 'When the change takes effect: the paid year\'s end.' }),
   }).strict(),
   actionRequiredResult,
   failedResult,
@@ -683,7 +684,7 @@ export type CancelPreviewRequest = z.infer<typeof cancelPreviewRequest>
  */
 export const cancelPreviewResponse = z.object({
   plan: paidPlanId.meta({ description: 'The plan that ends.' }),
-  ends_at: z.iso.datetime().meta({ description: 'When it ends: the current period\'s end. Nothing is charged today, nothing refunded.' }),
+  ends_at: isoDateTime().meta({ description: 'When it ends: the current period\'s end. Nothing is charged today, nothing refunded.' }),
   basic_limits: planLimits.meta({ description: 'What Basic keeps.' }),
   turns_off: planTurnsOff.nullable().meta({ description: 'What ends with Pro\'s features; `null` when cancelling Plus.' }),
   over_limit: overLimit,
@@ -706,7 +707,7 @@ export type BillingCancelRequest = z.infer<typeof billingCancelRequest>
 
 /** Stripe set `cancel_at_period_end`; the org moves to Basic with the kept choice at `ends_at`. */
 export const billingCancelResponse = z.object({
-  ends_at: z.iso.datetime().meta({ description: 'When the plan ends.' }),
+  ends_at: isoDateTime().meta({ description: 'When the plan ends.' }),
 }).strict()
 export type BillingCancelResponse = z.infer<typeof billingCancelResponse>
 
@@ -761,7 +762,7 @@ export type BillingPortalResponse = z.infer<typeof billingPortalResponse>
 /** `POST /api/billing/robots/request`: a developer at the robot limit asks the owners, by mail, once a day per org. */
 export const robotsRequestResponse = z.object({
   state: z.enum(['sent', 'already_sent']).meta({ description: '`sent`: the owners got a mail. `already_sent`: one went out today; nothing was sent.' }),
-  next_at: z.iso.datetime().meta({ description: 'From when asking again sends another mail.' }),
+  next_at: isoDateTime().meta({ description: 'From when asking again sends another mail.' }),
 }).strict()
 export type RobotsRequestResponse = z.infer<typeof robotsRequestResponse>
 
@@ -792,9 +793,9 @@ export const billingInvoice = z.object({
   id: z.string().regex(/^in_[A-Za-z0-9]+$/).meta({ description: 'Stripe\'s invoice id.' }),
   number: z.string().min(1).nullable().meta({ description: 'The invoice number (`FL-…`), assigned when Stripe finalizes it; `null` on a draft.' }),
   status: invoiceStatus.meta({ description: 'Stripe\'s status of the invoice.' }),
-  created_at: z.iso.datetime().meta({ description: 'When Stripe created the invoice.' }),
-  period_start: z.iso.datetime().meta({ description: 'The start of the time the invoice bills.' }),
-  period_end: z.iso.datetime().meta({ description: 'The end of the time the invoice bills.' }),
+  created_at: isoDateTime().meta({ description: 'When Stripe created the invoice.' }),
+  period_start: isoDateTime().meta({ description: 'The start of the time the invoice bills.' }),
+  period_end: isoDateTime().meta({ description: 'The end of the time the invoice bills.' }),
   reason: invoiceReason.meta({ description: 'Why Stripe issued it, from its `billing_reason`; `other` for any value not named here.' }),
   description: z.string().min(1).meta({
     description:
@@ -844,18 +845,18 @@ export const billingBanner = z.discriminatedUnion('kind', [
     kind: z.literal('past_due').meta({ description: 'A payment failed; Stripe retries.' }),
     invoice_number: z.string().min(1).meta({ description: 'The open invoice.' }),
     amount_cents: z.number().int().positive().meta({ description: 'What is open, VAT included.' }),
-    failed_at: z.iso.datetime().meta({ description: 'When the payment failed.' }),
-    next_retry_at: z.iso.datetime().nullable().meta({ description: 'Stripe\'s next try; `null` when it tries no more.' }),
-    lock_at: z.iso.datetime().meta({ description: 'When the org is locked if the invoice is still open.' }),
+    failed_at: isoDateTime().meta({ description: 'When the payment failed.' }),
+    next_retry_at: isoDateTime().nullable().meta({ description: 'Stripe\'s next try; `null` when it tries no more.' }),
+    lock_at: isoDateTime().meta({ description: 'When the org is locked if the invoice is still open.' }),
     hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for developers.' }),
   }).strict(),
   z.object({
     kind: z.literal('locked').meta({ description: 'The org is locked for an unpaid invoice (`lock.reason: payment`). Paying lifts it.' }),
     invoice_number: z.string().min(1).meta({ description: 'The open invoice.' }),
     amount_cents: z.number().int().positive().meta({ description: 'What is open, VAT included.' }),
-    open_since: z.iso.datetime().meta({ description: 'Since when it is open: when the payment failed.' }),
-    retried_from: z.iso.datetime().nullable().meta({ description: 'Stripe\'s first retry; `null` when it did not retry.' }),
-    locked_at: z.iso.datetime().meta({ description: 'When the org was locked; Stripe\'s retries ended then.' }),
+    open_since: isoDateTime().meta({ description: 'Since when it is open: when the payment failed.' }),
+    retried_from: isoDateTime().nullable().meta({ description: 'Stripe\'s first retry; `null` when it did not retry.' }),
+    locked_at: isoDateTime().meta({ description: 'When the org was locked; Stripe\'s retries ended then.' }),
     hosted_invoice_url: z.url().nullable().meta({ description: '`Pay`; `null` for developers.' }),
   }).strict(),
   z.object({
@@ -866,7 +867,7 @@ export const billingBanner = z.discriminatedUnion('kind', [
         '(`POST /api/org/plan/change/prepare`), which lifts the lock.',
     }),
     plan: paidPlanId.meta({ description: 'The plan that ended.' }),
-    ended_at: z.iso.datetime().meta({ description: 'When it ended and the org was locked.' }),
+    ended_at: isoDateTime().meta({ description: 'When it ended and the org was locked.' }),
     over_limit: overLimitKeys.meta({ description: 'Basic\'s limits the org uses more of: what the owners choose from.' }),
   }).strict(),
   z.object({
@@ -877,7 +878,7 @@ export const billingBanner = z.discriminatedUnion('kind', [
     }),
     vat_id: z.string().min(1).meta({ description: 'The VAT ID VIES does not confirm.' }),
     plan: paidPlanId.meta({ description: 'The plan that ends unless the ID is corrected.' }),
-    ends_at: z.iso.datetime().meta({ description: 'Correct it before this instant, or the plan ends then.' }),
+    ends_at: isoDateTime().meta({ description: 'Correct it before this instant, or the plan ends then.' }),
     then: z.enum(['basic', 'locked']).meta({
       description:
         'What follows at `ends_at` as the org stands now: `basic` within Basic\'s limits, `locked` over them until an owner chooses what ' +
@@ -889,18 +890,18 @@ export const billingBanner = z.discriminatedUnion('kind', [
       description: 'The owner cancelled; the plan ends at the period\'s end (`Keep Pro`). Never for an end the VAT check set.',
     }),
     plan: paidPlanId.meta({ description: 'The plan that ends.' }),
-    ends_at: z.iso.datetime().meta({ description: 'When it ends.' }),
+    ends_at: isoDateTime().meta({ description: 'When it ends.' }),
   }).strict(),
   z.object({
     kind: z.literal('cycle_scheduled').meta({ description: 'Monthly from the paid year\'s end (`Keep yearly`).' }),
     cycle: z.literal('monthly').meta({ description: 'The billing period from then.' }),
-    from: z.iso.datetime().meta({ description: 'When monthly billing starts.' }),
+    from: isoDateTime().meta({ description: 'When monthly billing starts.' }),
   }).strict(),
 ])
 export type BillingBanner = z.infer<typeof billingBanner>
 
 const invoicePreview = z.object({
-  at: z.iso.datetime().meta({ description: 'When Stripe issues it.' }),
+  at: isoDateTime().meta({ description: 'When Stripe issues it.' }),
   amounts: billingAmounts.meta({ description: 'What it bills, from Stripe\'s preview of the next invoice.' }),
 }).strict()
 
@@ -929,7 +930,7 @@ export const billingView = z.object({
       'Whether the owner cancelled, so the plan ends at `period_end` (`Keep Pro`). An end the VAT check set is not this: it is `false` ' +
       'then, and the end shows only through the `vat_unconfirmed` banner.',
   }),
-  period_end: z.iso.datetime().nullable().meta({ description: 'The current period\'s end; `null` without a subscription.' }),
+  period_end: isoDateTime().nullable().meta({ description: 'The current period\'s end; `null` without a subscription.' }),
   next_invoice: invoicePreview.nullable().meta({
     description:
       '`null` without a subscription, while the owner\'s cancellation is scheduled, and when Stripe\'s preview failed. While only the ' +

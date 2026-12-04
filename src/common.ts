@@ -159,6 +159,43 @@ export const wireTimestampMs = z
   )
 
 /**
+ * The pattern `z.iso.datetime()` produced up to zod 4.4: a UTC timestamp with
+ * a `Z`, seconds and fractional seconds optional. Zod 4.5 made the seconds
+ * mandatory, which would refuse `2026-12-04T10:00Z` on every field that
+ * accepts it today and change the published JSON Schema of each. Spelled out
+ * here, the accepted set is ours, not the installed zod's.
+ */
+const ISO_DATE_TIME = new RegExp(
+  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29' +
+    '|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))' +
+    'T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$',
+)
+
+/**
+ * A UTC timestamp field: the schema `z.iso.datetime()` builds, with the
+ * pattern above, so it keeps `format: date-time` in the JSON Schema and accepts
+ * what it always accepted, whichever zod 4 is installed. Fields with a fixed
+ * precision keep `z.iso.datetime({ precision })`, which no zod release has
+ * changed.
+ *
+ * `z.iso.datetime()` takes no `pattern` parameter, so the definition is written
+ * out with `z.iso.datetime()`'s own defaults; the schema reads `pattern` from
+ * it as every string format does. `test/iso-date-time.test.ts` holds the
+ * accepted set and the emitted JSON Schema still.
+ */
+export function isoDateTime(): z.ZodISODateTime {
+  return new z.ZodISODateTime({
+    type: 'string',
+    format: 'datetime',
+    check: 'string_format',
+    offset: false,
+    local: false,
+    precision: null,
+    pattern: ISO_DATE_TIME,
+  })
+}
+
+/**
  * Which kind of exposure failed to apply. Known at every one of the bridge's five apply call sites.
  *
  * Lives here, not in `protocol.ts`, for the same reason `slug` and friends

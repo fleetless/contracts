@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 
-import { slug } from './common.js'
+import { slug, isoDateTime } from './common.js'
 import { fileTooLargeDetails } from './file-too-large-details.js'
 
 /**
@@ -135,7 +135,7 @@ export const asset = z.object({
   sha256: z.string().regex(/^[a-f0-9]{64}$/).meta({
     description: 'The content hash, lowercase hex. Exposed because it is the only way a client can tell "this is the same mesh I already have" across robots — the reason two robots sharing a mesh cost one copy.',
   }),
-  created_at: z.iso.datetime().meta({
+  created_at: isoDateTime().meta({
     description: 'When the asset was first stored, as an ISO 8601 timestamp.',
   }),
 })
@@ -478,10 +478,10 @@ export const assetSyncStatus = z.object({
   announced: z.number().int().nonnegative().meta({
     description: 'How many files the robot announced for this sync — the URDF, if it has one, plus every mesh URI its description references. `0` when the robot announced nothing, and also `0` until it has answered at all: read it beside `stored`, which stays `null` until the terminal frame.',
   }),
-  started_at: z.iso.datetime().meta({
+  started_at: isoDateTime().meta({
     description: 'When the sync started, as an ISO 8601 timestamp.',
   }),
-  updated_at: z.iso.datetime().meta({
+  updated_at: isoDateTime().meta({
     description: 'When this status last changed, as an ISO 8601 timestamp. A sync that stops moving is visible here rather than only in `state`.',
   }),
 })

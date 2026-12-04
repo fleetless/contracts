@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
+import { isoDateTime } from './common.js'
 import { legalDocumentReference } from './legal.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
 
-const utc = z.iso.datetime().regex(/Z$/)
+const utc = isoDateTime().regex(/Z$/)
 const text = z.string().min(1).regex(/\S/)
 const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
 const proof = confirmationProof.regex(/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/)

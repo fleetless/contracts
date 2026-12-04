@@ -10,6 +10,7 @@ import {
   ROS_NAME_RULE,
   ROS_TYPE_NAME_RULE,
   FIELD_PATH_RULE,
+  isoDateTime,
 } from './common.js'
 /**
  * `alertSeverity` is identical for the stored row and this document-nested
@@ -2422,8 +2423,8 @@ export type ValidationIssue = z.infer<typeof validationIssue>
  */
 export const configState = z.object({
   published_version: z.number().int().positive().nullable(),
-  published_at: z.iso.datetime().nullable(),
-  draft_updated_at: z.iso.datetime().nullable(),
+  published_at: isoDateTime().nullable(),
+  draft_updated_at: isoDateTime().nullable(),
   applied_version: z.number().int().nonnegative().nullable().meta({ description: 'The newest published version the robot runs: the version its bridge last reported applied, or a later one that changed only fields the cloud acts on, such as a chart, an alert or a role. While a version that changes what the robot acts on is pending, the version the bridge last reported. Null until the robot\'s bridge has reported since the cloud started.' }),
   applied_ok: z.boolean().nullable(),
   /**

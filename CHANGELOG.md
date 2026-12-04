@@ -9,6 +9,14 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`isoDateTime()`** (fleetless/fleetless#1386). The UTC timestamp schema of
+  every timestamp field without a fixed precision: `format: date-time`, `Z`
+  required, seconds and fractional seconds optional. It accepts what
+  `z.iso.datetime()` accepted up to zod 4.4, so `2026-12-04T10:00Z` stays valid
+  with a newer zod, which requires the seconds. No artifact changed.
+
 ### Fixed
 
 - **`GET /api/audit` names the one detail the org does not read**

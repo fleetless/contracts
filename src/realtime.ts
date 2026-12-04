@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { RESOURCE_HEALTH_KINDS, RESOURCE_HEALTH_STATES } from './rest.js'
 import { MAX_PATIENCE_MS, MIN_PATIENCE_MS } from './protocol.js'
-import { slug } from './common.js'
+import { slug, isoDateTime } from './common.js'
 import { liveStartRefusal } from './live-start-refusal.js'
 import { clientIdentity } from './client-auth.js'
 import { job } from './jobs.js'
@@ -488,7 +488,7 @@ export const orgEvent = z
      * because anyone who confuses them will confuse them in both directions.
      */
     seq: z.number().int().positive(),
-    at: z.iso.datetime(),
+    at: isoDateTime(),
     kind: orgEventKind,
     severity: orgEventSeverity,
     /** `null` for an org-level event — an invitation, a quota change — which belongs to no robot. */

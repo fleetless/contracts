@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
-import { slug } from './common.js'
+import { slug, isoDateTime } from './common.js'
 import { mcpRobotDatasheet } from './mcp.js'
 import { roleCollectionRights } from './collections-rights.js'
 import { ACCESS_KINDS, accessKind, roleKey } from './rights.js'
@@ -65,7 +65,7 @@ export const app = z.object({
   default_role: roleKey.nullable().meta({
     description: 'The role, by key, that an app user gets when created, invited or self-registered without an explicit one. `null` means this app has not chosen a default, the normal state of an app until someone picks one, and then a create or invite that names no role is refused. An invitation resolves the role when issued, so changing this never re-aims an outstanding one. The key is shown as stored and may name no role, which grants nothing; `GET /api/apps/:id/access` warns about it. It is set by `PUT /api/apps/:id/access`, not by `PATCH /api/apps/:id`.',
   }),
-  created_at: z.iso.datetime().meta({
+  created_at: isoDateTime().meta({
     description: 'When the app was created, as an ISO 8601 timestamp. `GET /api/apps` orders by this field.',
   }),
 })
@@ -192,11 +192,11 @@ export const serverKey = z.object({
   name: z.string().min(1).max(120).meta({
     description: 'A label the developer chose, so a key can be recognised before it is rotated or deleted.',
   }),
-  created_at: z.iso.datetime().meta({
+  created_at: isoDateTime().meta({
     description: 'When the key was minted, as an ISO 8601 timestamp. `GET /api/apps/:id/server-keys` orders by this field.',
   }),
   /** Null until first use — the cheapest way to spot a key nobody needs. */
-  last_used_at: z.iso.datetime().nullable().meta({
+  last_used_at: isoDateTime().nullable().meta({
     description: 'When this key last authenticated a request, or `null` if it never has — the cheapest way to spot a key nobody needs.',
   }),
 })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
-import { wireSeqCursor, wireTimestampMs } from './common.js'
+import { wireSeqCursor, wireTimestampMs, isoDateTime } from './common.js'
 
 /**
 /**
@@ -49,7 +49,7 @@ export type AuditActor = z.infer<typeof auditActor>
 export const auditEvent = z.object({
   id: z.uuid(),
   org_id: z.uuid(),
-  at: z.iso.datetime(),
+  at: isoDateTime(),
   /**
    * A monotonic counter, ascending in write order, unique across the log.
    *
