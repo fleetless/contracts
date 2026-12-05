@@ -19,8 +19,9 @@ version.
   the `apiError` envelope, as `register` already did. On `/bridge` a frame
   past its type's budget is read later, not dropped.
 - **`GET /healthz`'s note** (fleetless/fleetless#1418): the body names the
-  database only, and the release (`environment`, `version`, `commit`) only
-  outside production; the probes run at most once every 5 seconds.
+  database only among the dependencies, and an Enterprise instance leaves out
+  the release (`environment`, `version`, `commit`); the probes run at most
+  once every 5 seconds.
 
 ## [22.0.0] — 2026-12-04
 
