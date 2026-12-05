@@ -111,7 +111,7 @@ export function mcpAppEndpointPath(appIdentifier: string): string {
  * frozen object would have to be built at a call site that knows the
  * identifier anyway. The lesson kept from `OAUTH_PATHS` is the other one — it
  * stood for months with an entry naming a route the cloud had deleted — so
- * `routes.ts` builds its manifest rows *from this function*, passing
+ * `src/routes/` builds its manifest rows *from this function*, passing
  * `':appIdentifier'`, and the cloud's route-manifest test holds the registered
  * routes to the manifest. A path that stops existing cannot stay spelled here.
  */
