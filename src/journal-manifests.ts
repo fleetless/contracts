@@ -26,7 +26,7 @@ export type JournalManifestScope = z.infer<typeof journalManifestScope>
 
 const uuidRowTable = z.enum([
   'assets', 'audit_events', 'job_runs', 'oidc_interactions',
-  'organization_exports', 'ops_notification_jobs', 'console_oauth_codes',
+  'organization_exports', 'ops_notification_jobs', 'console_oauth_codes', 'app_user_tokens',
   'waitlist', 'waitlist_invitations', 'waitlist_invitation_proofs', 'waitlist_consents',
 ])
 /**
@@ -110,7 +110,7 @@ const sweepKinds = [
   'ops_event.retention', 'ops_global_event.retention', 'operator_audit.retention',
   'oidc_interaction.expire', 'mcp_interaction.expire', 'mcp_central_interaction.expire',
   'mcp_client.expire', 'mcp_central_client.expire', 'console_interaction.expire',
-  'console_code.expire', 'waitlist.retention',
+  'console_code.expire', 'waitlist.retention', 'app_user_token.expire',
 ] as const
 const explicitKinds = ['history.slug_delete', 'robot_assets.clear'] as const
 export const journalManifestBatch = z.union([
