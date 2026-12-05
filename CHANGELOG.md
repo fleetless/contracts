@@ -18,6 +18,10 @@ version.
   limit and the answer in their notes. The token routes answer the limit in
   the `apiError` envelope, as `register` already did. On `/bridge` a frame
   past its type's budget is read later, not dropped.
+- **`POST /api/client/login`'s note** (fleetless/fleetless#1418): ten wrong
+  passwords in an hour, or thirty in a day, pause an account's password
+  sign-in; the answer stays `401 invalid_credentials`, for the right password
+  too, until the window empties or a reset or password change ends it.
 - **`rate_limited` says when in the header too** (fleetless/fleetless#1418):
   where its details carry `retry_after_ms`, a `Retry-After` header carries
   the same wait in whole seconds, rounded up.
