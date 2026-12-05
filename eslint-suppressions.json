@@ -165,11 +165,6 @@
       "count": 1
     }
   },
-  "src/routes.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "src/routes/developer-sign-in.ts": {
     "@typescript-eslint/max-params": {
       "count": 1
