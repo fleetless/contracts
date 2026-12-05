@@ -21,10 +21,13 @@
  * **Naming two of the forty dist files is the same as naming none.**
  * `dist/index.js` is a re-export barrel, so a tarball holding it and nothing
  * else passes a presence list and throws `ERR_MODULE_NOT_FOUND` on the first
- * import. The module set therefore comes from `readdirSync('src')`: every
- * `src/<name>.ts` must have both `dist/<name>.js` and `dist/<name>.d.ts` in the
- * tarball, so a module added tomorrow is checked the day it exists and a module
- * dropped by a partial `tsc` emit is a failure rather than a smaller list.
+ * import. The module set therefore comes from a recursive `readdirSync('src')`:
+ * every `src/<path>.ts`, in `src/routes/` and `src/fixtures/` as much as at the
+ * top, must have both `dist/<path>.js` and `dist/<path>.d.ts` in the tarball, so
+ * a module added tomorrow is checked the day it exists and a module dropped by
+ * a partial `tsc` emit is a failure rather than a smaller list. A missing
+ * `dist/routes/types.d.ts` imports nothing at runtime and still turns every
+ * route type into `any`: only a presence list sees it.
  *
  * **And a listing is not a package.** The last section installs the tarball
  * into a scratch project and imports it for real — the package root and a deep
@@ -39,18 +42,20 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { detectors, hitsIn } from './internal-markers.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 /**
- * The module set, read off `src/` rather than typed here. A `.ts` in `src/` is
- * a module `dist/index.js` may re-export, and a consumer resolving that
- * re-export needs both halves of the emit.
+ * The module set, read off `src/` and every directory below it rather than
+ * typed here. A `.ts` anywhere in `src/` is a module `dist/index.js` may reach,
+ * and a consumer resolving it needs both halves of the emit. Keyed by path
+ * relative to `src/`, with `/` whatever the platform's separator.
  */
-const MODULES = readdirSync(join(root, 'src'))
+const MODULES = readdirSync(join(root, 'src'), { recursive: true })
+  .map((f) => f.split(sep).join('/'))
   .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
   .map((f) => f.replace(/\.ts$/, ''))
   .sort()
