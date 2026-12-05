@@ -18,6 +18,9 @@ version.
   limit and the answer in their notes. The token routes answer the limit in
   the `apiError` envelope, as `register` already did. On `/bridge` a frame
   past its type's budget is read later, not dropped.
+- **`rate_limited` says when in the header too** (fleetless/fleetless#1418):
+  where its details carry `retry_after_ms`, a `Retry-After` header carries
+  the same wait in whole seconds, rounded up.
 - **`GET /healthz`'s note** (fleetless/fleetless#1418): the body names the
   database only among the dependencies, and an Enterprise instance leaves out
   the release (`environment`, `version`, `commit`); the probes run at most
