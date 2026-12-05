@@ -14,7 +14,9 @@ export const transportRoutes: readonly RouteEntry[] = [
       'rate_limited` and `Retry-After`, and no socket opens; the bridge waits its backoff and connects again. \n\n**Frame budgets.** After ' +
       'the hello every frame type has a budget per socket. A frame past its type\'s budget is still handled, and the cloud then reads the ' +
       'socket no faster than that budget allows: nothing is dropped and the socket stays open, while the wait reaches the robot as a slow ' +
-      'link. Pongs queue behind the frames sent before them, so a socket that keeps a type far over budget ends at the pong timeout (4003).',
+      'link. Pongs queue behind the frames sent before them, so a socket that keeps a type far over budget ends at the pong timeout (4003). ' +
+      'A frame of a type this cloud does not know is ignored, on a budget of its own the size of `datapoint`\'s, so it spends no known ' +
+      'type\'s budget.',
   },
   {
     method: 'GET', path: '/realtime', section: 'transports',

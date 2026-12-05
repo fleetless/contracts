@@ -69,7 +69,8 @@ export const clientAuthRoutes: readonly RouteEntry[] = [
     notes:
       'One refusal for every miss — unknown app, unknown address, wrong password, a `blocked` account and one still `pending_verification` — ' +
       'because the caller supplies the `app_identifier` unauthenticated, so "this app knows this user" is not a fact the answer may carry. ' +
-      'The argon2 verify is paid unconditionally, including for an unknown app identifier, so response time is not an oracle either. ' +
+      'The argon2 verify is paid unconditionally, including for an unknown app identifier, and on an app every attempt runs the same ' +
+      'database statements in the same order, so neither the response time nor what an attempt writes is an oracle either. ' +
       '\n\n**A pause per account**: ten wrong passwords in an hour, or thirty in a day, from any network, pause ' +
       'the account\'s password sign-in until the hour holds fewer than ten and the day fewer than thirty, or a reset or password change ends ' +
       'it. Meanwhile every password, the right one too, gets the same `401 invalid_credentials`. Emailed codes and identity providers stay open. ' +

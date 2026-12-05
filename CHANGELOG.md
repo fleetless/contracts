@@ -15,13 +15,18 @@ version.
   and `POST /mcp/:appIdentifier`, the three OAuth authorize routes, the three
   OAuth token routes and the `/realtime` and `/bridge` upgrades now say
   `rateLimited: true`, name `rate_limited` among their errors, and state the
-  limit and the answer in their notes. The token routes answer the limit in
-  the `apiError` envelope, as `register` already did. On `/bridge` a frame
-  past its type's budget is read later, not dropped.
+  limit and the answer in their notes. The MCP endpoints count per
+  credential the cloud signed and per network only without one; the token
+  routes count per presented code or refresh token, whatever the network,
+  and answer the limit in the `apiError` envelope, as `register` already
+  did. On `/bridge` a frame past its type's budget is read later, not
+  dropped, and a frame of a type the cloud does not know is ignored on a
+  budget of its own.
 - **`POST /api/client/login`'s note** (fleetless/fleetless#1418): ten wrong
   passwords in an hour, or thirty in a day, pause an account's password
   sign-in; the answer stays `401 invalid_credentials`, for the right password
-  too, until the window empties or a reset or password change ends it.
+  too, until the window empties or a reset or password change ends it. Every
+  attempt on an app runs the same database statements, whatever the address.
 - **`rate_limited` says when in the header too** (fleetless/fleetless#1418):
   where its details carry `retry_after_ms`, a `Retry-After` header carries
   the same wait in whole seconds, rounded up.
