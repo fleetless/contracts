@@ -1,7 +1,5 @@
 {
-  "pending": {
-    "src/routes.ts": "the ROUTES table, until its split (fleetless/fleetless#1393)"
-  },
+  "pending": {},
   "files": {
     "scripts/export-schemas.ts": {
       "lines": 2000
@@ -135,7 +133,7 @@
         "complexity": 18
       }
     },
-    "src/routes.ts": {
+    "src/routes/developer-sign-in.ts": {
       "developerSignInRoutes": {
         "lines": 82
       }

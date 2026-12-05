@@ -166,13 +166,20 @@
     }
   },
   "src/routes.ts": {
-    "@typescript-eslint/max-params": {
-      "count": 2
-    },
     "max-lines": {
+      "count": 1
+    }
+  },
+  "src/routes/developer-sign-in.ts": {
+    "@typescript-eslint/max-params": {
       "count": 1
     },
     "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/routes/hosted-app-pages.ts": {
+    "@typescript-eslint/max-params": {
       "count": 1
     }
   },
