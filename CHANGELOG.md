@@ -9,6 +9,19 @@ version.
 
 ## [Unreleased]
 
+### Changed
+
+- **Limits on eight more routes** (fleetless/fleetless#1418). `POST /mcp`
+  and `POST /mcp/:appIdentifier`, the three OAuth authorize routes, the three
+  OAuth token routes and the `/realtime` and `/bridge` upgrades now say
+  `rateLimited: true`, name `rate_limited` among their errors, and state the
+  limit and the answer in their notes. The token routes answer the limit in
+  the `apiError` envelope, as `register` already did. On `/bridge` a frame
+  past its type's budget is read later, not dropped.
+- **`GET /healthz`'s note** (fleetless/fleetless#1418): the body names the
+  database only, and the release (`environment`, `version`, `commit`) only
+  outside production; the probes run at most once every 5 seconds.
+
 ## [22.0.0] — 2026-12-04
 
 ### Added
