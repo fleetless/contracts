@@ -294,9 +294,10 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
     audience: 'internal', auth: 'none', rateLimited: true, ownerTier: false, status: 200,
     params: [], query: null, request: supportTokenRequest, response: supportTokenResponse, errors: ['rate_limited'], transport: 'http',
     notes:
-      'Called by the console\'s own server, never by a browser — server to server only, exactly like `/console/oauth/token` beside it, but ' +
-      'rate-limited where that one is not: the grant this exchanges is short-lived and worth guessing at, which a replay of the code exchange ' +
-      'is not. `rate_limited` is the one code in this reference it can still answer, from the limiter itself, before the route\'s own dialect ' +
+      'Called by the console\'s own server, never by a browser — server to server only, exactly like `/console/oauth/token` beside it, and ' +
+      'limited the same way: 5 at once, then one every 300 ms, per presented grant, whatever the network, since every support sign-in ' +
+      'reaches this route from the console server\'s one address; past it `429 rate_limited` with `Retry-After`. ' +
+      '`rate_limited` is the one code in this reference it can still answer, from the limiter itself, before the route\'s own dialect ' +
       'applies. Every other refusal uses the same RFC 6749 §5.2 flat `oauthError` shape, so this emits no other code in this reference: ' +
       '`invalid_grant` for a grant that is unknown, already used or expired, or for a verifier that does not match. Proof of possession is checked before the replay ' +
       'check, and the single-use consume is atomic, so exactly one caller ever mints from a given grant. The minted access token carries ' +
