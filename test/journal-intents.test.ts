@@ -52,7 +52,7 @@ const examples: [string, Record<string, unknown>, boolean][] = [
   ['organization_export.expire', { ...org, export_id: id, expires_at: at }, true],
   ['history.slug_delete', { ...org, robot_id: id, series_id: 1, slug_generation: id, batch_id: id }, true],
   ...['history.retention', 'audit.retention', 'job_run.retention', 'latency.retention', 'ops_event.retention',
-    'oidc_interaction.expire'].map((kind): [string, Record<string, unknown>, boolean] => [kind, { ...org, ...batch }, true]),
+    'oidc_interaction.expire', 'app_user_token.expire'].map((kind): [string, Record<string, unknown>, boolean] => [kind, { ...org, ...batch }, true]),
   ...['mcp_interaction.expire', 'mcp_client.expire'].map((kind): [string, Record<string, unknown>, boolean] =>
     [kind, { ...app, ...batch }, true]),
   ...['ops_global_event.retention', 'operator_audit.retention', 'mcp_central_interaction.expire', 'mcp_central_client.expire',

@@ -165,6 +165,7 @@
               "mcp_central_client.expire",
               "console_interaction.expire",
               "console_code.expire",
+              "app_user_token.expire",
               "instance.serial_lock",
               "instance.serial_rotate_old",
               "instance.license_revoke",

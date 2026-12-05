@@ -9,6 +9,15 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`app_user_token.expire`, a deletion journal kind** (fleetless/fleetless#1418):
+  the cloud's sweep of expired app-user tokens (invitations, verifications,
+  resets, sign-in codes, two-factor challenges and the password-failure
+  ledger) journals each batch per organization, as `oidc_interaction.expire`
+  does. Its manifest names `uuid_row` members of the new table value
+  `app_user_tokens`.
+
 ### Changed
 
 - **Limits on eight more routes** (fleetless/fleetless#1418). `POST /mcp`
@@ -17,9 +26,9 @@ version.
   `rateLimited: true`, name `rate_limited` among their errors, and state the
   limit and the answer in their notes. The MCP endpoints count per
   credential the cloud signed and per network only without one; the token
-  routes count per presented code or refresh token, whatever the network,
-  and answer the limit in the `apiError` envelope, as `register` already
-  did. On `/bridge` a frame past its type's budget is read later, not
+  routes and `POST /console/support/token` count per presented code,
+  refresh token or grant, whatever the network, and answer the limit in the
+  `apiError` envelope, as `register` already did. On `/bridge` a frame past its type's budget is read later, not
   dropped, and a frame of a type the cloud does not know is ignored on a
   budget of its own.
 - **`POST /api/client/login`'s note** (fleetless/fleetless#1418): ten wrong
