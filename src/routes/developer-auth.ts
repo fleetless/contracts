@@ -285,8 +285,8 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
       'and that is the dialect a caller of one expects — so it emits none of the codes in this reference but the limit\'s. Proof of possession is checked before ' +
       'the replay check, and the single-use consume is atomic, so exactly one caller ever mints. The Org Admins membership is re-read here: the ' +
       'code was minted earlier, and a user moved out in between must not get a console session. \n\n**Limit**: 5 at once, then one every ' +
-      '300 ms, per network and presented code, and 10 at once, then one every 50 ms, per network; past it `429 rate_limited` (`apiError`) ' +
-      'with `Retry-After`. Keyed by the code because every console sign-in reaches this route from the console server\'s one address.',
+      '300 ms, per presented code, whatever the network; past it `429 rate_limited` (`apiError`) with `Retry-After`. Keyed by the code ' +
+      'alone because every console sign-in reaches this route from the console server\'s one address.',
   },
   {
     method: 'POST', path: '/console/support/token', section: 'developer-auth',
