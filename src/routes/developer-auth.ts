@@ -180,13 +180,14 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
   {
     method: 'GET', path: '/console/oauth/authorize', section: 'developer-auth',
     summary: 'Starts a console sign-in and redirects the browser to the identify card.',
-    audience: 'internal', auth: 'none', rateLimited: false, ownerTier: false, status: 302,
-    params: [], query: null, request: null, response: null, errors: [], transport: 'http',
+    audience: 'internal', auth: 'none', rateLimited: true, ownerTier: false, status: 302,
+    params: [], query: null, request: null, response: null, errors: ['rate_limited'], transport: 'http',
     notes:
       'The authorization-code leg of the console\'s own OAuth flow: PKCE `S256` is required and `redirect_uri` must match a configured console ' +
       'callback exactly, never a prefix. Refusals use RFC 6749\'s flat `oauthError` shape, not the `apiError` envelope, so they carry none of ' +
       'the codes in this reference. A bad `redirect_uri` never redirects — until the URI is known-good, sending a browser to it is the attack; ' +
-      'later errors go back to the callback as query parameters. `?prompt=create` starts at sign-up rather than sign-in.',
+      'later errors go back to the callback as query parameters. `?prompt=create` starts at sign-up rather than sign-in. \n\n' +
+      '**Limit**: 60 at once, then one a second, per network; past it the browser gets a `429` page with `Retry-After`, and nothing is written.',
   },
   {
     method: 'GET', path: '/console/oauth/interaction/:id', section: 'developer-auth',
@@ -277,13 +278,15 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
   {
     method: 'POST', path: '/console/oauth/token', section: 'developer-auth',
     summary: "Exchanges the console's authorization code for a developer session.",
-    audience: 'internal', auth: 'none', rateLimited: false, ownerTier: false, status: 200,
-    params: [], query: null, request: null, response: sessionTokens, errors: [], transport: 'http',
+    audience: 'internal', auth: 'none', rateLimited: true, ownerTier: false, status: 200,
+    params: [], query: null, request: null, response: sessionTokens, errors: ['rate_limited'], transport: 'http',
     notes:
       'Called by the console\'s own server, never by a browser. Refusals use RFC 6749 §5.2\'s flat `oauthError` shape — it is a token endpoint, ' +
-      'and that is the dialect a caller of one expects — so it emits none of the codes in this reference. Proof of possession is checked before ' +
+      'and that is the dialect a caller of one expects — so it emits none of the codes in this reference but the limit\'s. Proof of possession is checked before ' +
       'the replay check, and the single-use consume is atomic, so exactly one caller ever mints. The Org Admins membership is re-read here: the ' +
-      'code was minted earlier, and a user moved out in between must not get a console session.',
+      'code was minted earlier, and a user moved out in between must not get a console session. \n\n**Limit**: 5 at once, then one every ' +
+      '300 ms, per network and presented code, and 10 at once, then one every 50 ms, per network; past it `429 rate_limited` (`apiError`) ' +
+      'with `Retry-After`. Keyed by the code because every console sign-in reaches this route from the console server\'s one address.',
   },
   {
     method: 'POST', path: '/console/support/token', section: 'developer-auth',

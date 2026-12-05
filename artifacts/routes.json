@@ -70,7 +70,7 @@
       "method": "GET",
       "path": "/healthz",
       "section": "health",
-      "summary": "Reports whether the database, the object store and LiveKit each answered a probe.",
+      "summary": "Reports whether the database, the object store and LiveKit answered a probe.",
       "audience": "internal",
       "auth": "none",
       "rateLimited": false,
@@ -82,7 +82,7 @@
       "response": null,
       "errors": [],
       "transport": "http",
-      "notes": "Answers `{ ok, dependencies: { database, storage, liveKit } }` — a cloud-local shape, not a wire contract, so nothing here pins it. The status is always `200`: each dependency is probed independently and a failure is reported in the body rather than thrown, because `/healthz` must never itself be a reason the process looks down. Read `ok`, not the status code."
+      "notes": "Answers `{ ok, dependencies: { database } }`, and outside production also `environment`, `version` and `commit` — a cloud-local shape, not a wire contract, so nothing here pins it. `ok` is true when the database, the object store and LiveKit all answered; only the database is named, the other two are logged when their state changes. The probes run at most once every 5 seconds, and concurrent requests share one round, so the route needs no limit. The status is always `200`: each dependency is probed independently and a failure is reported in the body rather than thrown, because `/healthz` must never itself be a reason the process looks down. Read `ok`, not the status code."
     },
     {
       "method": "POST",
@@ -2841,16 +2841,18 @@
       "summary": "Starts an MCP sign-in and redirects the browser to the identify card.",
       "audience": "client",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 302,
       "params": [],
       "query": "oauth-authorize-query",
       "request": null,
       "response": null,
-      "errors": [],
+      "errors": [
+        "rate_limited"
+      ],
       "transport": "http",
-      "notes": "**The query schema is what this endpoint accepts, not what it parses**: the handler reads it parameter by parameter because the answers differ, and one parse would collapse them. Client and `redirect_uri` are validated first and a failure there never redirects, the same open-redirect discipline the app flow applies; those refusals are `oauthError`. \n\n**Three client kinds.** The one central client; a client that registered itself at `POST /mcp/oauth/register`; and a client whose `client_id` is the HTTPS URL of its Client ID Metadata Document (draft-ietf-oauth-client-id-metadata-document). The last is recognised by its `https://` prefix, which no issued id carries. Its URL must have a host and a path other than `/`, no dot segment, query, fragment or userinfo, and at most 512 characters, and it must be spelled the way a URL parser writes it back (`new URL(id).href === id`: a lower-case host, no `:443`, no escape the parser rewrites), so the id a grant is stored under is the only spelling of it. On a cache miss the server fetches the document: `GET`, no redirects followed, 5 s, at most 5,120 bytes, `200` with a JSON content type, from a public address only, connecting to the exact address it checked. The document must name this URL as its `client_id`, list its `redirect_uris` and be a public client (`token_endpoint_auth_method` absent or `none`). A valid document is cached for its `Cache-Control: max-age`, clamped to 5 min … 24 h (1 h without one); a failed fetch caches nothing and aborts with `invalid_client` and the cause. The fetches of one address share a bucket of 5 and one more a minute — a cache hit spends nothing — and a refused fetch is `invalid_client` too, answered in the handler rather than by a preHandler, which is why `rateLimited` is `false`. \n\n`redirect_uri` is matched exactly. The loopback-port wildcard of RFC 8252 §7.3 applies to the central client, whose URIs are configured ahead of time, and to a metadata-document client, whose static document cannot name the port a native client binds: a loopback `http` URI there may differ from a listed one in its port only. A client that registered itself seconds ago can name the port it bound, so it gets no wildcard. Nothing about the person is decided here — the next card asks for an email address, or a passkey, and the steps after it resolve the account; this route knows only the client."
+      "notes": "**The query schema is what this endpoint accepts, not what it parses**: the handler reads it parameter by parameter because the answers differ, and one parse would collapse them. Client and `redirect_uri` are validated first and a failure there never redirects, the same open-redirect discipline the app flow applies; those refusals are `oauthError`. \n\n**Three client kinds.** The one central client; a client that registered itself at `POST /mcp/oauth/register`; and a client whose `client_id` is the HTTPS URL of its Client ID Metadata Document (draft-ietf-oauth-client-id-metadata-document). The last is recognised by its `https://` prefix, which no issued id carries. Its URL must have a host and a path other than `/`, no dot segment, query, fragment or userinfo, and at most 512 characters, and it must be spelled the way a URL parser writes it back (`new URL(id).href === id`: a lower-case host, no `:443`, no escape the parser rewrites), so the id a grant is stored under is the only spelling of it. On a cache miss the server fetches the document: `GET`, no redirects followed, 5 s, at most 5,120 bytes, `200` with a JSON content type, from a public address only, connecting to the exact address it checked. The document must name this URL as its `client_id`, list its `redirect_uris` and be a public client (`token_endpoint_auth_method` absent or `none`). A valid document is cached for its `Cache-Control: max-age`, clamped to 5 min … 24 h (1 h without one); a failed fetch caches nothing and aborts with `invalid_client` and the cause. The fetches of one address share a bucket of 5 and one more a minute — a cache hit spends nothing — and a refused fetch is `invalid_client` too, answered in the handler, apart from the route's own limit below. \n\n`redirect_uri` is matched exactly. The loopback-port wildcard of RFC 8252 §7.3 applies to the central client, whose URIs are configured ahead of time, and to a metadata-document client, whose static document cannot name the port a native client binds: a loopback `http` URI there may differ from a listed one in its port only. A client that registered itself seconds ago can name the port it bound, so it gets no wildcard. Nothing about the person is decided here — the next card asks for an email address, or a passkey, and the steps after it resolve the account; this route knows only the client. \n\n**Limit**: 60 authorize requests at once, then one a second, per network, before anything is read or written. Past it a browser gets a `429` page and any other caller `429 rate_limited`, both with `Retry-After`; nothing redirects."
     },
     {
       "method": "GET",
@@ -3226,16 +3228,18 @@
       "summary": "Exchanges an MCP authorization code for an access token.",
       "audience": "client",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 200,
       "params": [],
       "query": null,
       "request": "oauth-token-request",
       "response": "oauth-token-response",
-      "errors": [],
+      "errors": [
+        "rate_limited"
+      ],
       "transport": "http",
-      "notes": "`authorization_code` mints an `mcp_session` access token bound to the central resource and a refresh token; `refresh_token` rotates that pair, and the presented refresh token is consumed — a second presentation revokes the session, as on `/api/auth/refresh`. The refresh token lives ninety days from its last use and is bound to the `client_id` it was issued to. A refresh re-reads the Fleetless user, so a removed account cannot refresh. Refusals are RFC 6749 §5.2's `oauthError`, so this route emits none of the codes in this reference. The code is single-use, PKCE-verified, and its `resource` must match the audience it was authorized for; a `resource` on a refresh must match the session's audience, and is checked before the token is consumed."
+      "notes": "`authorization_code` mints an `mcp_session` access token bound to the central resource and a refresh token; `refresh_token` rotates that pair, and the presented refresh token is consumed — a second presentation revokes the session, as on `/api/auth/refresh`. The refresh token lives ninety days from its last use and is bound to the `client_id` it was issued to. A refresh re-reads the Fleetless user, so a removed account cannot refresh. Refusals are RFC 6749 §5.2's `oauthError`, so this route emits none of the codes in this reference but the limit's. The code is single-use, PKCE-verified, and its `resource` must match the audience it was authorized for; a `resource` on a refresh must match the session's audience, and is checked before the token is consumed. \n\n**Limit**: 5 requests at once, then one every 300 ms, per network and presented code or refresh token, and 10 at once, then one every 50 ms, per network. Past it the answer is `429 rate_limited` in the `apiError` envelope with `Retry-After`, the one refusal here that is not an `oauthError`, as at `register`."
     },
     {
       "method": "GET",
@@ -3244,16 +3248,18 @@
       "summary": "Starts a console sign-in and redirects the browser to the identify card.",
       "audience": "internal",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 302,
       "params": [],
       "query": null,
       "request": null,
       "response": null,
-      "errors": [],
+      "errors": [
+        "rate_limited"
+      ],
       "transport": "http",
-      "notes": "The authorization-code leg of the console's own OAuth flow: PKCE `S256` is required and `redirect_uri` must match a configured console callback exactly, never a prefix. Refusals use RFC 6749's flat `oauthError` shape, not the `apiError` envelope, so they carry none of the codes in this reference. A bad `redirect_uri` never redirects — until the URI is known-good, sending a browser to it is the attack; later errors go back to the callback as query parameters. `?prompt=create` starts at sign-up rather than sign-in."
+      "notes": "The authorization-code leg of the console's own OAuth flow: PKCE `S256` is required and `redirect_uri` must match a configured console callback exactly, never a prefix. Refusals use RFC 6749's flat `oauthError` shape, not the `apiError` envelope, so they carry none of the codes in this reference. A bad `redirect_uri` never redirects — until the URI is known-good, sending a browser to it is the attack; later errors go back to the callback as query parameters. `?prompt=create` starts at sign-up rather than sign-in. \n\n**Limit**: 60 at once, then one a second, per network; past it the browser gets a `429` page with `Retry-After`, and nothing is written."
     },
     {
       "method": "GET",
@@ -3706,16 +3712,18 @@
       "summary": "Exchanges the console's authorization code for a developer session.",
       "audience": "internal",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 200,
       "params": [],
       "query": null,
       "request": null,
       "response": "session-tokens",
-      "errors": [],
+      "errors": [
+        "rate_limited"
+      ],
       "transport": "http",
-      "notes": "Called by the console's own server, never by a browser. Refusals use RFC 6749 §5.2's flat `oauthError` shape — it is a token endpoint, and that is the dialect a caller of one expects — so it emits none of the codes in this reference. Proof of possession is checked before the replay check, and the single-use consume is atomic, so exactly one caller ever mints. The Org Admins membership is re-read here: the code was minted earlier, and a user moved out in between must not get a console session."
+      "notes": "Called by the console's own server, never by a browser. Refusals use RFC 6749 §5.2's flat `oauthError` shape — it is a token endpoint, and that is the dialect a caller of one expects — so it emits none of the codes in this reference but the limit's. Proof of possession is checked before the replay check, and the single-use consume is atomic, so exactly one caller ever mints. The Org Admins membership is re-read here: the code was minted earlier, and a user moved out in between must not get a console session. \n\n**Limit**: 5 at once, then one every 300 ms, per network and presented code, and 10 at once, then one every 50 ms, per network; past it `429 rate_limited` (`apiError`) with `Retry-After`. Keyed by the code because every console sign-in reaches this route from the console server's one address."
     },
     {
       "method": "POST",
@@ -4260,7 +4268,7 @@
       "summary": "The central MCP endpoint: a stateless Streamable HTTP transport carrying the robot and console tool catalogs.",
       "audience": "client",
       "auth": "in_handler",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 200,
       "params": [],
@@ -4269,10 +4277,11 @@
       "response": null,
       "errors": [
         "unauthorized",
-        "forbidden"
+        "forbidden",
+        "rate_limited"
       ],
       "transport": "http",
-      "notes": "JSON-RPC over MCP's Streamable HTTP, so neither the request nor the response is a shape contracts describes; the tool arguments and results are the schemas in each tool definition. **Fleetless users only** — an app's users reach their own app endpoint instead. **The bearer is verified inside the handler**, not by a route guard: the identity comes from the token and the path names none, and the refusal has to carry a `WWW-Authenticate` challenge that a guard shared with the REST surface does not send. `Origin` is checked against the cloud's own, and a foreign one is the `403 forbidden` above. **Both catalogs, unconditionally**: every caller admitted here is a Fleetless user, so the tool list has nothing left to vary with and the admin-ness check on `tools/call` is gone — a console tool that is still narrower than the catalog refuses for itself (`console_team_write.delete` refuses to remove an owner). `403 forbidden` is also what an `mcp_session` token whose subject is an **app user** gets: this endpoint serves the team only, and such a token belongs to its own app's endpoint. The code is `forbidden` rather than `mcp_disabled` because nothing is switched off — the caller is at the wrong server — and per-app sign-in mints exactly such tokens, so the two states must not share a word. `mcp_access_denied` is gone with the per-user override and the group flag it read: every Fleetless user has MCP access here. Stateless: a fresh transport per request, no session id, nothing survives the call."
+      "notes": "JSON-RPC over MCP's Streamable HTTP, so neither the request nor the response is a shape contracts describes; the tool arguments and results are the schemas in each tool definition. **Fleetless users only** — an app's users reach their own app endpoint instead. **The bearer is verified inside the handler**, not by a route guard: the identity comes from the token and the path names none, and the refusal has to carry a `WWW-Authenticate` challenge that a guard shared with the REST surface does not send. `Origin` is checked against the cloud's own, and a foreign one is the `403 forbidden` above. **Both catalogs, unconditionally**: every caller admitted here is a Fleetless user, so the tool list has nothing left to vary with and the admin-ness check on `tools/call` is gone — a console tool that is still narrower than the catalog refuses for itself (`console_team_write.delete` refuses to remove an owner). `403 forbidden` is also what an `mcp_session` token whose subject is an **app user** gets: this endpoint serves the team only, and such a token belongs to its own app's endpoint. The code is `forbidden` rather than `mcp_disabled` because nothing is switched off — the caller is at the wrong server — and per-app sign-in mints exactly such tokens, so the two states must not share a word. `mcp_access_denied` is gone with the per-user override and the group flag it read: every Fleetless user has MCP access here. Stateless: a fresh transport per request, no session id, nothing survives the call. \n\n**Limit**, shared with every app's endpoint: 60 requests at once, then one every 250 ms, per network and presented bearer, and 120 at once, then one every 50 ms, per network. Past it the answer is `429 rate_limited` with `details.retry_after_ms` and `Retry-After`, before the bearer is looked at."
     },
     {
       "method": "POST",
@@ -4281,7 +4290,7 @@
       "summary": "One app's MCP endpoint: the same stateless Streamable HTTP transport, carrying that app's robots.",
       "audience": "client",
       "auth": "in_handler",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 200,
       "params": [
@@ -4296,10 +4305,11 @@
       "errors": [
         "not_found",
         "unauthorized",
-        "forbidden"
+        "forbidden",
+        "rate_limited"
       ],
       "transport": "http",
-      "notes": "JSON-RPC over MCP's Streamable HTTP, so neither the request nor the response is a shape contracts describes — exactly as `POST /mcp` is, and stateless for the same reason: a fresh transport per request, no session id, nothing surviving the call. **App users only.** The tools are this app's robots filtered by the caller's role, built by the same builder `GET /api/robots/:id/datasheet` answers, so the datasheet and the live catalog cannot drift. The console tool family belongs to the central endpoint and is offered here to nobody. \n\n**The bearer is verified inside the handler**, not by a route guard, for the two reasons the central endpoint gives — the identity comes from the token and the path names none of it, and the refusal has to carry a `WWW-Authenticate` challenge a guard shared with the REST surface does not send. The challenge names **this app's** protected-resource document (RFC 9728's `resource_metadata`), which is how an MCP client discovers the right authorization server from a bare `401`; pointing it at the central document would send every app's client to the wrong sign-in. \n\n**`404 not_found` covers an identifier no app carries AND an app whose `appAuthConfig.mcp_enabled` is off — one answer for both, the same one the two metadata documents and `register` give.** A separate `403 mcp_disabled` here would hand an anonymous caller a three-way oracle (`404` = no such app, `403` = the app exists with MCP off, `401` = the app exists and is live), which is exactly the distinction discovery collapses; there is no point collapsing it in one place and publishing it in another. The switch is re-read on every request rather than cached off the token, so a developer turning it off ends the sessions already running, and it is decided **before the bearer is looked at** — the reverse of the usual order, and deliberate: it is a fact about the path, an app identifier is public, and an absent server that answered `401` would send a client hunting a credential no credential can satisfy. `401 unauthorized` is a missing, unverifiable or expired bearer, an `aud` that is not this endpoint, or **a consent this person has since withdrawn from the client the token was minted for**: the access token names its client, and the standing consent is re-read here on every request exactly as the account is, so `DELETE /api/client/mcp/grants/:clientId` and its developer twin bite at the next call rather than when the token expires. `403 forbidden` is a token that verifies and is not this app's user: another app's session, a Fleetless user's central `mcp_session`, an account that is `blocked` or still `pending_verification`, or a foreign `Origin`."
+      "notes": "JSON-RPC over MCP's Streamable HTTP, so neither the request nor the response is a shape contracts describes — exactly as `POST /mcp` is, and stateless for the same reason: a fresh transport per request, no session id, nothing surviving the call. **App users only.** The tools are this app's robots filtered by the caller's role, built by the same builder `GET /api/robots/:id/datasheet` answers, so the datasheet and the live catalog cannot drift. The console tool family belongs to the central endpoint and is offered here to nobody. \n\n**The bearer is verified inside the handler**, not by a route guard, for the two reasons the central endpoint gives — the identity comes from the token and the path names none of it, and the refusal has to carry a `WWW-Authenticate` challenge a guard shared with the REST surface does not send. The challenge names **this app's** protected-resource document (RFC 9728's `resource_metadata`), which is how an MCP client discovers the right authorization server from a bare `401`; pointing it at the central document would send every app's client to the wrong sign-in. \n\n**`404 not_found` covers an identifier no app carries AND an app whose `appAuthConfig.mcp_enabled` is off — one answer for both, the same one the two metadata documents and `register` give.** A separate `403 mcp_disabled` here would hand an anonymous caller a three-way oracle (`404` = no such app, `403` = the app exists with MCP off, `401` = the app exists and is live), which is exactly the distinction discovery collapses; there is no point collapsing it in one place and publishing it in another. The switch is re-read on every request rather than cached off the token, so a developer turning it off ends the sessions already running, and it is decided **before the bearer is looked at** — the reverse of the usual order, and deliberate: it is a fact about the path, an app identifier is public, and an absent server that answered `401` would send a client hunting a credential no credential can satisfy. `401 unauthorized` is a missing, unverifiable or expired bearer, an `aud` that is not this endpoint, or **a consent this person has since withdrawn from the client the token was minted for**: the access token names its client, and the standing consent is re-read here on every request exactly as the account is, so `DELETE /api/client/mcp/grants/:clientId` and its developer twin bite at the next call rather than when the token expires. `403 forbidden` is a token that verifies and is not this app's user: another app's session, a Fleetless user's central `mcp_session`, an account that is `blocked` or still `pending_verification`, or a foreign `Origin`. \n\n**Limit**: the central endpoint's, in the same buckets, so one person's central and app sessions share one budget; `429 rate_limited` past it."
     },
     {
       "method": "GET",
@@ -4438,7 +4448,7 @@
       "summary": "Starts an MCP sign-in and redirects the browser to the app's own login page, or to the hosted one.",
       "audience": "client",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 302,
       "params": [
@@ -4451,10 +4461,11 @@
       "request": null,
       "response": null,
       "errors": [
-        "not_found"
+        "not_found",
+        "rate_limited"
       ],
       "transport": "http",
-      "notes": "The same query as `GET /mcp/oauth/authorize`, read the same way — parameter by parameter, because the answers differ and one parse would collapse them. \n\n**This route renders no page.** It writes an interaction — ten minutes, as the OIDC ones live — and redirects to `appAuthConfig.mcp_login_url` with `{interaction}` filled in. The app then authenticates the person with its own UI, reads `GET /api/client/mcp/interactions/:id` to show the client's claimed name, its domain and where the answer goes, and calls approve or deny. **An app with no `mcp_login_url` is redirected to the hosted MCP sign-in** (`GET /app/:appIdentifier/mcp/:interaction`), which runs the same steps on the auth portal; nothing is refused for a missing URL. \n\nClient and `redirect_uri` are validated first and a failure there never redirects — the open-redirect discipline `GET /mcp/oauth/authorize` and `GET /api/client/oidc/:slug/start` both keep — and those refusals are RFC 6749's flat `oauthError`, which is why none of them appear above. A client is one that registered itself at this app, or a Client ID Metadata Document client, fetched, cached and rate limited exactly as at `GET /mcp/oauth/authorize`; one document serves every app. `redirect_uri` is matched **exactly** against the registration or the document, with a loopback-port wildcard for a document's loopback URIs only: a self-registered client named the port it bound minutes ago, so a wildcard there would only widen where a stolen `client_id` may send a browser. \n\nThe code above is the `apiError` envelope because it is a refusal about the **app**, decided before an OAuth parameter is looked at. **`404 not_found` covers an identifier no app carries AND an app with MCP switched off** — the same single answer the two metadata documents, `register` and the transport give. An earlier draft answered `403 mcp_disabled` here, on the argument that a client which registered while the switch was on is owed the difference between \"turned off\" and \"mistyped\"; that argument does not survive the caller being anonymous. This route takes no credential, so the extra code was readable by anyone who could type an identifier, and it handed back precisely the existence distinction every neighbouring route collapses. `mcp_disabled` survives only where the caller has already proved they belong to the app — the two decision routes under `/api/client/mcp/interactions/:id`."
+      "notes": "The same query as `GET /mcp/oauth/authorize`, read the same way — parameter by parameter, because the answers differ and one parse would collapse them. \n\n**This route renders no page.** It writes an interaction — ten minutes, as the OIDC ones live — and redirects to `appAuthConfig.mcp_login_url` with `{interaction}` filled in. The app then authenticates the person with its own UI, reads `GET /api/client/mcp/interactions/:id` to show the client's claimed name, its domain and where the answer goes, and calls approve or deny. **An app with no `mcp_login_url` is redirected to the hosted MCP sign-in** (`GET /app/:appIdentifier/mcp/:interaction`), which runs the same steps on the auth portal; nothing is refused for a missing URL. \n\nClient and `redirect_uri` are validated first and a failure there never redirects — the open-redirect discipline `GET /mcp/oauth/authorize` and `GET /api/client/oidc/:slug/start` both keep — and those refusals are RFC 6749's flat `oauthError`, which is why none of them appear above. A client is one that registered itself at this app, or a Client ID Metadata Document client, fetched, cached and rate limited exactly as at `GET /mcp/oauth/authorize`; one document serves every app. `redirect_uri` is matched **exactly** against the registration or the document, with a loopback-port wildcard for a document's loopback URIs only: a self-registered client named the port it bound minutes ago, so a wildcard there would only widen where a stolen `client_id` may send a browser. \n\nThe code above is the `apiError` envelope because it is a refusal about the **app**, decided before an OAuth parameter is looked at. **`404 not_found` covers an identifier no app carries AND an app with MCP switched off** — the same single answer the two metadata documents, `register` and the transport give. An earlier draft answered `403 mcp_disabled` here, on the argument that a client which registered while the switch was on is owed the difference between \"turned off\" and \"mistyped\"; that argument does not survive the caller being anonymous. This route takes no credential, so the extra code was readable by anyone who could type an identifier, and it handed back precisely the existence distinction every neighbouring route collapses. `mcp_disabled` survives only where the caller has already proved they belong to the app — the two decision routes under `/api/client/mcp/interactions/:id`. \n\n**Limit**: the central authorize's, per network and route; past it `429 rate_limited`, and a `429` page for a browser."
     },
     {
       "method": "POST",
@@ -4463,7 +4474,7 @@
       "summary": "Exchanges one app's MCP authorization code for an access token.",
       "audience": "client",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 200,
       "params": [
@@ -4475,9 +4486,11 @@
       "query": null,
       "request": "oauth-token-request",
       "response": "oauth-token-response",
-      "errors": [],
+      "errors": [
+        "rate_limited"
+      ],
       "transport": "http",
-      "notes": "`authorization_code`, PKCE-verified and single-use, and `refresh_token`, which rotates the pair the exchange minted; the refresh token lives ninety days from its last use, is bound to its client and to this app, and a refresh re-reads the app user's status and their standing consent to the client, so a block or a withdrawn consent ends the session at its next refresh at the latest. **The `aud` is this app's endpoint URL on the canonical public base**, and the code's `resource` must match it — that is the whole of what stops a token minted for one app being spent at another's endpoint. \n\n**Every refusal is RFC 6749 §5.2's `oauthError`, so this route emits none of the codes in this reference — including the ones about the app.** An unknown identifier and a switched-off app are `invalid_client` here, not the `404` and `403` the authorize route beside it answers. The difference is who reads the answer: authorize is walked by a browser and its refusal is read by a person, while this endpoint is called by a client's own code in the middle of a flow, and handing that code an envelope its OAuth library cannot parse turns a clean refusal into an unexplained crash."
+      "notes": "`authorization_code`, PKCE-verified and single-use, and `refresh_token`, which rotates the pair the exchange minted; the refresh token lives ninety days from its last use, is bound to its client and to this app, and a refresh re-reads the app user's status and their standing consent to the client, so a block or a withdrawn consent ends the session at its next refresh at the latest. **The `aud` is this app's endpoint URL on the canonical public base**, and the code's `resource` must match it — that is the whole of what stops a token minted for one app being spent at another's endpoint. \n\n**Every refusal is RFC 6749 §5.2's `oauthError`, so this route emits none of the codes in this reference but the limit's — including the ones about the app.** An unknown identifier and a switched-off app are `invalid_client` here, not the `404` and `403` the authorize route beside it answers. The difference is who reads the answer: authorize is walked by a browser and its refusal is read by a person, while this endpoint is called by a client's own code in the middle of a flow, and handing that code an envelope its OAuth library cannot parse turns a clean refusal into an unexplained crash. \n\n**Limit**: the central token endpoint's, per network and presented grant; `429 rate_limited` with `Retry-After` past it, which a client reads by its status."
     },
     {
       "method": "POST",
@@ -8686,7 +8699,7 @@
       "summary": "The robot bridge's WebSocket: the versioned bridge protocol, not a client-facing surface.",
       "audience": "internal",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 101,
       "params": [],
@@ -8695,9 +8708,11 @@
       "response": null,
       "errors": [
         "protocol_mismatch",
-        "invalid_token"
+        "invalid_token",
+        "rate_limited"
       ],
-      "transport": "websocket"
+      "transport": "websocket",
+      "notes": "**Upgrade limit**: 120 upgrades at once, then one every 250 ms, per network. Past it the upgrade is answered with HTTP `429 rate_limited` and `Retry-After`, and no socket opens; the bridge waits its backoff and connects again. \n\n**Frame budgets.** After the hello every frame type has a budget per socket. A frame past its type's budget is still handled, and the cloud then reads the socket no faster than that budget allows: nothing is dropped and the socket stays open, while the wait reaches the robot as a slow link. Pongs queue behind the frames sent before them, so a socket that keeps a type far over budget ends at the pong timeout (4003)."
     },
     {
       "method": "GET",
@@ -8706,7 +8721,7 @@
       "summary": "The client WebSocket: subscriptions on datapoints (the built-in bridge state included), jobs, cameras and app collections, plus full command parity with REST.",
       "audience": "client",
       "auth": "none",
-      "rateLimited": false,
+      "rateLimited": true,
       "ownerTier": false,
       "status": 101,
       "params": [],
@@ -8718,7 +8733,7 @@
         "rate_limited"
       ],
       "transport": "websocket",
-      "notes": "Authentication happens in the first frame, not on the upgrade. The frame types are the `realtime` schemas. \n\n**App collections.** `collection_subscribe` and `collection_unsubscribe` open and close a subscription to the records of one collection; `collection_subscribed` says that an accepted subscription is registered; `collection_event` carries `created`, `updated`, `deleted`, `removed` and `entered` with the whole record; `collection_subscribe_error` refuses a subscribe or ends a running subscription; `collections_schema_published` tells every socket with a subscription of the app that a version is in force. There is no snapshot: subscribe, wait for `collection_subscribed`, then list, and no change can fall between the list and the events. A developer connection names the app in `app_id`. A socket holds at most 50 collection subscriptions. A frame of more than 16,384 bytes closes the socket with 1009, and a socket that falls too far behind (more than 8 MiB in its send buffer, or more than 2,000 collection changes waiting to be delivered, as a bulk import into a big collection causes) is closed with 1013, \"try again later\": the client reconnects, subscribes, waits for `collection_subscribed` and lists again."
+      "notes": "Authentication happens in the first frame, not on the upgrade. The frame types are the `realtime` schemas. **Upgrade limit**: 300 upgrades at once, then one every 100 ms, per network. Past it the upgrade is answered with HTTP `429 rate_limited` and `Retry-After`, and no socket opens; a client reconnects after its backoff. \n\n**App collections.** `collection_subscribe` and `collection_unsubscribe` open and close a subscription to the records of one collection; `collection_subscribed` says that an accepted subscription is registered; `collection_event` carries `created`, `updated`, `deleted`, `removed` and `entered` with the whole record; `collection_subscribe_error` refuses a subscribe or ends a running subscription; `collections_schema_published` tells every socket with a subscription of the app that a version is in force. There is no snapshot: subscribe, wait for `collection_subscribed`, then list, and no change can fall between the list and the events. A developer connection names the app in `app_id`. A socket holds at most 50 collection subscriptions. A frame of more than 16,384 bytes closes the socket with 1009, and a socket that falls too far behind (more than 8 MiB in its send buffer, or more than 2,000 collection changes waiting to be delivered, as a bulk import into a big collection causes) is closed with 1013, \"try again later\": the client reconnects, subscribes, waits for `collection_subscribed` and lists again."
     }
   ]
 }
