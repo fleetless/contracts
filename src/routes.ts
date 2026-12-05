@@ -4,10 +4,10 @@
  *
  * The cloud's `test/route-manifest.test.ts` boots the server and asserts set
  * equality with this list in both directions, so a route cannot be added,
- * renamed or removed without this file moving with it. `scripts/export-schemas.ts`
- * writes it to `artifacts/routes.json` (schemas resolved to artifact names)
- * and derives `artifacts/openapi.json` from it; the docs site renders its
- * route and field tables from those two files.
+ * renamed or removed without a row in `src/routes/` moving with it.
+ * `scripts/export-schemas.ts` writes it to `artifacts/routes.json` (schemas
+ * resolved to artifact names) and derives `artifacts/openapi.json` from it;
+ * the docs site renders its route and field tables from those two files.
  *
  * `OAUTH_PATHS` (`oauth.ts`) was the precedent: nine paths declared once so
  * two repositories could not spell them differently. Its `idpStart` entry

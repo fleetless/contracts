@@ -730,8 +730,8 @@ describe('the app-user auth surface', () => {
    * nothing else.**
    *
    * Written as a derivation rather than as three string literals because
-   * `DEVELOPER_GUARD` is private to `routes.ts`: a literal copy here would be a
-   * second list beside the first, and the second is always the one that drifts.
+   * `DEVELOPER_GUARD` is private to `src/routes/`: a literal copy here would be
+   * a second list beside the first, and the second is always the one that drifts.
    * `GET /api/auth/me` lists the guard and no code of its own, so its `errors`
    * *is* the constant — and the length assertion below is what makes that claim
    * checkable rather than assumed.
@@ -1048,7 +1048,7 @@ describe('the per-app OIDC surface', () => {
    *
    * The guard is read off `GET /api/auth/me` rather than retyped, for the
    * reason the other block states — `DEVELOPER_GUARD` is private to
-   * `routes.ts`, and a literal copy here would be the second list that drifts.
+   * `src/routes/`, and a literal copy here would be the second list that drifts.
    */
   const guard = ROUTES.find((r) => key(r) === 'GET /api/auth/me')!.errors
 
@@ -1268,10 +1268,10 @@ describe('the per-app OIDC surface', () => {
    * a divergence breaks every sign-in and nothing here can see it.
    *
    * So the row is built **from** the constant — `path: CLIENT_OIDC_CALLBACK_PATH`
-   * in `routes.ts` — and this asserts the value as a literal. Comparing the row
-   * to the constant alone would be two references to one string agreeing with
-   * themselves; the literal is what pins the actual characters a developer
-   * types at their provider.
+   * in `src/routes/client-auth.ts` — and this asserts the value as a literal.
+   * Comparing the row to the constant alone would be two references to one
+   * string agreeing with themselves; the literal is what pins the actual
+   * characters a developer types at their provider.
    */
   it('spells the callback path once, and it is the value the constant carries', () => {
     expect(CLIENT_OIDC_CALLBACK_PATH).toBe('/api/client/oidc/callback')
@@ -1641,7 +1641,7 @@ describe('the per-app MCP surface', () => {
    *
    * The guard codes are read off `GET /api/client/me` rather than retyped, the
    * way the per-app OIDC block reads the developer guard: `CLIENT_GUARD` is private
-   * to `routes.ts`, and a literal copy here would be the second list that
+   * to `src/routes/`, and a literal copy here would be the second list that
    * drifts.
    */
   it('gives approve and deny the client guard, the app switch and one response shape', () => {

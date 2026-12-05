@@ -9,12 +9,13 @@ import type { RouteParam } from './types.js'
  * function the cloud, the console and the reverse proxy call — with the
  * display parameter `:appIdentifier` where a real identifier goes.
  *
- * The rows below take their `path` from this object rather than from a string
- * literal, which is the discipline `CLIENT_OIDC_CALLBACK_PATH` established: a
- * path an MCP client **discovers** cannot be allowed to be spelled twice, and
- * `MCP_APP_PATHS` is where it is spelled. `test/routes.test.ts` pins the
- * literal characters, because a row compared only against the constant it was
- * built from is two references to one string agreeing with themselves.
+ * The rows in `src/routes/` take their `path` from this object rather than
+ * from a string literal, which is the discipline `CLIENT_OIDC_CALLBACK_PATH`
+ * established: a path an MCP client **discovers** cannot be allowed to be
+ * spelled twice, and `MCP_APP_PATHS` is where it is spelled.
+ * `test/routes.test.ts` pins the literal characters, because a row compared
+ * only against the constant it was built from is two references to one string
+ * agreeing with themselves.
  */
 const MCP_APP = MCP_APP_PATHS(':appIdentifier')
 
