@@ -610,9 +610,9 @@ export const ERROR_CODES = [
   'invalid_cursor',
   // Identity, and the limit that has to exist before it.
   /**
-   * Too many attempts. The details carry `retry_after_ms`, for the reason
-   * `publisher_busy` carries it: a refusal that names a state and no action
-   * leaves the caller to busy-loop, which on *this* code is the attack.
+   * Too many attempts. The details carry `retry_after_ms` (`Retry-After` in
+   * seconds), as `publisher_busy` does: a refusal that names a state and no
+   * action leaves the caller to busy-loop, which on *this* code is the attack.
    *
    * It must be answerable **before** any password verification. A limiter that
    * refuses after argon2 has run has not removed the denial of service, it has
