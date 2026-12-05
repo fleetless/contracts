@@ -47,9 +47,6 @@
     "src/rest.ts": {
       "lines": 2312
     },
-    "src/routes.ts": {
-      "lines": 4651
-    },
     "test/assets-sync-request.test.ts": {
       "codenames": 1
     },
