@@ -26,8 +26,8 @@ export type JournalManifestScope = z.infer<typeof journalManifestScope>
 
 const uuidRowTable = z.enum([
   'assets', 'audit_events', 'job_runs', 'oidc_interactions',
-  'organization_exports', 'ops_notification_jobs', 'console_oauth_codes',
-  'waitlist', 'waitlist_invitations', 'waitlist_invitation_proofs', 'waitlist_consents',
+  'organization_exports', 'ops_notification_jobs', 'console_oauth_codes', 'app_user_tokens',
+  'developer_login_codes', 'waitlist', 'waitlist_invitations', 'waitlist_invitation_proofs', 'waitlist_consents',
 ])
 /**
  * The operator mail effects that concern the waiting list. The outbox and its
@@ -110,7 +110,7 @@ const sweepKinds = [
   'ops_event.retention', 'ops_global_event.retention', 'operator_audit.retention',
   'oidc_interaction.expire', 'mcp_interaction.expire', 'mcp_central_interaction.expire',
   'mcp_client.expire', 'mcp_central_client.expire', 'console_interaction.expire',
-  'console_code.expire', 'waitlist.retention',
+  'console_code.expire', 'waitlist.retention', 'app_user_token.expire', 'developer_login_code.expire',
 ] as const
 const explicitKinds = ['history.slug_delete', 'robot_assets.clear'] as const
 export const journalManifestBatch = z.union([
@@ -178,6 +178,7 @@ const nonOrganizationScope: Record<string, JournalManifestScope['kind']> = {
   'mcp_central_client.expire': 'central_mcp',
   'console_interaction.expire': 'console_oauth',
   'console_code.expire': 'console_oauth',
+  'developer_login_code.expire': 'console_oauth',
   'ops_global_event.retention': 'global_ops_event',
   'operator_audit.retention': 'operator_audit',
   'waitlist.retention': 'waitlist',
@@ -251,7 +252,8 @@ export const journalManifestBinding = z.strictObject({
   }
   const allowedRows: Partial<Record<JournalManifestScope['kind'], (row: JournalManifestRow) => boolean>> = {
     central_mcp: (row) => row.type.startsWith('central_mcp_'),
-    console_oauth: (row) => row.type === 'console_interaction' || (row.type === 'uuid_row' && row.table === 'console_oauth_codes'),
+    console_oauth: (row) => row.type === 'console_interaction'
+      || (row.type === 'uuid_row' && (row.table === 'console_oauth_codes' || row.table === 'developer_login_codes')),
     global_ops_event: (row) => row.type === 'global_ops_event' || (row.type === 'uuid_row' && row.table === 'ops_notification_jobs'),
     operator_audit: (row) => row.type === 'global_operator_audit' || row.type === 'org_operator_audit',
     waitlist: isWaitlistMember,

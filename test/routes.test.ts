@@ -1439,7 +1439,7 @@ describe('the per-app MCP surface', () => {
       expect(r.audience, `${key(r)} is not addressed to an app's own users`).toBe('client')
       expect(r.response, 'the transport speaks JSON-RPC and declares no contracts shape').toBeNull()
       expect(r.params.map((p) => p.name), `${key(r)} does not take the app identifier`).toEqual(['appIdentifier'])
-      expect([...r.errors].sort(), `${key(r)} refuses on a different list from its siblings`).toEqual(
+      expect([...r.errors].filter((c) => c !== 'rate_limited').sort(), `${key(r)} refuses on a different list from its siblings`).toEqual(
         ['forbidden', 'not_found', 'unauthorized'],
       )
       expect(r.errors, `${key(r)} hands an anonymous caller the switch's state`).not.toContain('mcp_disabled')
@@ -1542,7 +1542,7 @@ describe('the per-app MCP surface', () => {
     expect(r.response, 'a 302 carries no body').toBeNull()
     // #98: an unset `mcp_login_url` falls back to the hosted sign-in, so the
     // `409 target_state_conflict` for a missing URL is gone.
-    expect([...r.errors].sort()).toEqual(['not_found'])
+    expect([...r.errors].sort()).toEqual(['not_found', 'rate_limited'])
     expect(r.notes ?? '', 'the row does not name the hosted fallback').toContain('/app/:appIdentifier/mcp/:interaction')
     const notes = r.notes ?? ''
     expect(notes, 'the row does not name the app URL it redirects to').toContain('mcp_login_url')
@@ -1552,15 +1552,15 @@ describe('the per-app MCP surface', () => {
   })
 
   /**
-   * **The token row lists no code, and that is a claim rather than an empty
-   * cell.** Every refusal it makes is RFC 6749 §5.2's flat shape, the app-level
+   * **The token row lists the limiter's code only (#1418), and that is a claim.**
+   * Every other refusal it makes is RFC 6749 §5.2's flat shape, the app-level
    * ones included — so the row has to say so, or a reader cannot tell a
    * deliberate silence from a row somebody forgot to fill in. This is the pair
    * the per-app OIDC callback pin is built on, and for the same reason.
    */
-  it('leaves the token row with no apiError code, and says where its refusals go instead', () => {
+  it('leaves the token row with no apiError code but the limit, and says where its refusals go instead', () => {
     const r = ROUTES.find((x) => key(x) === `POST ${APP_PATHS.token}`)!
-    expect([...r.errors], 'the token endpoint answers an apiError now; the row must say which code').toEqual([])
+    expect([...r.errors], 'the token endpoint answers another apiError now; the row must say which code').toEqual(['rate_limited'])
     expect(r.status).toBe(200)
     expect(r.response, 'the token endpoint declares no response shape').not.toBeNull()
     const notes = r.notes ?? ''

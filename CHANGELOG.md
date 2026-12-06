@@ -9,6 +9,51 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`app_user_token.expire`, a deletion journal kind** (fleetless/fleetless#1418):
+  the cloud's sweep of expired app-user tokens (invitations, verifications,
+  resets, sign-in codes, two-factor challenges and the password-failure
+  ledger) journals each batch per organization, as `oidc_interaction.expire`
+  does. Its manifest names `uuid_row` members of the new table value
+  `app_user_tokens`.
+- **`developer_login_code.expire`, a deletion journal kind**
+  (fleetless/fleetless#1418): the cloud's sweep of expired console and MCP
+  sign-in codes journals each batch, as `console_code.expire` does, in the
+  `console_oauth` scope with no organization. Its manifest names `uuid_row`
+  members of the new table value `developer_login_codes`.
+
+### Changed
+
+- **Limits on eight more routes** (fleetless/fleetless#1418). `POST /mcp`
+  and `POST /mcp/:appIdentifier`, the three OAuth authorize routes, the three
+  OAuth token routes and the `/realtime` and `/bridge` upgrades now say
+  `rateLimited: true`, name `rate_limited` among their errors, and state the
+  limit and the answer in their notes. The MCP endpoints count per
+  unexpired credential the cloud signed; without one, an expired token
+  included, a request counts per network at an app's endpoint and not at all
+  at the central one. The token routes and `POST /console/support/token`
+  count per presented code, refresh token or grant, whatever the network (a
+  request naming none, per network), and answer the limit in the `apiError`
+  envelope, as `register` already did. On `/bridge` a frame past its type's budget is read later, not
+  dropped, and a frame of a type the cloud does not know is ignored on a
+  budget of its own.
+- **`POST /api/client/login`'s note** (fleetless/fleetless#1418): ten wrong
+  passwords in an hour, or thirty in a day, pause an account's password
+  sign-in; the answer stays `401 invalid_credentials`, for the right password
+  too, until the window empties or a reset or password change ends it. Every
+  attempt on an app runs the same database statements, whatever the address.
+  An address with no account has a budget of its own, kept under a keyed hash
+  of the address, so each count reads only its own address's or account's
+  attempts.
+- **`rate_limited` says when in the header too** (fleetless/fleetless#1418):
+  where its details carry `retry_after_ms`, a `Retry-After` header carries
+  the same wait in whole seconds, rounded up.
+- **`GET /healthz`'s note** (fleetless/fleetless#1418): the body names the
+  database only among the dependencies, and an Enterprise instance leaves out
+  the release (`environment`, `version`, `commit`); the probes run at most
+  once every 5 seconds.
+
 ## [22.0.0] — 2026-12-04
 
 ### Added

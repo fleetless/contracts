@@ -60,8 +60,8 @@ export const mcpOauthRoutes: readonly RouteEntry[] = [
   {
     method: 'GET', path: '/mcp/oauth/authorize', section: 'mcp',
     summary: 'Starts an MCP sign-in and redirects the browser to the identify card.',
-    audience: 'client', auth: 'none', rateLimited: false, ownerTier: false, status: 302,
-    params: [], query: oauthAuthorizeQuery, request: null, response: null, errors: [], transport: 'http',
+    audience: 'client', auth: 'none', rateLimited: true, ownerTier: false, status: 302,
+    params: [], query: oauthAuthorizeQuery, request: null, response: null, errors: ['rate_limited'], transport: 'http',
     notes:
       '**The query schema is what this endpoint accepts, not what it parses**: the handler reads it parameter by parameter because the ' +
       'answers differ, and one parse would collapse them. ' +
@@ -77,12 +77,13 @@ export const mcpOauthRoutes: readonly RouteEntry[] = [
       'be a public client (`token_endpoint_auth_method` absent or `none`). A valid document is cached for its `Cache-Control: max-age`, ' +
       'clamped to 5 min … 24 h (1 h without one); a failed fetch caches nothing and aborts with `invalid_client` and the cause. The fetches ' +
       'of one address share a bucket of 5 and one more a minute — a cache hit spends nothing — and a refused fetch is `invalid_client` too, ' +
-      'answered in the handler rather than by a preHandler, which is why `rateLimited` is `false`. \n\n`redirect_uri` is matched exactly. ' +
+      'answered in the handler, apart from the route\'s own limit below. \n\n`redirect_uri` is matched exactly. ' +
       'The loopback-port wildcard of RFC 8252 §7.3 applies to the central client, whose URIs are configured ahead of time, and to a ' +
       'metadata-document client, whose static document cannot name the port a native client binds: a loopback `http` URI there may differ ' +
       'from a listed one in its port only. A client that registered itself seconds ago can name the port it bound, so it gets no wildcard. ' +
       'Nothing about the person is decided here — the next card asks for an email address, or a passkey, and the steps ' +
-      'after it resolve the account; this route knows only the client.',
+      'after it resolve the account; this route knows only the client. \n\n**Limit**: 60 authorize requests at once, then one a second, per network, before anything is read or written. Past it a browser gets a ' +
+      '`429` page and any other caller `429 rate_limited`, both with `Retry-After`; nothing redirects.',
   },
   {
     method: 'GET', path: '/mcp/oauth/interaction/:id', section: 'mcp',
@@ -121,15 +122,16 @@ export const mcpOauthRoutes: readonly RouteEntry[] = [
   {
     method: 'POST', path: '/mcp/oauth/token', section: 'mcp',
     summary: 'Exchanges an MCP authorization code for an access token.',
-    audience: 'client', auth: 'none', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'client', auth: 'none', rateLimited: true, ownerTier: false, status: 200,
     params: [], query: null, request: oauthTokenRequest, response: oauthTokenResponse,
-    errors: [], transport: 'http',
+    errors: ['rate_limited'], transport: 'http',
     notes:
       '`authorization_code` mints an `mcp_session` access token bound to the central resource and a refresh token; `refresh_token` rotates that pair, ' +
       'and the presented refresh token is consumed — a second presentation revokes the session, as on `/api/auth/refresh`. The refresh token lives ninety days ' +
       'from its last use and is bound to the `client_id` it was issued to. A refresh re-reads the Fleetless user, so a removed account cannot refresh. ' +
-      'Refusals are RFC 6749 §5.2\'s `oauthError`, so this route emits none of the codes in this reference. The code is single-use, PKCE-verified, and its ' +
-      '`resource` must match the audience it was authorized for; a `resource` on a refresh must match the session\'s audience, and is checked before the token is consumed.',
+      'Refusals are RFC 6749 §5.2\'s `oauthError`, so this route emits none of the codes in this reference but the limit\'s. The code is single-use, PKCE-verified, and its ' +
+      '`resource` must match the audience it was authorized for; a `resource` on a refresh must match the session\'s audience, and is checked before the token is consumed. ' +
+      '\n\n**Limit**: 5 requests at once, then one every 300 ms, per presented code or refresh token, whatever the network: a hosted client exchanges and refreshes for all of its users from its own servers. A request with neither counts per network. Past it the answer is `429 rate_limited` in the `apiError` envelope with `Retry-After`, the one refusal here that is not an `oauthError`, as at `register`.',
   },
 ]
 
@@ -138,9 +140,9 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
   {
     method: 'POST', path: '/mcp', section: 'mcp',
     summary: 'The central MCP endpoint: a stateless Streamable HTTP transport carrying the robot and console tool catalogs.',
-    audience: 'client', auth: 'in_handler', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'client', auth: 'in_handler', rateLimited: true, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: null,
-    errors: ['unauthorized', 'forbidden'], transport: 'http',
+    errors: ['unauthorized', 'forbidden', 'rate_limited'], transport: 'http',
     notes:
       'JSON-RPC over MCP\'s Streamable HTTP, so neither the request nor the response is a shape contracts describes; the tool arguments and ' +
       'results are the schemas in each tool definition. **Fleetless users only** — an app\'s users reach their own app endpoint instead. ' +
@@ -154,7 +156,10 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
       'caller is at the wrong server — and per-app sign-in mints exactly such tokens, so the two states must not share a word. ' +
       '`mcp_access_denied` is gone with the per-user override and the ' +
       'group flag it read: every Fleetless user has MCP access here. Stateless: a fresh transport per request, no session id, nothing ' +
-      'survives the call.',
+      'survives the call. \n\n**Limit**, shared with every app\'s endpoint: 60 requests at once, then one every 250 ms, per unexpired ' +
+      'credential this cloud signed (by its subject, whatever the network, so the users of one hosted client do not share a budget). ' +
+      'A request without one, an expired token included, meets no limit here: the header and the signature alone answer it `401`. ' +
+      'Past the limit the answer is `429 rate_limited` with `details.retry_after_ms` and `Retry-After`, before anything is read from the database.',
   },
 
 
@@ -162,9 +167,9 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
   {
     method: 'POST', path: MCP_APP.endpoint, section: 'mcp',
     summary: "One app's MCP endpoint: the same stateless Streamable HTTP transport, carrying that app's robots.",
-    audience: 'client', auth: 'in_handler', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'client', auth: 'in_handler', rateLimited: true, ownerTier: false, status: 200,
     params: [APP_IDENTIFIER], query: null, request: null, response: null,
-    errors: ['not_found', 'unauthorized', 'forbidden'], transport: 'http',
+    errors: ['not_found', 'unauthorized', 'forbidden', 'rate_limited'], transport: 'http',
     notes:
       'JSON-RPC over MCP\'s Streamable HTTP, so neither the request nor the response is a shape contracts describes — exactly as `POST /mcp` ' +
       'is, and stateless for the same reason: a fresh transport per request, no session id, nothing surviving the call. **App users only.** ' +
@@ -186,7 +191,10 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
       'access token names its client, and the standing consent is re-read here on every request exactly as the account is, so ' +
       '`DELETE /api/client/mcp/grants/:clientId` and its developer twin bite at the next call rather than when the token expires. `403 ' +
       'forbidden` is a token that verifies and is not this app\'s user: another app\'s session, a Fleetless user\'s central `mcp_session`, ' +
-      'an account that is `blocked` or still `pending_verification`, or a foreign `Origin`.',
+      'an account that is `blocked` or still `pending_verification`, or a foreign `Origin`. \n\n**Limit**: the central endpoint\'s, ' +
+      'in the same buckets, so one person\'s central and app sessions share one budget. A request without an unexpired credential this ' +
+      'cloud signed, an expired token included, counts per network here: 120 at once, then one every 50 ms, since this endpoint reads ' +
+      'the app before the bearer. `429 rate_limited` past either.',
   },
   {
     method: 'GET', path: MCP_APP.endpoint, section: 'mcp',
@@ -280,9 +288,9 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
   {
     method: 'GET', path: MCP_APP.authorize, section: 'mcp',
     summary: "Starts an MCP sign-in and redirects the browser to the app's own login page, or to the hosted one.",
-    audience: 'client', auth: 'none', rateLimited: false, ownerTier: false, status: 302,
+    audience: 'client', auth: 'none', rateLimited: true, ownerTier: false, status: 302,
     params: [APP_IDENTIFIER], query: oauthAuthorizeQuery, request: null, response: null,
-    errors: ['not_found'], transport: 'http',
+    errors: ['not_found', 'rate_limited'], transport: 'http',
     notes:
       'The same query as `GET /mcp/oauth/authorize`, read the same way — parameter by parameter, because the answers differ and one parse ' +
       'would collapse them. \n\n**This route renders no page.** It writes an interaction — ten minutes, as the OIDC ones live ' +
@@ -302,22 +310,24 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
       'off" and "mistyped"; that argument does not survive the caller being anonymous. This route takes no credential, so the extra code ' +
       'was readable by anyone who could type an identifier, and it handed back precisely the existence distinction every neighbouring ' +
       'route collapses. `mcp_disabled` survives only where the caller has already proved they belong to the app — the two decision routes ' +
-      'under `/api/client/mcp/interactions/:id`.',
+      'under `/api/client/mcp/interactions/:id`. \n\n**Limit**: the central authorize\'s, per network and route; past it `429 rate_limited`, ' +
+      'and a `429` page for a browser.',
   },
   {
     method: 'POST', path: MCP_APP.token, section: 'mcp',
     summary: "Exchanges one app's MCP authorization code for an access token.",
-    audience: 'client', auth: 'none', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'client', auth: 'none', rateLimited: true, ownerTier: false, status: 200,
     params: [APP_IDENTIFIER], query: null, request: oauthTokenRequest, response: oauthTokenResponse,
-    errors: [], transport: 'http',
+    errors: ['rate_limited'], transport: 'http',
     notes:
       '`authorization_code`, PKCE-verified and single-use, and `refresh_token`, which rotates the pair the exchange minted; the refresh token lives ninety days from its last use, is bound to its client and to this app, and a refresh re-reads the app user\'s status and their standing consent to the client, so a block or a withdrawn consent ends the session at its next refresh at the latest. ' +
       '**The `aud` is this app\'s endpoint URL on the canonical public base**, and the code\'s `resource` must match ' +
       'it — that is the whole of what stops a token minted for one app being spent at another\'s endpoint. \n\n**Every refusal is RFC 6749 ' +
-      '§5.2\'s `oauthError`, so this route emits none of the codes in this reference — including the ones about the app.** An unknown ' +
+      '§5.2\'s `oauthError`, so this route emits none of the codes in this reference but the limit\'s — including the ones about the app.** An unknown ' +
       'identifier and a switched-off app are `invalid_client` here, not the `404` and `403` the authorize route beside it answers. The ' +
       'difference is who reads the answer: authorize is walked by a browser and its refusal is read by a person, while this endpoint is ' +
       'called by a client\'s own code in the middle of a flow, and handing that code an envelope its OAuth library cannot parse turns a clean ' +
-      'refusal into an unexplained crash.',
+      'refusal into an unexplained crash. \n\n**Limit**: the central token endpoint\'s, per presented grant (per network for a request with none); `429 ' +
+      'rate_limited` with `Retry-After` past it, which a client reads by its status.',
   },
 ]

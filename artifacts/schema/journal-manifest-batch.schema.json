@@ -25,7 +25,9 @@
             "mcp_central_client.expire",
             "console_interaction.expire",
             "console_code.expire",
-            "waitlist.retention"
+            "waitlist.retention",
+            "app_user_token.expire",
+            "developer_login_code.expire"
           ]
         },
         "cutoff_at": {
@@ -67,6 +69,8 @@
                       "organization_exports",
                       "ops_notification_jobs",
                       "console_oauth_codes",
+                      "app_user_tokens",
+                      "developer_login_codes",
                       "waitlist",
                       "waitlist_invitations",
                       "waitlist_invitation_proofs",
@@ -831,6 +835,8 @@
                       "organization_exports",
                       "ops_notification_jobs",
                       "console_oauth_codes",
+                      "app_user_tokens",
+                      "developer_login_codes",
                       "waitlist",
                       "waitlist_invitations",
                       "waitlist_invitation_proofs",
