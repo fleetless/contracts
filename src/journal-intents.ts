@@ -94,6 +94,9 @@ const branches = [
   // Expired app-user tokens (fleetless/fleetless#1418): invitations, verifications, resets, sign-in codes, two-factor
   // challenges and the password-failure ledger, a day after they were written at the earliest, per organization.
   captured('app_user_token.expire', z.strictObject({ ...org, ...batch })),
+  // Expired console and MCP sign-in codes of developers (fleetless/fleetless#1418), an address with no account
+  // included, a day after they were written at the earliest. They belong to no organization.
+  captured('developer_login_code.expire', z.strictObject(batch)),
   plain('instance.serial_lock', serial),
   plain('instance.serial_rotate_old', serial),
   plain('instance.license_revoke', z.strictObject({ instance_id: uuid, license_id: uuid })),

@@ -98,7 +98,9 @@ The additional `ops_global_event.retention` branch captures an exact protected
 batch without an invented organization ID; `ops_event.retention` still requires
 its organization. `app_user_token.expire` (fleetless/fleetless#1418) is shaped
 like `oidc_interaction.expire`: organization and batch ids, and `uuid_row`
-members of `app_user_tokens`. This delta is implemented, and the corrected Cloud template
+members of `app_user_tokens`. `developer_login_code.expire` (the same issue)
+is shaped like `console_code.expire`: batch ids only, the `console_oauth` scope,
+and `uuid_row` members of `developer_login_codes`. This delta is implemented, and the corrected Cloud template
 enum now agrees with Contracts. Registry source paths stay outside intent IDs.
 
 Cloud `c76fbeb1913b737b6f51c0edf0015870687b8bdd` closes the protected

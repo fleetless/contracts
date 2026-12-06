@@ -17,6 +17,11 @@ version.
   ledger) journals each batch per organization, as `oidc_interaction.expire`
   does. Its manifest names `uuid_row` members of the new table value
   `app_user_tokens`.
+- **`developer_login_code.expire`, a deletion journal kind**
+  (fleetless/fleetless#1418): the cloud's sweep of expired console and MCP
+  sign-in codes journals each batch, as `console_code.expire` does, in the
+  `console_oauth` scope with no organization. Its manifest names `uuid_row`
+  members of the new table value `developer_login_codes`.
 
 ### Changed
 
