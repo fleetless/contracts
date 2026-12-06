@@ -37,8 +37,10 @@ version.
   passwords in an hour, or thirty in a day, pause an account's password
   sign-in; the answer stays `401 invalid_credentials`, for the right password
   too, until the window empties or a reset or password change ends it. Every
-  attempt on an app runs the same database statements, whatever the address,
-  and its count reads only the failures that still count.
+  attempt on an app runs the same database statements, whatever the address.
+  An address with no account has a budget of its own, kept under a keyed hash
+  of the address, so each count reads only its own address's or account's
+  attempts.
 - **`rate_limited` says when in the header too** (fleetless/fleetless#1418):
   where its details carry `retry_after_ms`, a `Retry-After` header carries
   the same wait in whole seconds, rounded up.
