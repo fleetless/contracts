@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [22.1.0] — 2026-12-06
+
 ### Added
 
 - **`app_user_token.expire`, a deletion journal kind** (fleetless/fleetless#1418):
