@@ -285,7 +285,7 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
       'and that is the dialect a caller of one expects — so it emits none of the codes in this reference but the limit\'s. Proof of possession is checked before ' +
       'the replay check, and the single-use consume is atomic, so exactly one caller ever mints. The Org Admins membership is re-read here: the ' +
       'code was minted earlier, and a user moved out in between must not get a console session. \n\n**Limit**: 5 at once, then one every ' +
-      '300 ms, per presented code, whatever the network; past it `429 rate_limited` (`apiError`) with `Retry-After`. Keyed by the code ' +
+      '300 ms, per presented code, whatever the network (a request without one per network); past it `429 rate_limited` (`apiError`) with `Retry-After`. Keyed by the code ' +
       'alone because every console sign-in reaches this route from the console server\'s one address.',
   },
   {
@@ -295,7 +295,7 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
     params: [], query: null, request: supportTokenRequest, response: supportTokenResponse, errors: ['rate_limited'], transport: 'http',
     notes:
       'Called by the console\'s own server, never by a browser — server to server only, exactly like `/console/oauth/token` beside it, and ' +
-      'limited the same way: 5 at once, then one every 300 ms, per presented grant, whatever the network, since every support sign-in ' +
+      'limited the same way: 5 at once, then one every 300 ms, per presented grant, whatever the network (a request without one per network), since every support sign-in ' +
       'reaches this route from the console server\'s one address; past it `429 rate_limited` with `Retry-After`. ' +
       '`rate_limited` is the one code in this reference it can still answer, from the limiter itself, before the route\'s own dialect ' +
       'applies. Every other refusal uses the same RFC 6749 §5.2 flat `oauthError` shape, so this emits no other code in this reference: ' +

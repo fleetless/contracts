@@ -131,7 +131,7 @@ export const mcpOauthRoutes: readonly RouteEntry[] = [
       'from its last use and is bound to the `client_id` it was issued to. A refresh re-reads the Fleetless user, so a removed account cannot refresh. ' +
       'Refusals are RFC 6749 §5.2\'s `oauthError`, so this route emits none of the codes in this reference but the limit\'s. The code is single-use, PKCE-verified, and its ' +
       '`resource` must match the audience it was authorized for; a `resource` on a refresh must match the session\'s audience, and is checked before the token is consumed. ' +
-      '\n\n**Limit**: 5 requests at once, then one every 300 ms, per presented code or refresh token, whatever the network: a hosted client exchanges and refreshes for all of its users from its own servers. Past it the answer is `429 rate_limited` in the `apiError` envelope with `Retry-After`, the one refusal here that is not an `oauthError`, as at `register`.',
+      '\n\n**Limit**: 5 requests at once, then one every 300 ms, per presented code or refresh token, whatever the network: a hosted client exchanges and refreshes for all of its users from its own servers. A request with neither counts per network. Past it the answer is `429 rate_limited` in the `apiError` envelope with `Retry-After`, the one refusal here that is not an `oauthError`, as at `register`.',
   },
 ]
 
@@ -156,10 +156,10 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
       'caller is at the wrong server — and per-app sign-in mints exactly such tokens, so the two states must not share a word. ' +
       '`mcp_access_denied` is gone with the per-user override and the ' +
       'group flag it read: every Fleetless user has MCP access here. Stateless: a fresh transport per request, no session id, nothing ' +
-      'survives the call. \n\n**Limit**, shared with every app\'s endpoint: 60 requests at once, then one every 250 ms, per credential ' +
-      'this cloud signed (by its subject, whatever the network, so the users of one hosted client do not share a budget); 120 at once, ' +
-      'then one every 50 ms, per network for a request without one. Past it the answer is `429 rate_limited` with ' +
-      '`details.retry_after_ms` and `Retry-After`, before anything is read from the database.',
+      'survives the call. \n\n**Limit**, shared with every app\'s endpoint: 60 requests at once, then one every 250 ms, per unexpired ' +
+      'credential this cloud signed (by its subject, whatever the network, so the users of one hosted client do not share a budget). ' +
+      'A request without one, an expired token included, meets no limit here: the header and the signature alone answer it `401`. ' +
+      'Past the limit the answer is `429 rate_limited` with `details.retry_after_ms` and `Retry-After`, before anything is read from the database.',
   },
 
 
@@ -192,7 +192,9 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
       '`DELETE /api/client/mcp/grants/:clientId` and its developer twin bite at the next call rather than when the token expires. `403 ' +
       'forbidden` is a token that verifies and is not this app\'s user: another app\'s session, a Fleetless user\'s central `mcp_session`, ' +
       'an account that is `blocked` or still `pending_verification`, or a foreign `Origin`. \n\n**Limit**: the central endpoint\'s, ' +
-      'in the same buckets, so one person\'s central and app sessions share one budget; `429 rate_limited` past it.',
+      'in the same buckets, so one person\'s central and app sessions share one budget. A request without an unexpired credential this ' +
+      'cloud signed, an expired token included, counts per network here: 120 at once, then one every 50 ms, since this endpoint reads ' +
+      'the app before the bearer. `429 rate_limited` past either.',
   },
   {
     method: 'GET', path: MCP_APP.endpoint, section: 'mcp',
@@ -325,7 +327,7 @@ export const mcpEndpointRoutes: readonly RouteEntry[] = [
       'identifier and a switched-off app are `invalid_client` here, not the `404` and `403` the authorize route beside it answers. The ' +
       'difference is who reads the answer: authorize is walked by a browser and its refusal is read by a person, while this endpoint is ' +
       'called by a client\'s own code in the middle of a flow, and handing that code an envelope its OAuth library cannot parse turns a clean ' +
-      'refusal into an unexplained crash. \n\n**Limit**: the central token endpoint\'s, per presented grant; `429 ' +
+      'refusal into an unexplained crash. \n\n**Limit**: the central token endpoint\'s, per presented grant (per network for a request with none); `429 ' +
       'rate_limited` with `Retry-After` past it, which a client reads by its status.',
   },
 ]
