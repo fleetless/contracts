@@ -182,3 +182,26 @@ describe('package 3 protected manifest wire', () => {
     expect((contracts as any).journalManifestEntry.safeParse({ ...shared, version_ids: ['version-1', 'version-1'] }).success).toBe(false)
   })
 })
+
+describe('expired developer sign-in codes (fleetless/fleetless#1418)', () => {
+  const binding = contracts.journalManifestBinding
+  const validateBinding = validateArtifact('journal-manifest-binding')
+  const code = { type: 'uuid_row', table: 'developer_login_codes', id: uuid, row_generation: uuid, membership_kind: 'affected' }
+  const sweep = (scope: unknown, members: unknown[], ids: Record<string, unknown> = { batch_id: uuid, cutoff_at: at, policy_revision: 1 }) => ({
+    intent: { operation_id: uuid, kind: 'developer_login_code.expire', ids },
+    manifest: { schema: 'fleetless.deletion-manifest.v1', environment: 'production', generation: 1, operation_id: uuid, manifest_id: uuid,
+      scope, entries: [], rows: members, batches: [{ batch_id: uuid, kind: 'developer_login_code.expire', cutoff_at: at, policy_revision: 1, rows: members }] },
+  })
+
+  it('binds a batch of code row IDs in the console sign-in scope, with no organization', () => {
+    const value = sweep({ kind: 'console_oauth' }, [code])
+    expect(binding.safeParse(value).success, JSON.stringify(binding.safeParse(value).error?.issues)).toBe(true)
+    expect(validateBinding(value), JSON.stringify(validateBinding.errors)).toBe(true)
+  })
+
+  it('refuses an organization, another scope and another table\'s rows', () => {
+    expect(binding.safeParse(sweep({ kind: 'organization', org_id: uuid }, [code], { org_id: uuid, batch_id: uuid, cutoff_at: at, policy_revision: 1 })).success).toBe(false)
+    expect(binding.safeParse(sweep({ kind: 'central_mcp' }, [code])).success).toBe(false)
+    expect(binding.safeParse(sweep({ kind: 'console_oauth' }, [{ ...code, table: 'app_user_tokens' }])).success).toBe(false)
+  })
+})

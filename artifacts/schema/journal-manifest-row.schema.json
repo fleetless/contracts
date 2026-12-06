@@ -26,6 +26,7 @@
             "ops_notification_jobs",
             "console_oauth_codes",
             "app_user_tokens",
+            "developer_login_codes",
             "waitlist",
             "waitlist_invitations",
             "waitlist_invitation_proofs",
