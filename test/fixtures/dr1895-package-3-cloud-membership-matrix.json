@@ -22,6 +22,7 @@
     "mcp_central_client.expire":"central_mcp",
     "console_interaction.expire":"console_oauth",
     "console_code.expire":"console_oauth",
+    "developer_login_code.expire":"console_oauth",
     "ops_global_event.retention":"global_ops_event",
     "operator_audit.retention":"operator_audit",
     "waitlist.retention":"waitlist",
