@@ -2,7 +2,7 @@
   "pending": {},
   "files": {
     "scripts/export-schemas.ts": {
-      "lines": 2000
+      "lines": 2002
     },
     "scripts/internal-markers.mjs": {
       "lines": 696,
@@ -33,7 +33,7 @@
       "lines": 668
     },
     "src/index.ts": {
-      "lines": 1395
+      "lines": 1396
     },
     "src/plans.ts": {
       "lines": 733
@@ -51,7 +51,7 @@
       "codenames": 1
     },
     "test/routes.test.ts": {
-      "lines": 2483
+      "lines": 2484
     }
   },
   "functions": {
@@ -366,7 +366,7 @@
     },
     "test/routes.test.ts": {
       "describe(\"billing through Stripe (fleetless/fleetless#1355)\")": {
-        "lines": 204
+        "lines": 205
       },
       "describe(\"openapi hygiene\")": {
         "lines": 122

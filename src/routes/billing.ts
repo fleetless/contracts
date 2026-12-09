@@ -22,6 +22,7 @@ import {
   robotsRequestResponse,
   vatStatusResponse,
 } from '../billing.js'
+import { changeDiscardResponse } from '../billing-change-discard.js'
 import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD, BILLING_OFF, STRIPE } from './shared.js'
 
@@ -95,9 +96,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'Stripe\'s `invoices.createPreview` with the new quantity and a `proration_date`, `always_invoice` for more ' +
       'robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the ' +
       'robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
-      'cancellation stands, `locked` while the org is locked or an operator\'s contract end is the end in force, and ' +
-      '`one_change_at_a_time` while an ' +
-      'earlier change waits for its payment. An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or ' +
+      'cancellation stands, and `locked` while the org is locked or an operator\'s contract end is the end in force. A change that ' +
+      'waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or ' +
       'moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. ' +
       'The display\'s proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
       '`POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`. Robots may change while the switch to ' +
@@ -115,7 +115,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       '`subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
       'as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call ' +
       'Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; ' +
-      'nothing is applied until it succeeds. `failed`: nothing changed. `applied`: the webhook moves the org within seconds. An ' +
+      'nothing is applied until it succeeds, and when it does not the console discards the change (`POST ' +
+      '/api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An ' +
       'expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 ' +
       'target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: ' +
       'Stripe\'s `cancel_at` stays as it is, so the change never lifts or moves that end.',
@@ -143,8 +144,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'paid year\'s end (`effective: period_end`, no `proration_date`). One change per request: a plan change together with yearly → ' +
       'monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to ' +
       'monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
-      'corrected VAT ID lifts it, not a click), while a choice of what stays is stored, and while an earlier change waits for its ' +
-      'payment; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +
+      'corrected VAT ID lifts it, not a click), and while a choice of what stays is stored; a change that waits for its payment is ' +
+      'replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +
       'end in force; ' +
       '`no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names ' +
       'Plus\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
@@ -224,6 +225,23 @@ export const billingRoutes: readonly RouteEntry[] = [
       'Releasing the cancellation arms the next end that still stands, the VAT check\'s or an operator\'s contract end, whichever ' +
       'comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with ' +
       'the same `operation_key` answers the first result.',
+  },
+  {
+    method: 'POST', path: '/api/billing/change/discard', section: 'billing',
+    summary: 'Discards the change of robots, plan or billing period that waits for its payment.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: null, response: changeDiscardResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
+    transport: 'http',
+    notes:
+      'A change counts only when its payment succeeded. A robots or plan change whose charge was declined, or whose 3-D Secure ' +
+      'confirmation failed or was cancelled, waits at Stripe with an open invoice (`pending_if_incomplete`); the console calls this ' +
+      'when the payment step ends without success or its dialog closes while the change waits. The cloud voids that invoice, which ' +
+      'discards Stripe\'s pending update: the robots, plan and period stay as they were, and nothing is charged or booked. ' +
+      '`discarded` when this call voided it, `nothing_waiting` when no change waits (paid, discarded or lapsed meanwhile); a repeat ' +
+      'answers `nothing_waiting`. The cloud discards a change still waiting after an hour itself. `409 target_state_conflict` with ' +
+      'rule `no_subscription` without one. A support session answers `403 support_forbidden`. Recorded in the audit log ' +
+      '(`billing.change_discarded`).',
   },
   {
     method: 'POST', path: '/api/billing/portal', section: 'billing',

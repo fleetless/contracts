@@ -1239,6 +1239,7 @@ export type {
   BillingConflictDetails,
 } from './billing.js'
 export { billingFixtures, BILLING_FIXTURE_CASES, fixtureDisplay } from './fixtures/billing/index.js'
+export { changeDiscardResponse, type ChangeDiscardResponse } from './billing-change-discard.js'
 export type { BillingFixtureCase } from './fixtures/billing/index.js'
 
 export { controllerRegisterAddress, controllerRegisterPrivacyContact, controllerRegisterRepresentative,

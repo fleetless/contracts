@@ -21,7 +21,7 @@
         "state": {
           "type": "string",
           "const": "action_required",
-          "description": "The bank wants a confirmation (3-D Secure). Nothing is applied until it is given."
+          "description": "The bank wants a confirmation (3-D Secure), or Stripe.js shows a decline. Nothing is applied until it succeeds; when it does not, the console discards the change (`POST /api/billing/change/discard`)."
         },
         "client_secret": {
           "type": "string",
@@ -53,7 +53,7 @@
         "state": {
           "type": "string",
           "const": "failed",
-          "description": "The charge failed (`pending_if_incomplete`): nothing changed."
+          "description": "The charge failed (`pending_if_incomplete`): nothing changed. The change waits until the console discards it (`POST /api/billing/change/discard`), a new change replaces it, or the cloud discards it after an hour."
         },
         "hosted_invoice_url": {
           "anyOf": [

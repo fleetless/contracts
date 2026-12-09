@@ -525,13 +525,13 @@ const appliedResult = z.object({
   state: z.literal('applied').meta({ description: 'Stripe applied the change and, where one was due, the charge succeeded. The webhook moves the org.' }),
 }).strict()
 const actionRequiredResult = z.object({
-  state: z.literal('action_required').meta({ description: 'The bank wants a confirmation (3-D Secure). Nothing is applied until it is given.' }),
+  state: z.literal('action_required').meta({ description: 'The bank wants a confirmation (3-D Secure), or Stripe.js shows a decline. Nothing is applied until it succeeds; when it does not, the console discards the change (`POST /api/billing/change/discard`).' }),
   client_secret: z.string().min(1).meta({ description: 'The payment\'s client secret, for Stripe.js `handleNextAction`.' }),
   publishable_key: stripePublishableKey,
   hosted_invoice_url: z.url().meta({ description: 'Stripe\'s hosted page of the open invoice, where the payment can be finished as well.' }),
 }).strict()
 const failedResult = z.object({
-  state: z.literal('failed').meta({ description: 'The charge failed (`pending_if_incomplete`): nothing changed.' }),
+  state: z.literal('failed').meta({ description: 'The charge failed (`pending_if_incomplete`): nothing changed. The change waits until the console discards it (`POST /api/billing/change/discard`), a new change replaces it, or the cloud discards it after an hour.' }),
   hosted_invoice_url: z.url().nullable().meta({ description: 'Stripe\'s hosted page of the invoice, to pay it another way; `null` when Stripe voided it.' }),
   decline_message: z.string().min(1).nullable().meta({ description: 'Stripe\'s reason, for the dialog (`The bank declined it.`); `null` when Stripe gave none.' }),
 }).strict()
