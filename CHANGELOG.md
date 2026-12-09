@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [22.2.0] — 2026-12-09
+
 ### Added
 
 - **`POST /api/billing/change/discard`** (fleetless/fleetless#1355): a change
