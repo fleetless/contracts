@@ -17,6 +17,11 @@ version.
   console discards the waiting change; the cloud voids its open invoice at
   Stripe, which discards Stripe's pending update. Owner tier; answers
   `changeDiscardResponse` (`discarded` or `nothing_waiting`).
+- **`billingView.waiting_change_invoice`** (fleetless/fleetless#1355): the
+  open invoice of a change that waits for its payment, or `null` when none
+  waits. An applied change whose SEPA debit still runs is an ordinary open
+  invoice and not this. Fixtures `view.changeWaiting` and
+  `view.sepaChangeSettling`.
 
 ### Changed
 
