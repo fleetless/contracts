@@ -15,6 +15,7 @@ import {
 import { legalDocumentReference } from './legal.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
+import { waitingChangeInvoice } from './billing-change-discard.js'
 export { purchaseOperationKey } from './purchase-operation-key.js'
 export { confirmationProof } from './confirmation-proof.js'
 export type { ConfirmationProof } from './confirmation-proof.js'
@@ -945,6 +946,7 @@ export const billingView = z.object({
   payment_method_expiry: cardExpiry.nullable().meta({ description: 'The card\'s expiry, shown next to the label; `null` for a method without one.' }),
   billed_to: billedTo.nullable().meta({ description: 'Who is billed; `null` before the first purchase.' }),
   invoices: z.array(billingInvoice).max(24).meta({ description: 'Newest first, at most 24.' }),
+  waiting_change_invoice: waitingChangeInvoice,
   banners: z.array(billingBanner).meta({ description: 'What the page says above everything, most urgent first.' }),
 }).strict().superRefine((value, ctx) => {
   const subscribed = value.status !== 'none'

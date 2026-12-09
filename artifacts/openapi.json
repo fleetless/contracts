@@ -17205,6 +17205,18 @@
             },
             "description": "Newest first, at most 24."
           },
+          "waiting_change_invoice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^in_[A-Za-z0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open invoice of a change that waits for its payment; `null` when none waits (fleetless/fleetless#1355). An applied change whose SEPA debit still runs is an ordinary open invoice and not this."
+          },
           "banners": {
             "type": "array",
             "items": {
@@ -17514,6 +17526,7 @@
           "payment_method_expiry",
           "billed_to",
           "invoices",
+          "waiting_change_invoice",
           "banners"
         ],
         "additionalProperties": false

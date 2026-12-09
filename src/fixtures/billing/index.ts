@@ -74,6 +74,8 @@ export const billingFixtures = {
     cancelScheduled: states.billingViewCancelScheduled,
     cycleScheduled: states.billingViewCycleScheduled,
     unavailable: states.billingViewUnavailable,
+    changeWaiting: states.billingViewChangeWaiting,
+    sepaChangeSettling: states.billingViewSepaChangeSettling,
   },
   checkout: {
     request: actions.checkoutSessionRequestPro,

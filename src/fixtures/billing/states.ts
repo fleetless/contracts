@@ -191,7 +191,7 @@ const openInvoice: BillingInvoice = {
 export const billingViewBasic: BillingView = {
   available: true, plan: 'basic', cycle: null, robots_paid: 1, robots_in_use: 1, price_per_robot_cents: null, status: 'none',
   cancel_at_period_end: false, period_end: null, next_invoice: null, next_invoice_if_kept: null, payment_method_label: null,
-  payment_method_expiry: null, billed_to: null, invoices: [], banners: [],
+  payment_method_expiry: null, billed_to: null, invoices: [], waiting_change_invoice: null, banners: [],
 }
 
 /** Plus, 2 robots, monthly, paid by SEPA Direct Debit. */
@@ -204,6 +204,7 @@ export const billingViewPlus: BillingView = {
     period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Plus, 2 robots', plan: 'plus', robots: 2, total_cents: 4522, tax_cents: 722,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0010/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0010',
   }],
+  waiting_change_invoice: null,
   banners: [],
 }
 
@@ -211,7 +212,8 @@ export const billingViewPlus: BillingView = {
 export const billingViewPro: BillingView = {
   available: true, plan: 'pro', cycle: 'monthly', robots_paid: 4, robots_in_use: 4, price_per_robot_cents: PRO_MONTH, status: 'active',
   cancel_at_period_end: false, period_end: PERIOD_END, next_invoice: { at: PERIOD_END, amounts: amounts(11600, 2204) }, next_invoice_if_kept: null,
-  payment_method_label: PAYMENT_METHOD, payment_method_expiry: PAYMENT_METHOD_EXPIRY, billed_to: billedToDe, invoices: invoicesPro, banners: [],
+  payment_method_label: PAYMENT_METHOD, payment_method_expiry: PAYMENT_METHOD_EXPIRY, billed_to: billedToDe, invoices: invoicesPro, waiting_change_invoice: null,
+  banners: [],
 }
 
 /** Pro as a developer reads it: the same tiles and invoices, without `Pay` or hosted invoice pages. */
@@ -326,4 +328,28 @@ export const billingViewCycleScheduled: BillingView = {
 export const billingViewUnavailable: BillingView = {
   ...billingViewBasic,
   available: false,
+}
+
+/** A robot added to Pro whose card was declined: the change waits for its payment, not applied (#1355). */
+const waitingChangeInvoice: BillingInvoice = {
+  id: 'in_fixture0020', number: 'FL-2026-0020', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
+  period_end: PERIOD_END, reason: 'subscription_update', description: '1 robot added', plan: 'pro', robots: 5, total_cents: 2038, tax_cents: 325,
+  invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0020/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0020',
+}
+export const billingViewChangeWaiting: BillingView = {
+  ...billingViewPro,
+  invoices: [waitingChangeInvoice, ...invoicesPro],
+  waiting_change_invoice: waitingChangeInvoice.id,
+}
+
+/** Plus by SEPA Direct Debit, a robot added and applied while its debit still runs: an ordinary open invoice, nothing waits. */
+export const billingViewSepaChangeSettling: BillingView = {
+  ...billingViewPlus,
+  robots_paid: 3,
+  invoices: [{
+    id: 'in_fixture0021', number: 'FL-2026-0021', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
+    period_end: PERIOD_END, reason: 'subscription_update', description: '1 robot added', plan: 'plus', robots: 3, total_cents: 1131, tax_cents: 181,
+    invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0021/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0021',
+  }, ...billingViewPlus.invoices],
+  waiting_change_invoice: null,
 }

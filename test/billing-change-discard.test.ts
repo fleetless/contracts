@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
-import { ROUTES, changeDiscardResponse } from '../src/index.js'
+import { ROUTES, billingView, changeDiscardResponse } from '../src/index.js'
+import { billingFixtures as billing } from '../src/fixtures/billing/index.js'
 
 /** fleetless/fleetless#1355: a change of robots, plan or period counts only when its payment succeeded. */
 describe('discarding a change that waits for its payment', () => {
@@ -39,5 +40,15 @@ describe('discarding a change that waits for its payment', () => {
     // The robots answer the rule no more; the plan keeps it for its other cases (a cancellation, the switch to monthly).
     expect(route('POST /api/billing/robots/preview').notes).not.toContain('`one_change_at_a_time`')
     expect(route('POST /api/billing/plan/preview').notes).toContain('`one_change_at_a_time`')
+  })
+
+  it('the billing view names the waiting change\'s invoice, and only that one: a settling SEPA change is an ordinary open invoice', () => {
+    const waiting = billingView.parse(billing.view.changeWaiting)
+    expect(waiting.waiting_change_invoice).toBe(waiting.invoices[0]!.id)
+    expect(waiting.invoices[0]).toMatchObject({ status: 'open', reason: 'subscription_update' })
+    const settling = billingView.parse(billing.view.sepaChangeSettling)
+    expect(settling.invoices[0]).toMatchObject({ status: 'open', reason: 'subscription_update' })
+    expect(settling.waiting_change_invoice).toBeNull()
+    expect(billingView.safeParse({ ...billing.view.pro, waiting_change_invoice: 'pi_1' }).success).toBe(false)
   })
 })
