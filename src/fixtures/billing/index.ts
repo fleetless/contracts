@@ -32,6 +32,7 @@ import {
   robotsRequestResponse,
   vatStatusResponse,
 } from '../../billing.js'
+import { changeDiscardResponse } from '../../billing-change-discard.js'
 import { paymentProviderUnavailableDetails, planLimitDetails, robotsAbovePlanMaxDetails } from '../../errors.js'
 import { limitsResponse, orgPlan } from '../../plans.js'
 import * as actions from './actions.js'
@@ -126,6 +127,10 @@ export const billingFixtures = {
     resumeReleasedCancellation: actions.billingResumeReleasedCancellation,
     resumeReleasedSwitch: actions.billingResumeReleasedSwitch,
   },
+  discard: {
+    discarded: actions.changeDiscarded,
+    nothingWaiting: actions.changeNothingWaiting,
+  },
   portal: actions.billingPortalResponseOk,
   refusals: {
     belowRobotsInUse: actions.billingConflictBelowRobotsInUse,
@@ -185,6 +190,7 @@ export const BILLING_FIXTURE_CASES: readonly BillingFixtureCase[] = [
   ...group('cancel', billingResumeResponse, {
     resumeReleasedCancellation: f.cancel.resumeReleasedCancellation, resumeReleasedSwitch: f.cancel.resumeReleasedSwitch,
   }),
+  ...group('discard', changeDiscardResponse, { discarded: f.discard.discarded, nothingWaiting: f.discard.nothingWaiting }),
   { name: 'portal', schema: billingPortalResponse, value: f.portal },
   ...group('refusals', billingConflictDetails, {
     belowRobotsInUse: f.refusals.belowRobotsInUse, previewStale: f.refusals.previewStale, oneChangeAtATime: f.refusals.oneChangeAtATime,

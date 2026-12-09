@@ -37,6 +37,7 @@ import {
   type VatStatusResponse,
 } from '../../billing.js'
 import type { PaymentProviderUnavailableDetails, PlanLimitDetails, RobotsAbovePlanMaxDetails } from '../../errors.js'
+import type { ChangeDiscardResponse } from '../../billing-change-discard.js'
 import { PLANS, type PlanChangeKeep } from '../../plans.js'
 import {
   CLIENT_SECRET_CHECKOUT,
@@ -306,6 +307,12 @@ export const billingResumeRequestPro: BillingResumeRequest = { operation_key: OP
 export const billingResumeReleasedCancellation: BillingResumeResponse = { released: 'cancellation' }
 /** `Keep yearly`: the scheduled switch to monthly is released. */
 export const billingResumeReleasedSwitch: BillingResumeResponse = { released: 'switch_to_monthly' }
+
+/** `POST /api/billing/change/discard`: the waiting change's invoice voided. */
+export const changeDiscarded: ChangeDiscardResponse = { state: 'discarded' }
+
+/** `POST /api/billing/change/discard`: no change waited (paid, discarded or lapsed meanwhile). */
+export const changeNothingWaiting: ChangeDiscardResponse = { state: 'nothing_waiting' }
 
 const CHANGE_ID = 'd1e2f3a4-1355-4b5c-8d6e-7f8091a2b3c4'
 

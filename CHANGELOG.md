@@ -9,6 +9,22 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`POST /api/billing/change/discard`** (fleetless/fleetless#1355): a change
+  of robots, plan or billing period counts only when its payment succeeded.
+  When the charge is declined, or 3-D Secure fails or is cancelled, the
+  console discards the waiting change; the cloud voids its open invoice at
+  Stripe, which discards Stripe's pending update. Owner tier; answers
+  `changeDiscardResponse` (`discarded` or `nothing_waiting`).
+
+### Changed
+
+- **A waiting change no longer refuses the next one**
+  (fleetless/fleetless#1355): the robots and plan previews and changes drop
+  `one_change_at_a_time` for a change that waits for its payment; the new
+  change replaces it. The rule stays for its other cases.
+
 ## [22.1.0] — 2026-12-06
 
 ### Added

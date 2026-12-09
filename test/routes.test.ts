@@ -2262,6 +2262,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     'GET /api/billing/vat-status',
     'POST /api/billing/cancel',
     'POST /api/billing/cancel/preview',
+    'POST /api/billing/change/discard',
     'POST /api/billing/checkout/session',
     'POST /api/billing/plan',
     'POST /api/billing/plan/preview',
@@ -2400,7 +2401,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
   it('names the conflict rules the cloud answers on the billing routes (Task 16)', () => {
     const rules: Record<string, readonly string[]> = {
       'POST /api/billing/checkout/session': ['subscription_exists', 'locked'],
-      'POST /api/billing/robots/preview': ['below_robots_in_use', 'unchanged', 'no_subscription', 'cancel_scheduled', 'locked', 'one_change_at_a_time'],
+      'POST /api/billing/robots/preview': ['below_robots_in_use', 'unchanged', 'no_subscription', 'cancel_scheduled', 'locked'],
       'POST /api/billing/robots': ['preview_stale'],
       'POST /api/billing/plan/preview': ['one_change_at_a_time', 'unchanged', 'locked', 'no_subscription'],
       'POST /api/billing/plan': ['keep_required', 'preview_stale'],
