@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [22.3.0] — 2026-12-11
+
 ### Added
 
 - **`GET /api/billing/adaptive-pricing`** (fleetless/fleetless#1474): whether
