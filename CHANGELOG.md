@@ -9,6 +9,25 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`GET /api/billing/adaptive-pricing`** (fleetless/fleetless#1474): whether
+  the owner's purchase now may offer Stripe's Adaptive Pricing. Owner tier;
+  answers `adaptivePricingResponse` (`{ adaptive_pricing: boolean }`), `true`
+  only while the cloud's switch is on and the console's own server names a
+  buyer country outside the EU and the EEA.
+- **`BUYER_COUNTRY_HEADER`** (fleetless/fleetless#1474):
+  `fleetless-buyer-country`, the buyer's country that only the console's
+  server sends, from Cloudflare's `CF-IPCountry`. The cloud ignores it on a
+  request that carries `X-Forwarded-Host`, so a call through `api.` offers no
+  Adaptive Pricing.
+
+### Changed
+
+- **`POST /api/billing/checkout/session`** (fleetless/fleetless#1474): the
+  session states `adaptive_pricing.enabled` by the same rule as
+  `GET /api/billing/adaptive-pricing`.
+
 ## [22.2.0] — 2026-12-09
 
 ### Added

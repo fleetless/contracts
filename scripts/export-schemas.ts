@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
-  legalOfferListQuery, legalOfferSummary, legalOfferListResponse, legalOfferDisplayRequest,
-  legalOfferDecisionRequest, legalOfferDecisionLookupQuery, legalOfferDecisionSnapshot,
-  legalOfferDisplayResponse, legalOfferDecisionResult, legalOfferConflictDetails,
+  legalOfferListQuery, legalOfferSummary, legalOfferListResponse, legalOfferDisplayRequest, legalOfferDecisionRequest,
+  legalOfferDecisionLookupQuery, legalOfferDecisionSnapshot, legalOfferDisplayResponse, legalOfferDecisionResult, legalOfferConflictDetails,
 } from '../src/legal-offers.js'
 import {
   journalV2ActivationCheckpointBody, journalV2ActivationCheckpoint,
@@ -11,6 +10,7 @@ import {
 } from '../src/journal-seals.js'
 import { journalIntentV2Body, journalIntentV2 } from '../src/journal-intents.js'
 import { changeDiscardResponse } from '../src/billing-change-discard.js'
+import { adaptivePricingResponse } from '../src/billing-adaptive-pricing.js'
 import { journalMirrorAttempt, journalExportItem, journalMixedExport, journalEvidenceRef, journalAccessProof, journalReplayReceiptBody, journalReplayReceipt } from '../src/journal-restore.js'
 import { journalManifestScope, journalManifestRow, journalManifestEntry, journalManifestBatch, journalDeletionManifest, journalManifestIntentProjection, journalManifestBinding } from '../src/journal-manifests.js'
 /**
@@ -885,7 +885,7 @@ export const exportedSchemas = {
   'billing-resume-request': billingResumeRequest,
   'scheduled-change': scheduledChange,
   'billing-resume-response': billingResumeResponse,
-  'change-discard-response': changeDiscardResponse,
+  'change-discard-response': changeDiscardResponse, 'adaptive-pricing-response': adaptivePricingResponse,
   'billing-portal-response': billingPortalResponse,
   'robots-request-response': robotsRequestResponse,
   'invoice-status': invoiceStatus,
@@ -1436,7 +1436,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'checkout-session-response', 'vat-status-response', 'robots-preview-response', 'robots-change-response', 'plan-turns-off',
   'plan-preview-response', 'plan-change-confirm-response', 'cancel-preview-response', 'billing-cancel-response',
   'plan-change-prepare-response', 'billing-portal-response', 'robots-request-response', 'invoice-status', 'invoice-reason', 'billing-invoice', 'card-expiry', 'scheduled-change',
-  'billing-resume-response', 'change-discard-response',
+  'billing-resume-response', 'change-discard-response', 'adaptive-pricing-response',
   'billed-to', 'billing-banner', 'billing-view', 'billing-conflict-rule', 'billing-conflict-details',
   'payment-provider-unavailable-details', 'robots-above-plan-max-details',
 

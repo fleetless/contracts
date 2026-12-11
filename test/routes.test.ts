@@ -2258,7 +2258,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     return route
   }
   const BILLING = [
-    'GET /api/billing',
+    'GET /api/billing', 'GET /api/billing/adaptive-pricing',
     'GET /api/billing/vat-status',
     'POST /api/billing/cancel',
     'POST /api/billing/cancel/preview',
@@ -2355,7 +2355,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     // The move to Basic answers 503 billing_unavailable when its C.4 record cannot be stored or verified durably.
     const toBasic = ['POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change']
     expect(off).toEqual([
-      ...BILLING.filter((k) => !['GET /api/billing', 'GET /api/billing/vat-status', 'POST /api/billing/robots/request', 'POST /api/billing/stripe/webhook'].includes(k)),
+      ...BILLING.filter((k) => !['GET /api/billing', 'GET /api/billing/adaptive-pricing', 'GET /api/billing/vat-status', 'POST /api/billing/robots/request', 'POST /api/billing/stripe/webhook'].includes(k)),
       ...toBasic,
     ].sort())
     const stripe = ROUTES.filter((x) => x.errors.includes('payment_provider_unavailable')).map(key).sort()
