@@ -10910,7 +10910,7 @@
             }
           }
         },
-        "description": "Refused `403 plan_purchase_closed` while paid plans are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by the platform (`migration`); a `plan_ended` lock is no refusal, the purchase lifts it. `400 robots_above_plan_max` above 100 robots. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × `robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, plan, robots and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
+        "description": "Refused `403 plan_purchase_closed` while paid plans are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by the platform (`migration`); a `plan_ended` lock is no refusal, the purchase lifts it. `400 robots_above_plan_max` above 100 robots. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × `robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, plan, robots and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10959,6 +10959,44 @@
           }
         },
         "description": "From Stripe's verification (`tax_id.verification`) as the webhook mirrored it; this cloud makes no VIES call of its own. `none` without an EU VAT ID: Germany pays 19 % either way, outside the EU nothing is checked."
+      }
+    },
+    "/api/billing/adaptive-pricing": {
+      "get": {
+        "operationId": "get_api_billing_adaptive_pricing",
+        "summary": "Whether the owner's purchase now may offer Stripe's Adaptive Pricing.",
+        "tags": [
+          "billing"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/adaptive-pricing-response"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "`true` only while this cloud's switch is on and the console's own server names a buyer country outside the EU and the EEA; `fleetless-buyer-country` is ignored on any request that carries `X-Forwarded-Host`, so a call through `api.` answers `false`."
       }
     },
     "/api/billing/robots/preview": {
@@ -13921,6 +13959,19 @@
         },
         "required": [
           "token"
+        ],
+        "additionalProperties": false
+      },
+      "adaptive-pricing-response": {
+        "type": "object",
+        "properties": {
+          "adaptive_pricing": {
+            "type": "boolean",
+            "description": "`true` only while the cloud's switch is on and the console's own server names a buyer country outside the EU and the EEA."
+          }
+        },
+        "required": [
+          "adaptive_pricing"
         ],
         "additionalProperties": false
       },

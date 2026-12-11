@@ -1238,9 +1238,9 @@ export type {
   BillingConflictRule,
   BillingConflictDetails,
 } from './billing.js'
-export { billingFixtures, BILLING_FIXTURE_CASES, fixtureDisplay } from './fixtures/billing/index.js'
+export { billingFixtures, BILLING_FIXTURE_CASES, fixtureDisplay, type BillingFixtureCase } from './fixtures/billing/index.js'
 export { changeDiscardResponse, type ChangeDiscardResponse, waitingChangeInvoice } from './billing-change-discard.js'
-export type { BillingFixtureCase } from './fixtures/billing/index.js'
+export { adaptivePricingResponse, type AdaptivePricingResponse, BUYER_COUNTRY_HEADER } from './billing-adaptive-pricing.js'
 
 export { controllerRegisterAddress, controllerRegisterPrivacyContact, controllerRegisterRepresentative,
   controllerRegisterWrite, controllerRegisterOrgRecord, controllerRegisterOrgResponse } from './controller-register.js'

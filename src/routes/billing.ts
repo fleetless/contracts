@@ -23,6 +23,7 @@ import {
   vatStatusResponse,
 } from '../billing.js'
 import { changeDiscardResponse } from '../billing-change-discard.js'
+import { adaptivePricingResponse } from '../billing-adaptive-pricing.js'
 import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD, BILLING_OFF, STRIPE } from './shared.js'
 
@@ -73,7 +74,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, ' +
       'loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a ' +
       'Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a ' +
-      'support session `403 support_forbidden`.',
+      'support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as ' +
+      '`GET /api/billing/adaptive-pricing`; a call through `api.` states `false`.',
   },
   {
     method: 'GET', path: '/api/billing/vat-status', section: 'billing',
@@ -84,6 +86,16 @@ export const billingRoutes: readonly RouteEntry[] = [
     notes:
       'From Stripe\'s verification (`tax_id.verification`) as the webhook mirrored it; this cloud makes no VIES ' +
       'call of its own. `none` without an EU VAT ID: Germany pays 19 % either way, outside the EU nothing is checked.',
+  },
+  {
+    method: 'GET', path: '/api/billing/adaptive-pricing', section: 'billing',
+    summary: "Whether the owner's purchase now may offer Stripe's Adaptive Pricing.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: null, response: adaptivePricingResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required'], transport: 'http',
+    notes:
+      '`true` only while this cloud\'s switch is on and the console\'s own server names a buyer country outside the EU and the EEA; ' +
+      '`fleetless-buyer-country` is ignored on any request that carries `X-Forwarded-Host`, so a call through `api.` answers `false`.',
   },
   {
     method: 'POST', path: '/api/billing/robots/preview', section: 'billing',

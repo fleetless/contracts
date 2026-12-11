@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "adaptive_pricing": {
+      "type": "boolean",
+      "description": "`true` only while the cloud's switch is on and the console's own server names a buyer country outside the EU and the EEA."
+    }
+  },
+  "required": [
+    "adaptive_pricing"
+  ],
+  "additionalProperties": false
+}
