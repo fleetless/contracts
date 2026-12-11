@@ -21,6 +21,9 @@ version.
   server sends, from Cloudflare's `CF-IPCountry`. The cloud ignores it on a
   request that carries `X-Forwarded-Host`, so a call through `api.` offers no
   Adaptive Pricing.
+- **`payload_too_large`** (fleetless/fleetless#1474): `413`, answered by the
+  console's own server on the checkout it forwards to the cloud, for a body
+  above 16 KiB, before the cloud is called.
 
 ### Changed
 
