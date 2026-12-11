@@ -1228,6 +1228,15 @@ export const ERROR_CODES = [
    * the same `operation_key` reuses the idempotency key and charges nothing twice.
    */
   'payment_provider_unavailable',
+  /**
+   * `413`: the request body is larger than the route takes. Answered by the
+   * console's own server for `POST /api/billing/checkout/session` on the
+   * console's origin, which it forwards to the cloud
+   * (fleetless/fleetless#1474), for a body above 16 KiB, before the body is
+   * read whole and before the cloud is called. Nothing changed; retrying the
+   * same body does not help.
+   */
+  'payload_too_large',
 
   // 2026-10-05 — the datapoint series key (#185).
   /**
