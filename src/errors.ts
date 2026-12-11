@@ -1237,6 +1237,13 @@ export const ERROR_CODES = [
    * same body does not help.
    */
   'payload_too_large',
+  /**
+   * `502`: the cloud did not answer. Answered by the console's own server on
+   * the console's origin, for the two routes it forwards to the cloud
+   * (fleetless/fleetless#1474), when the cloud did not answer within 15 s.
+   * A retry may succeed; the checkout's `operation_key` makes it safe.
+   */
+  'cloud_unreachable',
 
   // 2026-10-05 — the datapoint series key (#185).
   /**

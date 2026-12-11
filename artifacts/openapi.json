@@ -10900,7 +10900,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `robots_above_plan_max`, `target_state_conflict`, `rate_limited`, `plan_purchase_closed`, `legal_acceptance_required`, `payload_too_large`, `billing_unavailable`, `payment_provider_unavailable`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `robots_above_plan_max`, `target_state_conflict`, `rate_limited`, `plan_purchase_closed`, `legal_acceptance_required`, `payload_too_large`, `cloud_unreachable`, `billing_unavailable`, `payment_provider_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10986,7 +10986,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `cloud_unreachable`.",
             "content": {
               "application/json": {
                 "schema": {
