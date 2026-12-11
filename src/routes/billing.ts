@@ -60,7 +60,7 @@ export const billingRoutes: readonly RouteEntry[] = [
     summary: 'Creates an embedded Stripe Checkout Session for Plus or Pro and returns its client secret.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
     params: [], query: null, request: checkoutSessionRequest, response: checkoutSessionResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', 'payload_too_large', ...BILLING_OFF, ...STRIPE],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', 'payload_too_large', 'cloud_unreachable', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
       'On the console\'s origin, whose server forwards it to the cloud, a body above 16 KiB answers ' +
@@ -94,7 +94,7 @@ export const billingRoutes: readonly RouteEntry[] = [
     summary: "Whether the owner's purchase now may offer Stripe's Adaptive Pricing.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: null, response: adaptivePricingResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'cloud_unreachable'], transport: 'http',
     notes:
       '`true` only while this cloud\'s switch is on and the console\'s own server names a buyer country outside the EU and the EEA; ' +
       '`fleetless-buyer-country` is ignored on any request that carries `X-Forwarded-Host`, so a call through `api.` answers `false`.',

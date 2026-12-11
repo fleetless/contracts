@@ -7204,6 +7204,7 @@
         "plan_purchase_closed",
         "legal_acceptance_required",
         "payload_too_large",
+        "cloud_unreachable",
         "billing_unavailable",
         "payment_provider_unavailable"
       ],
@@ -7251,7 +7252,8 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "tier_required"
+        "tier_required",
+        "cloud_unreachable"
       ],
       "transport": "http",
       "notes": "`true` only while this cloud's switch is on and the console's own server names a buyer country outside the EU and the EEA; `fleetless-buyer-country` is ignored on any request that carries `X-Forwarded-Host`, so a call through `api.` answers `false`."

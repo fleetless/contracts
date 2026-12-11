@@ -24,6 +24,9 @@ version.
 - **`payload_too_large`** (fleetless/fleetless#1474): `413`, answered by the
   console's own server on the checkout it forwards to the cloud, for a body
   above 16 KiB, before the cloud is called.
+- **`cloud_unreachable`** (fleetless/fleetless#1474): `502`, answered by the
+  console's own server on both routes it forwards to the cloud, when the cloud
+  did not answer within 15 s.
 
 ### Changed
 
