@@ -273,7 +273,7 @@
             "not_basic",
             "address_taken"
           ],
-          "description": "`not_owner`: only an owner applies. `not_basic`: the organisation is not on Basic. `address_taken`: the address holds Academic or an open application elsewhere."
+          "description": "`not_owner`: only an owner applies. `not_basic`: the organization is not on Basic. `address_taken`: the address holds Academic or an open application elsewhere."
         }
       },
       "required": [
