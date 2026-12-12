@@ -36,6 +36,10 @@ version.
     stays on Basic after the end date.
   - For the extension, `404 not_found` while Academic does not run, and
     `403 forbidden` for an owner other than the account that activated it.
+- The Academic views' address (`academicView`, `academicCodeResponse.sent_to`)
+  takes the shape sign-up accepts (no whitespace, one `@`, a dot in the
+  domain, at most 320 characters), not `z.email()`'s ASCII-only one, so an
+  owner such as `jörg@lab.example` or `ina@uni-köln.de` parses.
 - `orgPlan.academic`, required: `{ starts_on, ends_on }` while Academic runs
   (Pro, no subscription), else `null`. A consumer that builds an `orgPlan` by
   hand adds the field.

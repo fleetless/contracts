@@ -14366,8 +14366,7 @@
           "sent_to": {
             "type": "string",
             "maxLength": 320,
-            "format": "email",
-            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
             "description": "The address the code went to: the signed-in owner's own."
           },
           "expires_at": {
@@ -14484,8 +14483,7 @@
               "address": {
                 "type": "string",
                 "maxLength": 320,
-                "format": "email",
-                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
                 "description": "The viewer's sign-in address, where the code goes."
               },
               "institution": {
@@ -14529,8 +14527,7 @@
               "address": {
                 "type": "string",
                 "maxLength": 320,
-                "format": "email",
-                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
                 "description": "The applicant's address; the decision is mailed there."
               },
               "institution_text": {
@@ -14692,8 +14689,7 @@
               "address": {
                 "type": "string",
                 "maxLength": 320,
-                "format": "email",
-                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
                 "description": "The viewer's sign-in address, where the code goes when applying again."
               },
               "institution": {

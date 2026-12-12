@@ -74,8 +74,12 @@ export const academicWebsite = z.url({ protocol: /^https$/, hostname: z.regexes.
  */
 const plainText = /^[^\u0000-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069]*$/
 
-/** A sign-in address as the views show it; bounded like the package's other addresses. */
-const address = z.email().max(320)
+/**
+ * A sign-in address as the views show it, in the shape sign-up accepts (`local@domain.tld`, no whitespace, one `@`),
+ * so an owner such as `jörg@lab.example` or `ina@uni-köln.de` reads as Academic does. `z.email()` is ASCII-only and
+ * would refuse the cloud's own answer for them. Bounded like the package's other addresses.
+ */
+const address = z.string().max(320).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)
 
 /** A six-digit Academic code as the owner typed it. */
 export const academicCode = z.string().regex(/^[0-9]{6}$/).meta({ description: 'The six-digit code from the mail.' })

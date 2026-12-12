@@ -5,8 +5,7 @@
     "sent_to": {
       "type": "string",
       "maxLength": 320,
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
       "description": "The address the code went to: the signed-in owner's own."
     },
     "expires_at": {
