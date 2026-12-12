@@ -268,6 +268,9 @@ describe('the Academic routes', () => {
       expect(route(k).notes, k).toContain('By an owner other than the account that activated it, or once that account is no longer an owner: `403 forbidden`')
     }
     expect(route('POST /api/org/academic/application').notes).toContain('`503 billing_unavailable`')
+    // The cloud answers Stripe's refusals with 502, as on every billing route.
+    expect(route('POST /api/org/academic/application').notes).toContain('`502 payment_provider_unavailable`')
+    expect(route('POST /api/org/academic/application').notes).not.toContain('`503 payment_provider_unavailable`')
     for (const k of ['POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change']) {
       expect(route(k).notes, k).toContain('Locked `plan_ended` by a Fleetless Academic end: the org is on Pro at its robots without a subscription')
     }
