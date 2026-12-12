@@ -97,6 +97,9 @@ const branches = [
   // Expired console and MCP sign-in codes of developers (fleetless/fleetless#1418), an address with no account
   // included, a day after they were written at the earliest. They belong to no organization.
   captured('developer_login_code.expire', z.strictObject(batch)),
+  // Fleetless Academic (fleetless/fleetless#1458; journalled as cloud.retention.academic.v1): ended grants,
+  // decided applications and spent codes past their retention, per organization.
+  captured('academic.retention', z.strictObject({ ...org, ...batch })),
   plain('instance.serial_lock', serial),
   plain('instance.serial_rotate_old', serial),
   plain('instance.license_revoke', z.strictObject({ instance_id: uuid, license_id: uuid })),

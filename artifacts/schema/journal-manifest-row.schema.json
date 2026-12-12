@@ -30,7 +30,10 @@
             "waitlist",
             "waitlist_invitations",
             "waitlist_invitation_proofs",
-            "waitlist_consents"
+            "waitlist_consents",
+            "academic_grants",
+            "academic_applications",
+            "academic_codes"
           ]
         },
         "id": {
