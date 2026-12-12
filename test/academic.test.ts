@@ -79,7 +79,7 @@ describe('the Academic requests', () => {
     for (const website of ['https://www.tum.de@evil.example/', 'https://u:p@tum.de/', 'https://evil.example\\@tum.de/']) {
       expect(a.safeParse({ ...unknown, website }).success, website).toBe(false)
     }
-    for (const text of ['a\u0000b', 'a\nb', 'a\u202Eb', 'a\u2066b']) expect(a.safeParse({ ...unknown, institution_text: text }).success, text).toBe(false)
+    for (const text of ['a\u0000b', 'a\nb', 'a\u202Eb', 'a\u2066b', 'a\u2028b', 'a\u2029b', 'a\u0085b']) expect(a.safeParse({ ...unknown, institution_text: text }).success, text).toBe(false)
   })
 
   it('publishes the website and name rules and the pairing in the JSON Schema too', () => {
@@ -107,6 +107,31 @@ describe('the Academic requests', () => {
     expect(academicEndRequest.safeParse({ keep: { ...keep, owners: [] } }).success).toBe(false)
     expect(academicChoiceRequest.safeParse({ keep }).success).toBe(true)
     expect(academicChoiceRequest.safeParse({}).success).toBe(false)
+  })
+})
+
+describe('the Academic plain-text rule', () => {
+  it('refuses the same characters in zod and in the published pattern, with or without a Unicode-aware engine', () => {
+    const schema = JSON.parse(readFileSync(new URL('../artifacts/schema/academic-application-request.schema.json', import.meta.url), 'utf8'))
+    const source: string = schema.properties.institution_text.allOf[0].pattern
+    expect(source).not.toContain('\\p{')
+    const plain = new RegExp(source)
+    const unicode = new RegExp(source, 'u')
+    const refused = (ch: string) => /\p{Cc}/u.test(ch) || ['\u2028', '\u2029'].includes(ch) || /[\u202A-\u202E\u2066-\u2069]/.test(ch)
+    const points = [...Array(0x10000).keys()].filter(cp => cp < 0xd800 || cp > 0xdfff).concat([0x1f916, 0xe0001, 0x10ffff])
+    for (const cp of points) {
+      const text = `a${String.fromCodePoint(cp)}b`
+      const ok = !refused(String.fromCodePoint(cp))
+      expect(plain.test(text), cp.toString(16)).toBe(ok)
+      expect(unicode.test(text), cp.toString(16)).toBe(ok)
+    }
+    // zod over every refused code point and their neighbours, and a sample of the rest (zod is slower than a bare RegExp).
+    const sample = points.filter(cp => cp < 0xa1 || (cp >= 0x2027 && cp <= 0x206a) || cp % 97 === 0 || cp > 0xffff)
+    for (const cp of sample) {
+      const text = `a${String.fromCodePoint(cp)}b`
+      expect(academicApplicationRequest.safeParse({ code: '123456', institution_text: text, website: 'https://lab.example.org' }).success, cp.toString(16))
+        .toBe(!refused(String.fromCodePoint(cp)))
+    }
   })
 })
 
