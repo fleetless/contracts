@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isoDateTime } from './common.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
+import { orgPlanAcademic } from './org-plan-academic.js'
 
 /**
  * The plan catalogue (fleetless/fleetless#1355, Stripe billing).
@@ -639,6 +640,7 @@ export const orgPlan = z.object({
     })
     .nullable()
     .meta({ description: 'Set only while the org is still on the beta; `null` for every other org.' }),
+  academic: orgPlanAcademic.nullable().meta({ description: 'Fleetless Academic while it runs (Pro, no subscription), or `null`; plan writers then answer `academic_active`.' }),
   paid_plans: z.enum(['open', 'closed']).meta({
     description:
       'Whether this org may buy a paid plan. `open` when this cloud sells paid plans to every org, or Fleetless has unlocked this ' +
@@ -657,6 +659,7 @@ export const orgPlan = z.object({
   if (value.robots_paid !== null && value.limits.robots !== value.robots_paid) {
     ctx.addIssue({ code: 'custom', path: ['limits', 'robots'], message: 'The robot limit is the number paid for.' })
   }
+  if (value.academic !== null && (value.plan !== 'pro' || value.billing_status !== 'none')) ctx.addIssue({ code: 'custom', path: ['academic'], message: 'Academic is Pro without a subscription.' })
   if (value.billing_status === 'unpaid' && value.lock?.reason !== 'payment') {
     ctx.addIssue({ code: 'custom', path: ['lock'], message: 'An unpaid subscription locks the org for payment.' })
   }

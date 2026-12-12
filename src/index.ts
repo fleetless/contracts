@@ -1394,3 +1394,12 @@ export type {
   UpdateDeployTokenRequest,
   DeployTokenLimitDetails,
 } from './deploy-tokens.js'
+export {
+  ACADEMIC_ROBOTS, ACADEMIC_ACTION_DAYS, ACADEMIC_INSTITUTION_TEXT_MAX, academicConflictRule, academicConflictDetails, academicCode, academicCodePurpose,
+  academicCodeRequest, academicCodeResponse, academicApplicationRequest, academicExtendRequest, academicEndRequest, academicChoiceRequest,
+  academicUnavailableReason, academicView,
+  type AcademicConflictRule, type AcademicConflictDetails, type AcademicCodePurpose, type AcademicCodeRequest, type AcademicCodeResponse,
+  type AcademicApplicationRequest, type AcademicExtendRequest, type AcademicEndRequest, type AcademicChoiceRequest, type AcademicUnavailableReason,
+  type AcademicView,
+} from './academic.js'
+export { orgPlanAcademic, type OrgPlanAcademic } from './org-plan-academic.js'

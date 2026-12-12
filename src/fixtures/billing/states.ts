@@ -63,6 +63,7 @@ function orgPlanOf(plan: PlanId, robots: number, over: Partial<OrgPlan> & { usag
     pending_change: null,
     lock: null,
     switch: null,
+    academic: null,
     paid_plans: 'open',
     ...over,
   }
@@ -73,6 +74,16 @@ export const orgPlanBasic = orgPlanOf('basic', 1, { usage: usage({}) })
 export const orgPlanPaidPlansClosed = orgPlanOf('basic', 1, { usage: usage({}), paid_plans: 'closed' })
 export const orgPlanPlus = orgPlanOf('plus', 2, { usage: usage({ seats: 3, robots: 2, apps: 2, app_users: 22, asset_bytes: 900_000_000 }) })
 export const orgPlanPro = orgPlanOf('pro', 4, { usage: proUsage })
+/** Fleetless Academic: Pro with `ACADEMIC_ROBOTS` robots, no subscription, from Oct 1 to Sep 30. */
+export const orgPlanAcademic = orgPlanOf('pro', 3, {
+  usage: usage({ seats: 2, robots: 3, apps: 2, app_users: 30 }), cycle: null, billing_status: 'none',
+  academic: { starts_on: '2026-10-01', ends_on: '2027-09-30' },
+})
+/** Fleetless Academic ended on its end date over Basic's limits: Pro at its robots, locked `plan_ended`. */
+export const orgPlanAcademicLocked = orgPlanOf('pro', 3, {
+  usage: usage({ seats: 2, robots: 3, apps: 2, app_users: 30 }), cycle: null, billing_status: 'none',
+  lock: { reason: 'plan_ended', since: '2027-10-01T00:00:00Z' },
+})
 export const orgPlanPastDue = orgPlanOf('pro', 4, { usage: proUsage, billing_status: 'past_due', period_ends_at: NEXT_PERIOD_END })
 export const orgPlanLocked = orgPlanOf('pro', 4, {
   usage: proUsage, billing_status: 'unpaid', period_ends_at: NEXT_PERIOD_END, lock: { reason: 'payment', since: '2027-01-16T09:00:00Z' },
@@ -268,6 +279,19 @@ export const billingViewPlanEnded: BillingView = {
   billed_to: billedToDe,
   invoices: invoicesPro,
   banners: [{ kind: 'locked_plan_ended', plan: 'pro', ended_at: PERIOD_END, over_limit: ['robots', 'app_users', 'seats', 'apps'] }],
+}
+
+/**
+ * Fleetless Academic ended on Sep 30 without an extension or a choice, over
+ * Basic's limits: Pro at its 3 robots, no subscription, locked. Applying
+ * again comes first, then choosing what stays or buying Plus or Pro.
+ */
+export const billingViewAcademicLocked: BillingView = {
+  ...billingViewBasic,
+  plan: 'pro',
+  robots_paid: 3,
+  robots_in_use: 3,
+  banners: [{ kind: 'locked_academic_ended', ended_on: '2027-09-30', over_limit: ['robots', 'seats', 'apps'] }],
 }
 
 /**

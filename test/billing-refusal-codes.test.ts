@@ -31,6 +31,8 @@ describe('the refusals of the billing-details and checkout routes', () => {
       'POST /api/billing/plan/preview',
       'POST /api/billing/robots',
       'POST /api/billing/robots/preview',
+      'POST /api/org/academic/application',
+      'POST /api/org/academic/code',
       'POST /api/org/invitations',
       'POST /api/org/plan/change/prepare',
       'PUT /api/org/plan/change',

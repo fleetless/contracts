@@ -9,6 +9,51 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **Fleetless Academic** (fleetless/fleetless#1458): Pro's features with
+  `ACADEMIC_ROBOTS` (3) robots, free of charge, for 12 months, for an
+  organization on Basic whose owner signs in with the address of a research
+  institution. Seven routes, owner tier but for the read, each write refused
+  to a support session:
+  - `GET /api/org/academic` answers `academicView`: `closed`, `apply` (with
+    the recorded institution the address matches, or `null`), `pending`,
+    `active`, `ended_locked` or `unavailable` with its reason.
+  - `POST /api/org/academic/code` mails a six-digit code to the owner's own
+    address, for `apply` or `extend`.
+  - `POST /api/org/academic/application` spends it: a recorded institution
+    activates Academic at once, any other waits with `institution_text` and
+    an `https://` `website`.
+  - `POST /api/org/academic/extend` adds 12 months, from
+    `ACADEMIC_ACTION_DAYS` (30) days before the end.
+  - `POST /api/org/academic/end` ends it at once and moves the organization
+    to Basic; over Basic's limits it needs `keep`.
+  - `PUT` and `DELETE /api/org/academic/choice` store and withdraw what
+    stays on Basic after the end date.
+- `orgPlan.academic`, required: `{ starts_on, ends_on }` while Academic runs
+  (Pro, no subscription), else `null`. A consumer that builds an `orgPlan` by
+  hand adds the field.
+- `academicConflictDetails` with the rules `academic_not_basic`,
+  `academic_address_taken`, `academic_active`, `academic_pending`,
+  `academic_domain_mismatch`, `academic_too_early` (with `from`) and
+  `keep_required`; `academic_active` also joins `billingConflictRule`.
+- Two codes: `422 academic_code_invalid` (wrong, expired or spent code) and
+  `403 academic_closed` (the programme is not open yet).
+- The billing banner `locked_academic_ended`: Academic ended on its end date
+  over Basic's limits, and the organization is locked.
+- `academic` among the legal acceptance contexts: the Fleetless Academic
+  Conditions, accepted with an application's code, without a DPA.
+- Fixtures `orgPlan.academic`, `orgPlan.academicLocked` and
+  `view.academicLocked`.
+
+### Changed
+
+- **Plan writers refuse while Academic runs**: the checkout session, the
+  plan and robots previews and changes, cancel and its preview, resume, the
+  change discard, the move to Basic and its withdrawal, and
+  `PATCH /api/admin/orgs/:id/plan` answer `409 target_state_conflict` with
+  rule `academic_active`.
+
 ## [22.3.0] — 2026-12-11
 
 ### Added

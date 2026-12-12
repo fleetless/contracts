@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "academic_not_basic",
+    "academic_address_taken",
+    "academic_active",
+    "academic_pending",
+    "academic_domain_mismatch",
+    "academic_too_early",
+    "keep_required"
+  ]
+}

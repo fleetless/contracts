@@ -1358,6 +1358,12 @@ export const ERROR_CODES = [
    */
   'robots_above_plan_max',
 
+  // 2026-12-12 — Fleetless Academic (fleetless/fleetless#1458). Before the collections.
+  /** `422`: the Academic code is wrong, expired or spent; one attempt counted, after five `429 rate_limited`. No details. */
+  'academic_code_invalid',
+  /** `403`: Fleetless Academic is not open yet (the code and application routes; the read says `closed`). No details. */
+  'academic_closed',
+
   // 2026-11-04 — app collections.
   /**
    * `409`: the record cannot be deleted, or an import cannot delete it,

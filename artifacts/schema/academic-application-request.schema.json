@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[0-9]{6}$",
+      "description": "The six-digit code from the mail."
+    },
+    "institution_text": {
+      "description": "The university or research institution, as the applicant names it. Only when no recorded institution matches the address.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "website": {
+      "description": "The institution's website, `https://` only. Only together with `institution_text`.",
+      "type": "string",
+      "maxLength": 2048,
+      "format": "uri"
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}
