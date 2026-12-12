@@ -409,7 +409,8 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
       'Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org\'s choice before the switch; the display is ' +
       '`keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the ' +
       'plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the ' +
-      'org is already on Basic with no invoice open, and the choice of what stays lifts the lock. A paying org cancels through `POST /api/billing/cancel` ' +
+      'org is already on Basic with no invoice open, and the choice of what stays lifts the lock. Locked `plan_ended` by a Fleetless ' +
+      'Academic end: the org is on Pro at its robots without a subscription; the choice moves it to Basic and lifts the lock. A paying org cancels through `POST /api/billing/cancel` ' +
       'and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. ' +
       'Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while ' +
       'undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support ' +
@@ -426,7 +427,8 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     notes:
       'Owner tier, Basic only: requires the prepare\'s `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands ' +
       'on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in ' +
-      '`keep` is deleted. A beta org\'s choice takes effect at the switch date. An owner is never named in `keep` and always stays, ' +
+      '`keep` is deleted. Locked `plan_ended` by a Fleetless Academic end: the org is on Pro at its robots without a subscription; ' +
+      'the choice moves it to Basic and lifts the lock. A beta org\'s choice takes effect at the switch date. An owner is never named in `keep` and always stays, ' +
       'but counts against Basic\'s `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at ' +
       'most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with ' +
       'the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 ' +
@@ -483,15 +485,16 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     summary: "Mails a six-digit Fleetless Academic code to the signed-in owner's own address.",
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
     params: [], query: null, request: academicCodeRequest, response: academicCodeResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'academic_closed', 'legal_acceptance_required', 'target_state_conflict', 'rate_limited'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found', 'academic_closed', 'legal_acceptance_required', 'target_state_conflict', 'rate_limited'], transport: 'http',
     notes:
       'Owner tier. `apply` checks the application\'s rules first (`409 target_state_conflict` with rule `academic_not_basic`, ' +
       '`academic_address_taken`, `academic_active` or `academic_pending`, `academicConflictDetails`); `extend` only for the account that ' +
       'activated Academic, from its `actions_from` (rule `academic_too_early` with `from`). The code is valid 10 minutes for this org ' +
       'only, and a new one spends the previous one. `429 rate_limited` with `retry_after_ms` 60 s after the last code, and past the ' +
       'hourly and daily sums per account and per address; Academic codes never pause a sign-in. `403 academic_closed` until the programme ' +
-      'opens, `403 legal_acceptance_required` until an owner accepted the current Terms. A synthetic organization answers `403 ' +
-      'forbidden`, a support session `403 support_forbidden`.',
+      'opens, `403 legal_acceptance_required` until an owner accepted the current Terms. `extend` while Academic does not run for ' +
+      'the org: `404 not_found`. By an owner other than the account that activated it, or once that account is no longer an owner: ' +
+      '`403 forbidden`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.',
   },
   {
     method: 'POST', path: '/api/org/academic/application', section: 'org',
@@ -502,7 +505,8 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     notes:
       'Owner tier; the right code accepts the Fleetless Academic Conditions. An address of a recorded institution activates Academic ' +
       'at once and answers `active`: Pro with `ACADEMIC_ROBOTS` robots for 12 months, no subscription, open Checkout sessions expired ' +
-      'first (`503 payment_provider_unavailable` when Stripe does not expire one, nothing changed). From the lock after an Academic end ' +
+      'first (`503 payment_provider_unavailable` when Stripe does not expire one, nothing changed; `503 billing_unavailable` when ' +
+      'the org has open Checkout sessions and this cloud has no working Stripe key, nothing changed). From the lock after an Academic end ' +
       'it lifts the lock and keeps a robot limit above `ACADEMIC_ROBOTS`. Any other address needs `institution_text` and `website` and ' +
       'answers `pending`; Fleetless decides. `422 academic_code_invalid` for a wrong, expired or spent code (an attempt counted), `429 ' +
       'rate_limited` after five attempts. `409 target_state_conflict` (`academicConflictDetails`) with rule `academic_not_basic`, ' +
@@ -519,7 +523,8 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     notes:
       'Only the account that activated Academic, still an owner, from `actions_from`, `ACADEMIC_ACTION_DAYS` days before the end ' +
       '(`409 target_state_conflict` with rule `academic_too_early` and `from` before). The end moves 12 months on and a choice of what ' +
-      'stays made ahead is withdrawn. `404 not_found` when Academic does not run for the org. `422 academic_code_invalid` and `429 ' +
+      'stays made ahead is withdrawn. `404 not_found` when Academic does not run for the org. By an owner other than the account ' +
+      'that activated it, or once that account is no longer an owner: `403 forbidden`. `422 academic_code_invalid` and `429 ' +
       'rate_limited` as for the application. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.',
   },
   {

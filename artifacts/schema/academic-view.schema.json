@@ -23,6 +23,7 @@
         },
         "address": {
           "type": "string",
+          "maxLength": 320,
           "format": "email",
           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
           "description": "The viewer's sign-in address, where the code goes."
@@ -35,7 +36,8 @@
                 "name": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
                 }
               },
               "required": [
@@ -66,6 +68,7 @@
         },
         "address": {
           "type": "string",
+          "maxLength": 320,
           "format": "email",
           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
           "description": "The applicant's address; the decision is mailed there."
@@ -74,12 +77,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
+          "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$",
           "description": "The institution as the applicant named it."
         },
         "website": {
           "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https:\\/\\/[^\\s/?#@\\\\]+(?:[/?#]|$)",
           "format": "uri",
-          "description": "The institution's website as the applicant gave it."
+          "description": "The institution's website as the applicant gave it (`academicWebsite`)."
         },
         "applied_at": {
           "type": "string",
@@ -110,7 +116,8 @@
             "name": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 200,
+              "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
             }
           },
           "required": [
@@ -224,6 +231,7 @@
         },
         "address": {
           "type": "string",
+          "maxLength": 320,
           "format": "email",
           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
           "description": "The viewer's sign-in address, where the code goes when applying again."
@@ -236,7 +244,8 @@
                 "name": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
                 }
               },
               "required": [
@@ -249,13 +258,18 @@
             }
           ],
           "description": "The recorded institution the viewer's address matches, or `null`: then applying again asks for the institution."
+        },
+        "may_apply": {
+          "type": "boolean",
+          "description": "Whether applying again is offered: `false` when the viewer is no owner, or the viewer's address holds Fleetless Academic or an open application elsewhere. The choice of what stays and buying a plan remain."
         }
       },
       "required": [
         "state",
         "ended_on",
         "address",
-        "institution"
+        "institution",
+        "may_apply"
       ],
       "additionalProperties": false
     },

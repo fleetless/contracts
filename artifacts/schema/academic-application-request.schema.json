@@ -11,17 +11,34 @@
       "description": "The university or research institution, as the applicant names it. Only when no recorded institution matches the address.",
       "type": "string",
       "minLength": 1,
-      "maxLength": 200
+      "maxLength": 200,
+      "allOf": [
+        {
+          "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
+        },
+        {
+          "pattern": "\\S"
+        }
+      ]
     },
     "website": {
-      "description": "The institution's website, `https://` only. Only together with `institution_text`.",
+      "description": "The institution's website (`academicWebsite`): `https://` with a domain host, no credentials. Only together with `institution_text`.",
       "type": "string",
       "maxLength": 2048,
+      "pattern": "^https:\\/\\/[^\\s/?#@\\\\]+(?:[/?#]|$)",
       "format": "uri"
     }
   },
   "required": [
     "code"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "dependentRequired": {
+    "institution_text": [
+      "website"
+    ],
+    "website": [
+      "institution_text"
+    ]
+  }
 }

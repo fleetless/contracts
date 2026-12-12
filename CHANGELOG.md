@@ -18,18 +18,24 @@ version.
   to a support session:
   - `GET /api/org/academic` answers `academicView`: `closed`, `apply` (with
     the recorded institution the address matches, or `null`), `pending`,
-    `active`, `ended_locked` or `unavailable` with its reason.
+    `active`, `ended_locked` (with `may_apply`) or `unavailable` with its
+    reason.
   - `POST /api/org/academic/code` mails a six-digit code to the owner's own
-    address, for `apply` or `extend`.
+    address, for `apply` or `extend`, and answers `academicCodeResponse`
+    (where it went, when it expires, when another may be sent).
   - `POST /api/org/academic/application` spends it: a recorded institution
-    activates Academic at once, any other waits with `institution_text` and
-    an `https://` `website`.
+    activates Academic at once, any other waits with `institution_text` (at
+    most `ACADEMIC_INSTITUTION_TEXT_MAX`, 200 characters, no control
+    characters) and `website` (`academicWebsite`: `https://`, a domain host,
+    no credentials; the JSON Schema says so too).
   - `POST /api/org/academic/extend` adds 12 months, from
     `ACADEMIC_ACTION_DAYS` (30) days before the end.
   - `POST /api/org/academic/end` ends it at once and moves the organization
     to Basic; over Basic's limits it needs `keep`.
   - `PUT` and `DELETE /api/org/academic/choice` store and withdraw what
     stays on Basic after the end date.
+  - For the extension, `404 not_found` while Academic does not run, and
+    `403 forbidden` for an owner other than the account that activated it.
 - `orgPlan.academic`, required: `{ starts_on, ends_on }` while Academic runs
   (Pro, no subscription), else `null`. A consumer that builds an `orgPlan` by
   hand adds the field.
@@ -53,6 +59,10 @@ version.
   change discard, the move to Basic and its withdrawal, and
   `PATCH /api/admin/orgs/:id/plan` answer `409 target_state_conflict` with
   rule `academic_active`.
+- **Older consumers**: an older consumer refuses a billing view with
+  `locked_academic_ended`, an acceptance list with an `academic` row and a
+  billing refusal with `academic_active`. These come only from Academic
+  organizations, so move every consumer's pin before the programme opens.
 
 ## [22.3.0] — 2026-12-11
 
