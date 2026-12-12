@@ -505,7 +505,7 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     notes:
       'Owner tier; the right code accepts the Fleetless Academic Conditions. An address of a recorded institution activates Academic ' +
       'at once and answers `active`: Pro with `ACADEMIC_ROBOTS` robots for 12 months, no subscription, open Checkout sessions expired ' +
-      'first (`503 payment_provider_unavailable` when Stripe does not expire one, nothing changed; `503 billing_unavailable` when ' +
+      'first (`502 payment_provider_unavailable` when Stripe does not expire one, nothing changed; `503 billing_unavailable` when ' +
       'the org has open Checkout sessions and this cloud has no working Stripe key, nothing changed). From the lock after an Academic end ' +
       'it lifts the lock and keeps a robot limit above `ACADEMIC_ROBOTS`. Any other address needs `institution_text` and `website` and ' +
       'answers `pending`; Fleetless decides. `422 academic_code_invalid` for a wrong, expired or spent code (an attempt counted), `429 ' +
