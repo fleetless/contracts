@@ -51,6 +51,11 @@ version.
   Conditions, accepted with an application's code, without a DPA.
 - Fixtures `orgPlan.academic`, `orgPlan.academicLocked` and
   `view.academicLocked`.
+- **`academic.retention`, a deletion journal kind** (journalled as
+  `cloud.retention.academic.v1`): the cloud's Academic retention sweep
+  journals each batch per organization, as `app_user_token.expire` does. Its
+  manifest names `uuid_row` members of the new table values
+  `academic_grants`, `academic_applications` and `academic_codes`.
 
 ### Changed
 

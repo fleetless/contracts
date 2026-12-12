@@ -28,6 +28,7 @@ const uuidRowTable = z.enum([
   'assets', 'audit_events', 'job_runs', 'oidc_interactions',
   'organization_exports', 'ops_notification_jobs', 'console_oauth_codes', 'app_user_tokens',
   'developer_login_codes', 'waitlist', 'waitlist_invitations', 'waitlist_invitation_proofs', 'waitlist_consents',
+  'academic_grants', 'academic_applications', 'academic_codes',
 ])
 /**
  * The operator mail effects that concern the waiting list. The outbox and its
@@ -110,7 +111,7 @@ const sweepKinds = [
   'ops_event.retention', 'ops_global_event.retention', 'operator_audit.retention',
   'oidc_interaction.expire', 'mcp_interaction.expire', 'mcp_central_interaction.expire',
   'mcp_client.expire', 'mcp_central_client.expire', 'console_interaction.expire',
-  'console_code.expire', 'waitlist.retention', 'app_user_token.expire', 'developer_login_code.expire',
+  'console_code.expire', 'waitlist.retention', 'app_user_token.expire', 'developer_login_code.expire', 'academic.retention',
 ] as const
 const explicitKinds = ['history.slug_delete', 'robot_assets.clear'] as const
 export const journalManifestBatch = z.union([

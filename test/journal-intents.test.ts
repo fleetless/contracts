@@ -58,6 +58,7 @@ const examples: [string, Record<string, unknown>, boolean][] = [
   ...['ops_global_event.retention', 'operator_audit.retention', 'mcp_central_interaction.expire', 'mcp_central_client.expire',
     'console_interaction.expire', 'console_code.expire', 'waitlist.retention', 'developer_login_code.expire'].map((kind): [string, Record<string, unknown>, boolean] =>
     [kind, batch, true]),
+  ['academic.retention', { ...org, ...batch }, true],
   ['waitlist.withdrawal', { entry_id: id }, true],
   ['org_note_text.remove', { ...org, old_note_generation: id }, false],
   ['org_note_text.replace', { ...org, old_note_generation: id }, false],
