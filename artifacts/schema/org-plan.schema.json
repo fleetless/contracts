@@ -485,6 +485,36 @@
       ],
       "description": "Set only while the org is still on the beta; `null` for every other org."
     },
+    "academic": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "starts_on": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The first day of Fleetless Academic."
+            },
+            "ends_on": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The last day; it ends on the day after unless it is extended."
+            }
+          },
+          "required": [
+            "starts_on",
+            "ends_on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Fleetless Academic while it runs (Pro, no subscription), or `null`; plan writers then answer `academic_active`."
+    },
     "paid_plans": {
       "type": "string",
       "enum": [
@@ -508,6 +538,7 @@
     "pending_change",
     "lock",
     "switch",
+    "academic",
     "paid_plans"
   ],
   "additionalProperties": false

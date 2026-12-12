@@ -872,6 +872,12 @@ export const billingBanner = z.discriminatedUnion('kind', [
     over_limit: overLimitKeys.meta({ description: 'Basic\'s limits the org uses more of: what the owners choose from.' }),
   }).strict(),
   z.object({
+    kind: z.literal('locked_academic_ended').meta({ description: 'Fleetless Academic ended over Basic\'s limits (`lock.reason: plan_ended`), the ' +
+      'org on Pro at its robots, nothing deleted. Owners apply again (`/academic`) first, choose what stays on Basic, or buy Plus or Pro.' }),
+    ended_on: z.iso.date().meta({ description: 'The end date of Fleetless Academic.' }),
+    over_limit: overLimitKeys.meta({ description: 'Basic\'s limits the org uses more of: what the owners choose from.' }),
+  }).strict(),
+  z.object({
     kind: z.literal('vat_unconfirmed').meta({
       description:
         'VIES does not confirm the VAT ID, and the VAT check set the plan\'s end. This banner alone shows that end: it is not the ' +
@@ -1002,11 +1008,12 @@ export type BillingView = z.infer<typeof billingView>
  * from Pro to Plus stored, `effective_at` `null`, or on a `downgrade` being
  * applied: due, or partly applied; the way back to Pro is
  * `POST /api/billing/plan` once the move to Plus has landed, and while the
- * choice is pending the plan routes answer `one_change_at_a_time`).
+ * choice is pending the plan routes answer `one_change_at_a_time`) and
+ * `academic_active` (Fleetless Academic runs: no plan change until it ends).
  */
 export const billingConflictRule = z.enum([
   'subscription_exists', 'no_subscription', 'no_customer', 'below_robots_in_use', 'unchanged', 'preview_stale', 'keep_required', 'locked',
-  'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'not_locked', 'billed', 'downgrade_scheduled',
+  'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'not_locked', 'billed', 'downgrade_scheduled', 'academic_active',
 ])
 export type BillingConflictRule = z.infer<typeof billingConflictRule>
 

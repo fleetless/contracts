@@ -15,8 +15,10 @@
         "order",
         "existing_org",
         "amendment",
-        "price_offer"
-      ]
+        "price_offer",
+        "academic"
+      ],
+      "description": "`academic`: the Fleetless Academic Conditions, accepted with the code of an application; `terms` names the Conditions."
     },
     "accepted_at": {
       "type": "string",
@@ -107,7 +109,8 @@
           "context": {
             "enum": [
               "amendment",
-              "price_offer"
+              "price_offer",
+              "academic"
             ]
           }
         },

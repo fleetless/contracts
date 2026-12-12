@@ -26,6 +26,15 @@ import {
   planChangeDecisionStatusResponse,
 } from '../plans.js'
 import { planChangePrepareResponse } from '../billing.js'
+import {
+  academicApplicationRequest,
+  academicChoiceRequest,
+  academicCodeRequest,
+  academicCodeResponse,
+  academicEndRequest,
+  academicExtendRequest,
+  academicView,
+} from '../academic.js'
 import { orgHealthQuery, orgLatencyQuery, orgLatencyResponse, orgQuotaUsage, orgUsageQuery, orgUsageResponse, resourceHealthListResponse } from '../rest.js'
 import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD, DEPLOY_TOKEN_ID, BILLING_OFF, STRIPE } from './shared.js'
@@ -93,6 +102,7 @@ export const orgRoutes: readonly RouteEntry[] = [
     notes: 'A real Owner reads only the authenticated organization; Developer and support sessions cannot read it. ' +
       'Rows carry stored Terms and applicable DPA references, never the current versions substituted for history. ' +
       'Accepted amendments and price offers use amendment and price_offer; declines appear only in the separate offer decision history. ' +
+      'The Fleetless Academic Conditions, accepted with an application\'s code, use academic. ' +
       'The default page limit is 50, maximum 100. The opaque cursor is unpadded base64url of UTF-8 JSON ' +
       '`[accepted_at,id]`, with a six-digit UTC timestamp and lowercase UUID; Cloud rejects noncanonical tokens. ' +
       'Follow `next_cursor` until null. Equal timestamps sort by id descending; a new acceptance cannot displace older rows.',
@@ -404,7 +414,8 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
       'Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while ' +
       'undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support ' +
       'session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for ' +
-      'the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably.',
+      'the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'PUT', path: '/api/org/plan/change', section: 'org',
@@ -421,7 +432,8 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
       'the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 ' +
       'support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 ' +
       'plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be ' +
-      'verified durably, or while an accepted locked choice is still being applied: retry the same decision.',
+      'verified durably, or while an accepted locked choice is still being applied: retry the same decision. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'GET', path: '/api/org/plan/change/decisions', section: 'org',
@@ -449,7 +461,102 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
       'applied and answers `409 ' +
       'target_state_conflict` with rule `downgrade_scheduled`. The org stays on its current plan, unchanged, as if the choice had never ' +
       'been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT. A synthetic ' +
-      'organization answers `403 forbidden`, a support session `403 support_forbidden`.',
+      'organization answers `403 forbidden`, a support session `403 support_forbidden`. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
+  },
+  /* ----------------------------------------------------------- academic */
+  {
+    method: 'GET', path: '/api/org/academic', section: 'org',
+    summary: "Reads the org's Fleetless Academic state for the signed-in viewer.",
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [], query: null, request: null, response: academicView,
+    errors: [...DEVELOPER_GUARD, 'forbidden'], transport: 'http',
+    notes:
+      'What the console\'s `/academic` page shows: `closed` until the programme opens; `apply` with the recorded institution the ' +
+      'viewer\'s sign-in address matches (its domain equal to a recorded domain or below it), or `null` for the unknown-institution form; ' +
+      '`pending` while an application waits; `active` with its days, `may_extend` and a choice of what stays made ahead; `ended_locked` ' +
+      'after Academic ended into the lock, where applying again comes first; `unavailable` with the reason the viewer cannot apply ' +
+      '(`not_owner`, `not_basic`, `address_taken`). Every member reads it; only owners act. A synthetic organization answers `403 forbidden`.',
+  },
+  {
+    method: 'POST', path: '/api/org/academic/code', section: 'org',
+    summary: "Mails a six-digit Fleetless Academic code to the signed-in owner's own address.",
+    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
+    params: [], query: null, request: academicCodeRequest, response: academicCodeResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'academic_closed', 'legal_acceptance_required', 'target_state_conflict', 'rate_limited'], transport: 'http',
+    notes:
+      'Owner tier. `apply` checks the application\'s rules first (`409 target_state_conflict` with rule `academic_not_basic`, ' +
+      '`academic_address_taken`, `academic_active` or `academic_pending`, `academicConflictDetails`); `extend` only for the account that ' +
+      'activated Academic, from its `actions_from` (rule `academic_too_early` with `from`). The code is valid 10 minutes for this org ' +
+      'only, and a new one spends the previous one. `429 rate_limited` with `retry_after_ms` 60 s after the last code, and past the ' +
+      'hourly and daily sums per account and per address; Academic codes never pause a sign-in. `403 academic_closed` until the programme ' +
+      'opens, `403 legal_acceptance_required` until an owner accepted the current Terms. A synthetic organization answers `403 ' +
+      'forbidden`, a support session `403 support_forbidden`.',
+  },
+  {
+    method: 'POST', path: '/api/org/academic/application', section: 'org',
+    summary: 'Applies for Fleetless Academic with the code: activated at once for a recorded institution, else checked by Fleetless.',
+    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
+    params: [], query: null, request: academicApplicationRequest, response: academicView,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'academic_closed', 'legal_acceptance_required', 'academic_code_invalid', 'target_state_conflict', 'rate_limited', ...BILLING_OFF, ...STRIPE], transport: 'http',
+    notes:
+      'Owner tier; the right code accepts the Fleetless Academic Conditions. An address of a recorded institution activates Academic ' +
+      'at once and answers `active`: Pro with `ACADEMIC_ROBOTS` robots for 12 months, no subscription, open Checkout sessions expired ' +
+      'first (`503 payment_provider_unavailable` when Stripe does not expire one, nothing changed). From the lock after an Academic end ' +
+      'it lifts the lock and keeps a robot limit above `ACADEMIC_ROBOTS`. Any other address needs `institution_text` and `website` and ' +
+      'answers `pending`; Fleetless decides. `422 academic_code_invalid` for a wrong, expired or spent code (an attempt counted), `429 ' +
+      'rate_limited` after five attempts. `409 target_state_conflict` (`academicConflictDetails`) with rule `academic_not_basic`, ' +
+      '`academic_address_taken` (the address, counted without its `+` part, holds Academic or an open application for an org), ' +
+      '`academic_active` or `academic_pending`. `403 academic_closed` until the programme opens. A synthetic organization answers `403 ' +
+      'forbidden`, a support session `403 support_forbidden`.',
+  },
+  {
+    method: 'POST', path: '/api/org/academic/extend', section: 'org',
+    summary: 'Extends Fleetless Academic by 12 months with an extend code.',
+    audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
+    params: [], query: null, request: academicExtendRequest, response: academicView,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found', 'academic_code_invalid', 'target_state_conflict', 'rate_limited'], transport: 'http',
+    notes:
+      'Only the account that activated Academic, still an owner, from `actions_from`, `ACADEMIC_ACTION_DAYS` days before the end ' +
+      '(`409 target_state_conflict` with rule `academic_too_early` and `from` before). The end moves 12 months on and a choice of what ' +
+      'stays made ahead is withdrawn. `404 not_found` when Academic does not run for the org. `422 academic_code_invalid` and `429 ' +
+      'rate_limited` as for the application. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.',
+  },
+  {
+    method: 'POST', path: '/api/org/academic/end', section: 'org',
+    summary: 'Ends Fleetless Academic at once and moves the org to Basic.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: academicEndRequest, response: orgPlan,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found', 'plan_limit', 'target_state_conflict'], transport: 'http',
+    notes:
+      'Owner tier. The org lands on Basic at once and everything not named in `keep` is deleted, as a move to Basic does. Within ' +
+      'Basic\'s limits `keep` may be left out. Over them without `keep`: `409 target_state_conflict` with rule `keep_required` ' +
+      '(`academicConflictDetails`), nothing changed; a `keep` that does not fit answers `409 plan_limit`, nothing changed. An owner is ' +
+      'never named in `keep` and always stays. `404 not_found` when Academic does not run for the org. A synthetic organization answers ' +
+      '`403 forbidden`, a support session `403 support_forbidden`.',
+  },
+  {
+    method: 'PUT', path: '/api/org/academic/choice', section: 'org',
+    summary: 'Chooses ahead what stays on Basic on the day after Fleetless Academic ends.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
+    params: [], query: null, request: academicChoiceRequest, response: academicView,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found', 'plan_limit', 'target_state_conflict'], transport: 'http',
+    notes:
+      'Owner tier, from `actions_from` (`409 target_state_conflict` with rule `academic_too_early` and `from` before). Stored, not ' +
+      'applied: the end applies it, on the day after the end date or at `POST /api/org/academic/end` without its own `keep`. A new choice ' +
+      'replaces it; an extension withdraws it. `409 plan_limit` for a `keep` that does not fit Basic. `404 not_found` when Academic does ' +
+      'not run for the org. The one plan choice allowed while Academic runs. A synthetic organization answers `403 forbidden`, a support ' +
+      'session `403 support_forbidden`.',
+  },
+  {
+    method: 'DELETE', path: '/api/org/academic/choice', section: 'org',
+    summary: 'Withdraws the choice of what stays made ahead of the Fleetless Academic end.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 204,
+    params: [], query: null, request: null, response: null,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'not_found'], transport: 'http',
+    notes:
+      'Owner tier. `404 not_found` when no choice is stored or Academic does not run for the org. A synthetic organization answers ' +
+      '`403 forbidden`, a support session `403 support_forbidden`.',
   },
   {
     method: 'PATCH', path: '/api/admin/orgs/:id/plan', section: 'org',
@@ -467,6 +574,7 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
       '`overrides` holds only `asset_bytes_per_robot`, the goodwill exception. `409 ' +
       'target_state_conflict` (`billingConflictDetails`) names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe ' +
       'subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a beta org\'s wait for the ' +
-      'switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor.',
+      'switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
 ]
