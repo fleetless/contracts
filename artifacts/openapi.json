@@ -10697,7 +10697,7 @@
             }
           }
         },
-        "description": "Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org's choice before the switch; the display is `keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the org is already on Basic with no invoice open, and the choice of what stays lifts the lock. A paying org cancels through `POST /api/billing/cancel` and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.",
+        "description": "Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org's choice before the switch; the display is `keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the org is already on Basic with no invoice open, and the choice of what stays lifts the lock. Locked `plan_ended` by a Fleetless Academic end: the org is on Pro at its robots without a subscription; the choice moves it to Basic and lifts the lock. A paying org cancels through `POST /api/billing/cancel` and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10745,7 +10745,7 @@
             }
           }
         },
-        "description": "Owner tier, Basic only: requires the prepare's `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in `keep` is deleted. A beta org's choice takes effect at the switch date. An owner is never named in `keep` and always stays, but counts against Basic's `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be verified durably, or while an accepted locked choice is still being applied: retry the same decision. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.",
+        "description": "Owner tier, Basic only: requires the prepare's `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in `keep` is deleted. Locked `plan_ended` by a Fleetless Academic end: the org is on Pro at its robots without a subscription; the choice moves it to Basic and lifts the lock. A beta org's choice takes effect at the switch date. An owner is never named in `keep` and always stays, but counts against Basic's `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be verified durably, or while an accepted locked choice is still being applied: retry the same decision. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10900,7 +10900,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `academic_closed`, `legal_acceptance_required`, `target_state_conflict`, `rate_limited`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `support_forbidden`, `validation_error`, `not_found`, `academic_closed`, `legal_acceptance_required`, `target_state_conflict`, `rate_limited`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10910,7 +10910,7 @@
             }
           }
         },
-        "description": "Owner tier. `apply` checks the application's rules first (`409 target_state_conflict` with rule `academic_not_basic`, `academic_address_taken`, `academic_active` or `academic_pending`, `academicConflictDetails`); `extend` only for the account that activated Academic, from its `actions_from` (rule `academic_too_early` with `from`). The code is valid 10 minutes for this org only, and a new one spends the previous one. `429 rate_limited` with `retry_after_ms` 60 s after the last code, and past the hourly and daily sums per account and per address; Academic codes never pause a sign-in. `403 academic_closed` until the programme opens, `403 legal_acceptance_required` until an owner accepted the current Terms. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
+        "description": "Owner tier. `apply` checks the application's rules first (`409 target_state_conflict` with rule `academic_not_basic`, `academic_address_taken`, `academic_active` or `academic_pending`, `academicConflictDetails`); `extend` only for the account that activated Academic, from its `actions_from` (rule `academic_too_early` with `from`). The code is valid 10 minutes for this org only, and a new one spends the previous one. `429 rate_limited` with `retry_after_ms` 60 s after the last code, and past the hourly and daily sums per account and per address; Academic codes never pause a sign-in. `403 academic_closed` until the programme opens, `403 legal_acceptance_required` until an owner accepted the current Terms. `extend` while Academic does not run for the org: `404 not_found`. By an owner other than the account that activated it, or once that account is no longer an owner: `403 forbidden`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10958,7 +10958,7 @@
             }
           }
         },
-        "description": "Owner tier; the right code accepts the Fleetless Academic Conditions. An address of a recorded institution activates Academic at once and answers `active`: Pro with `ACADEMIC_ROBOTS` robots for 12 months, no subscription, open Checkout sessions expired first (`503 payment_provider_unavailable` when Stripe does not expire one, nothing changed). From the lock after an Academic end it lifts the lock and keeps a robot limit above `ACADEMIC_ROBOTS`. Any other address needs `institution_text` and `website` and answers `pending`; Fleetless decides. `422 academic_code_invalid` for a wrong, expired or spent code (an attempt counted), `429 rate_limited` after five attempts. `409 target_state_conflict` (`academicConflictDetails`) with rule `academic_not_basic`, `academic_address_taken` (the address, counted without its `+` part, holds Academic or an open application for an org), `academic_active` or `academic_pending`. `403 academic_closed` until the programme opens. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
+        "description": "Owner tier; the right code accepts the Fleetless Academic Conditions. An address of a recorded institution activates Academic at once and answers `active`: Pro with `ACADEMIC_ROBOTS` robots for 12 months, no subscription, open Checkout sessions expired first (`503 payment_provider_unavailable` when Stripe does not expire one, nothing changed; `503 billing_unavailable` when the org has open Checkout sessions and this cloud has no working Stripe key, nothing changed). From the lock after an Academic end it lifts the lock and keeps a robot limit above `ACADEMIC_ROBOTS`. Any other address needs `institution_text` and `website` and answers `pending`; Fleetless decides. `422 academic_code_invalid` for a wrong, expired or spent code (an attempt counted), `429 rate_limited` after five attempts. `409 target_state_conflict` (`academicConflictDetails`) with rule `academic_not_basic`, `academic_address_taken` (the address, counted without its `+` part, holds Academic or an open application for an org), `academic_active` or `academic_pending`. `403 academic_closed` until the programme opens. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11006,7 +11006,7 @@
             }
           }
         },
-        "description": "Only the account that activated Academic, still an owner, from `actions_from`, `ACADEMIC_ACTION_DAYS` days before the end (`409 target_state_conflict` with rule `academic_too_early` and `from` before). The end moves 12 months on and a choice of what stays made ahead is withdrawn. `404 not_found` when Academic does not run for the org. `422 academic_code_invalid` and `429 rate_limited` as for the application. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
+        "description": "Only the account that activated Academic, still an owner, from `actions_from`, `ACADEMIC_ACTION_DAYS` days before the end (`409 target_state_conflict` with rule `academic_too_early` and `from` before). The end moves 12 months on and a choice of what stays made ahead is withdrawn. `404 not_found` when Academic does not run for the org. By an owner other than the account that activated it, or once that account is no longer an owner: `403 forbidden`. `422 academic_code_invalid` and `429 rate_limited` as for the application. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -14254,19 +14254,36 @@
             "description": "The university or research institution, as the applicant names it. Only when no recorded institution matches the address.",
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "allOf": [
+              {
+                "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
+              },
+              {
+                "pattern": "\\S"
+              }
+            ]
           },
           "website": {
-            "description": "The institution's website, `https://` only. Only together with `institution_text`.",
+            "description": "The institution's website (`academicWebsite`): `https://` with a domain host, no credentials. Only together with `institution_text`.",
             "type": "string",
             "maxLength": 2048,
+            "pattern": "^https:\\/\\/[^\\s/?#@\\\\]+(?:[/?#]|$)",
             "format": "uri"
           }
         },
         "required": [
           "code"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "dependentRequired": {
+          "institution_text": [
+            "website"
+          ],
+          "website": [
+            "institution_text"
+          ]
+        }
       },
       "academic-choice-request": {
         "type": "object",
@@ -14348,6 +14365,7 @@
         "properties": {
           "sent_to": {
             "type": "string",
+            "maxLength": 320,
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "description": "The address the code went to: the signed-in owner's own."
@@ -14465,6 +14483,7 @@
               },
               "address": {
                 "type": "string",
+                "maxLength": 320,
                 "format": "email",
                 "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                 "description": "The viewer's sign-in address, where the code goes."
@@ -14477,7 +14496,8 @@
                       "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 200
+                        "maxLength": 200,
+                        "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
                       }
                     },
                     "required": [
@@ -14508,6 +14528,7 @@
               },
               "address": {
                 "type": "string",
+                "maxLength": 320,
                 "format": "email",
                 "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                 "description": "The applicant's address; the decision is mailed there."
@@ -14516,12 +14537,15 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200,
+                "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$",
                 "description": "The institution as the applicant named it."
               },
               "website": {
                 "type": "string",
+                "maxLength": 2048,
+                "pattern": "^https:\\/\\/[^\\s/?#@\\\\]+(?:[/?#]|$)",
                 "format": "uri",
-                "description": "The institution's website as the applicant gave it."
+                "description": "The institution's website as the applicant gave it (`academicWebsite`)."
               },
               "applied_at": {
                 "type": "string",
@@ -14552,7 +14576,8 @@
                   "name": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
                   }
                 },
                 "required": [
@@ -14666,6 +14691,7 @@
               },
               "address": {
                 "type": "string",
+                "maxLength": 320,
                 "format": "email",
                 "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                 "description": "The viewer's sign-in address, where the code goes when applying again."
@@ -14678,7 +14704,8 @@
                       "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 200
+                        "maxLength": 200,
+                        "pattern": "^[^\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]*$"
                       }
                     },
                     "required": [
@@ -14691,13 +14718,18 @@
                   }
                 ],
                 "description": "The recorded institution the viewer's address matches, or `null`: then applying again asks for the institution."
+              },
+              "may_apply": {
+                "type": "boolean",
+                "description": "Whether applying again is offered: `false` when the viewer is no owner, or the viewer's address holds Fleetless Academic or an open application elsewhere. The choice of what stays and buying a plan remain."
               }
             },
             "required": [
               "state",
               "ended_on",
               "address",
-              "institution"
+              "institution",
+              "may_apply"
             ],
             "additionalProperties": false
           },

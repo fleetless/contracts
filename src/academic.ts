@@ -59,6 +59,20 @@ export const academicConflictDetails = z.object({
 })
 export type AcademicConflictDetails = z.infer<typeof academicConflictDetails>
 
+/**
+ * The institution's website: `https://` with a domain host (an internationalized top-level domain such as `xn--p1ai` is
+ * refused, as `z.regexes.domain` refuses it), at most 2048 characters, no credentials. The pattern reaches the JSON
+ * Schema, so a receiver validating against `schema/` refuses `http://`, `javascript:` and `user@host` too.
+ */
+export const academicWebsite = z.url({ protocol: /^https$/, hostname: z.regexes.domain }).max(2048)
+  .regex(/^https:\/\/[^\s/?#@\\]+(?:[/?#]|$)/, 'An https:// URL without credentials').meta({ format: 'uri' })
+
+/** Text a person reads in a list: no control characters (NUL, line breaks) and no bidi overrides. */
+const plainText = /^[^\p{Cc}\u202A-\u202E\u2066-\u2069]*$/u
+
+/** A sign-in address as the views show it; bounded like the package's other addresses. */
+const address = z.email().max(320)
+
 /** A six-digit Academic code as the owner typed it. */
 export const academicCode = z.string().regex(/^[0-9]{6}$/).meta({ description: 'The six-digit code from the mail.' })
 
@@ -76,7 +90,7 @@ export const academicCodeRequest = z.object({
 export type AcademicCodeRequest = z.infer<typeof academicCodeRequest>
 
 export const academicCodeResponse = z.object({
-  sent_to: z.email().meta({ description: 'The address the code went to: the signed-in owner\'s own.' }),
+  sent_to: address.meta({ description: 'The address the code went to: the signed-in owner\'s own.' }),
   expires_at: isoDateTime().meta({ description: 'When the code stops working: 10 minutes after it was sent.' }),
   resend_at: isoDateTime().meta({ description: 'When another code may be requested: 60 seconds after this one.' }),
 }).strict()
@@ -90,13 +104,13 @@ export type AcademicCodeResponse = z.infer<typeof academicCodeResponse>
  */
 export const academicApplicationRequest = z.object({
   code: academicCode,
-  institution_text: z.string().trim().min(1).max(ACADEMIC_INSTITUTION_TEXT_MAX).optional().meta({
+  institution_text: z.string().regex(plainText).trim().min(1).max(ACADEMIC_INSTITUTION_TEXT_MAX).regex(/\S/).optional().meta({
     description: 'The university or research institution, as the applicant names it. Only when no recorded institution matches the address.',
   }),
-  website: z.url({ protocol: /^https$/, hostname: z.regexes.domain }).max(2048).optional().meta({
-    description: 'The institution\'s website, `https://` only. Only together with `institution_text`.',
+  website: academicWebsite.optional().meta({
+    description: 'The institution\'s website (`academicWebsite`): `https://` with a domain host, no credentials. Only together with `institution_text`.',
   }),
-}).strict().superRefine((value, ctx) => {
+}).strict().meta({ dependentRequired: { institution_text: ['website'], website: ['institution_text'] } }).superRefine((value, ctx) => {
   if ((value.institution_text === undefined) !== (value.website === undefined)) {
     ctx.addIssue({ code: 'custom', path: ['website'], message: 'institution_text and website come together.' })
   }
@@ -127,7 +141,10 @@ export const academicChoiceRequest = z.object({
 }).strict()
 export type AcademicChoiceRequest = z.infer<typeof academicChoiceRequest>
 
-const institutionName = z.string().min(1).max(ACADEMIC_INSTITUTION_TEXT_MAX)
+const institutionName = z.string().min(1).max(ACADEMIC_INSTITUTION_TEXT_MAX).regex(plainText)
+
+const dayMs = 86_400_000
+const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
 
 /** Why the viewer cannot apply now. */
 export const academicUnavailableReason = z.enum(['not_owner', 'not_basic', 'address_taken'])
@@ -151,16 +168,16 @@ export const academicView = z.discriminatedUnion('state', [
   }).strict(),
   z.object({
     state: z.literal('apply'),
-    address: z.email().meta({ description: 'The viewer\'s sign-in address, where the code goes.' }),
+    address: address.meta({ description: 'The viewer\'s sign-in address, where the code goes.' }),
     institution: z.object({ name: institutionName }).strict().nullable().meta({
       description: 'The recorded institution the address matches, or `null`: then the form asks for the institution and its website.',
     }),
   }).strict(),
   z.object({
     state: z.literal('pending'),
-    address: z.email().meta({ description: 'The applicant\'s address; the decision is mailed there.' }),
+    address: address.meta({ description: 'The applicant\'s address; the decision is mailed there.' }),
     institution_text: institutionName.meta({ description: 'The institution as the applicant named it.' }),
-    website: z.url().meta({ description: 'The institution\'s website as the applicant gave it.' }),
+    website: academicWebsite.meta({ description: 'The institution\'s website as the applicant gave it (`academicWebsite`).' }),
     applied_at: isoDateTime().meta({ description: 'When the application was stored.' }),
   }).strict(),
   z.object({
@@ -177,13 +194,22 @@ export const academicView = z.discriminatedUnion('state', [
     choice: planChangeKeep.nullable().meta({
       description: 'What stays on Basic after the end date, chosen ahead, or `null`. Applied only by the end.',
     }),
-  }).strict(),
+  }).strict().superRefine((value, ctx) => {
+    if (dayOf(value.ends_on) < dayOf(value.starts_on)) ctx.addIssue({ code: 'custom', path: ['ends_on'], message: 'ends_on is not before starts_on.' })
+    if (dayOf(value.actions_from) !== dayOf(value.ends_on) - ACADEMIC_ACTION_DAYS * dayMs) {
+      ctx.addIssue({ code: 'custom', path: ['actions_from'], message: 'actions_from is ACADEMIC_ACTION_DAYS days before ends_on.' })
+    }
+  }),
   z.object({
     state: z.literal('ended_locked'),
     ended_on: z.iso.date().meta({ description: 'The end date of the Academic that ended into the lock.' }),
-    address: z.email().meta({ description: 'The viewer\'s sign-in address, where the code goes when applying again.' }),
+    address: address.meta({ description: 'The viewer\'s sign-in address, where the code goes when applying again.' }),
     institution: z.object({ name: institutionName }).strict().nullable().meta({
       description: 'The recorded institution the viewer\'s address matches, or `null`: then applying again asks for the institution.',
+    }),
+    may_apply: z.boolean().meta({
+      description: 'Whether applying again is offered: `false` when the viewer is no owner, or the viewer\'s address holds Fleetless ' +
+        'Academic or an open application elsewhere. The choice of what stays and buying a plan remain.',
     }),
   }).strict(),
   z.object({

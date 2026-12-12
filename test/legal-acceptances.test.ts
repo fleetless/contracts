@@ -130,6 +130,10 @@ describe('published Owner legal acceptance list', () => {
     const rowSchema = load('legal-acceptance-version-row')
     expect(rowSchema.required).toEqual(['id', 'context', 'accepted_at', 'text_id', 'terms', 'dpa'])
     expect(rowSchema.properties.context.enum).toEqual(['registration', 'invitation', 'order', 'existing_org', 'amendment', 'price_offer', 'academic'])
+    // The JSON Schema's no-DPA condition covers academic too.
+    const rowConditions: { allOf: Array<{ if: { properties: { context: { enum: string[] } } } }> } = JSON.parse(readFileSync(
+      new URL('../artifacts/schema/legal-acceptance-version-row.schema.json', import.meta.url), 'utf8'))
+    expect(rowConditions.allOf[0].if.properties.context.enum).toEqual(['amendment', 'price_offer', 'academic'])
     const datePattern = new RegExp(rowSchema.properties.accepted_at.pattern)
     expect(datePattern.test('2026-10-31T07:31:48.123456Z')).toBe(true)
     expect(datePattern.test('2026-10-31T07:31:48.123Z')).toBe(false)

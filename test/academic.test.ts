@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ACADEMIC_ACTION_DAYS,
@@ -14,6 +15,7 @@ import {
   academicEndRequest,
   academicExtendRequest,
   academicView,
+  academicWebsite,
   billingBanner,
   billingConflictRule,
   billingFixtures,
@@ -73,6 +75,24 @@ describe('the Academic requests', () => {
     expect(a.safeParse({ ...unknown, institution_text: '   ' }).success).toBe(false)
     expect(a.parse({ ...unknown, institution_text: '  Example University  ' }).institution_text).toBe('Example University')
     expect(a.safeParse({ ...unknown, institution_id: 'x' }).success).toBe(false)
+    // No credentials (an @ before the host hides the real one), no control characters or bidi overrides in the name.
+    for (const website of ['https://www.tum.de@evil.example/', 'https://u:p@tum.de/', 'https://evil.example\\@tum.de/']) {
+      expect(a.safeParse({ ...unknown, website }).success, website).toBe(false)
+    }
+    for (const text of ['a\u0000b', 'a\nb', 'a\u202Eb', 'a\u2066b']) expect(a.safeParse({ ...unknown, institution_text: text }).success, text).toBe(false)
+  })
+
+  it('publishes the website and name rules and the pairing in the JSON Schema too', () => {
+    const schema = JSON.parse(readFileSync(new URL('../artifacts/schema/academic-application-request.schema.json', import.meta.url), 'utf8'))
+    const website = new RegExp(schema.properties.website.pattern, 'u')
+    expect(website.test('https://robots.example.edu/about')).toBe(true)
+    for (const bad of ['http://robots.example.edu', 'javascript:alert(1)', 'https://www.tum.de@evil.example/']) expect(website.test(bad), bad).toBe(false)
+    expect(schema.properties.website.maxLength).toBe(2048)
+    const plain = schema.properties.institution_text.allOf.map((p: { pattern: string }) => new RegExp(p.pattern, 'u'))
+    expect(plain.every((r: RegExp) => r.test('Example University'))).toBe(true)
+    for (const bad of ['a\u0000b', '   ', 'a\u202Eb']) expect(plain.every((r: RegExp) => r.test(bad)), bad).toBe(false)
+    expect(schema.dependentRequired).toEqual({ institution_text: ['website'], website: ['institution_text'] })
+    expect(academicWebsite.safeParse('https://' + 'a'.repeat(2050) + '.de').success).toBe(false)
   })
 
   it('extends with a code alone', () => {
@@ -106,7 +126,8 @@ describe('the Academic read', () => {
     activeWithChoice: {
       state: 'active', institution, starts_on: '2026-10-01', ends_on: '2027-09-30', actions_from: '2027-08-31', may_extend: true, choice: keep,
     },
-    endedLocked: { state: 'ended_locked', ended_on: '2027-09-30', address: 'bob@example.edu', institution },
+    endedLocked: { state: 'ended_locked', ended_on: '2027-09-30', address: 'bob@example.edu', institution, may_apply: true },
+    endedLockedTaken: { state: 'ended_locked', ended_on: '2027-09-30', address: 'bob@example.edu', institution: null, may_apply: false },
     notOwner: { state: 'unavailable', reason: 'not_owner' },
     notBasic: { state: 'unavailable', reason: 'not_basic' },
     addressTaken: { state: 'unavailable', reason: 'address_taken' },
@@ -124,6 +145,20 @@ describe('the Academic read', () => {
     expect(academicView.safeParse({ state: 'expired' }).success).toBe(false)
     const { website: _website, ...noWebsite } = states.pending
     expect(academicView.safeParse(noWebsite).success).toBe(false)
+    const { may_apply: _mayApply, ...noMayApply } = states.endedLocked
+    expect(academicView.safeParse(noMayApply).success).toBe(false)
+  })
+
+  it('bounds what it shows: an https website, addresses of 320 characters, days in order', () => {
+    for (const website of ['javascript:alert(1)', 'http://lab.example.org', 'https://u:p@lab.example.org']) {
+      expect(academicView.safeParse({ ...states.pending, website }).success, website).toBe(false)
+    }
+    expect(academicView.safeParse({ ...states.pending, institution_text: 'Lab\u0000' }).success).toBe(false)
+    const long = `${'a'.repeat(64)}@${'b'.repeat(250)}.example.org`
+    for (const value of [states.applyKnown, states.pending, states.endedLocked]) expect(academicView.safeParse({ ...value, address: long }).success).toBe(false)
+    expect(academicCodeResponse.safeParse({ sent_to: long, expires_at: '2026-12-18T09:10:00Z', resend_at: '2026-12-18T09:01:00Z' }).success).toBe(false)
+    expect(academicView.safeParse({ ...states.active, ends_on: '2026-09-30' }).success).toBe(false)
+    expect(academicView.safeParse({ ...states.active, actions_from: '2027-09-01' }).success).toBe(false)
   })
 })
 
@@ -224,6 +259,18 @@ describe('the Academic routes', () => {
       for (const rule of list) expect(route(k).notes, `${k}: ${rule}`).toContain(`\`${rule}\``)
     }
     for (const k of ['POST /api/org/academic/end', 'PUT /api/org/academic/choice']) expect(route(k).errors, k).toContain('plan_limit')
+  })
+
+  it('names the extension\'s answers when Academic does not run and for another owner', () => {
+    for (const k of ['POST /api/org/academic/code', 'POST /api/org/academic/extend']) {
+      expect(route(k).errors, k).toEqual(expect.arrayContaining(['not_found', 'forbidden']))
+      expect(route(k).notes, k).toContain('`404 not_found`')
+      expect(route(k).notes, k).toContain('By an owner other than the account that activated it, or once that account is no longer an owner: `403 forbidden`')
+    }
+    expect(route('POST /api/org/academic/application').notes).toContain('`503 billing_unavailable`')
+    for (const k of ['POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change']) {
+      expect(route(k).notes, k).toContain('Locked `plan_ended` by a Fleetless Academic end: the org is on Pro at its robots without a subscription')
+    }
   })
 
   it('refuses every plan, robots and plan-change route while Academic runs', () => {
