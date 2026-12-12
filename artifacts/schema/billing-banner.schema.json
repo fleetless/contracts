@@ -188,6 +188,43 @@
       "properties": {
         "kind": {
           "type": "string",
+          "const": "locked_academic_ended",
+          "description": "Fleetless Academic ended over Basic's limits (`lock.reason: plan_ended`), the org on Pro at its robots, nothing deleted. Owners apply again (`/academic`) first, choose what stays on Basic, or buy Plus or Pro."
+        },
+        "ended_on": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+          "description": "The end date of Fleetless Academic."
+        },
+        "over_limit": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "seats",
+              "robots",
+              "apps",
+              "app_users",
+              "collection_bytes"
+            ]
+          },
+          "description": "Basic's limits the org uses more of: what the owners choose from."
+        }
+      },
+      "required": [
+        "kind",
+        "ended_on",
+        "over_limit"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
           "const": "vat_unconfirmed",
           "description": "VIES does not confirm the VAT ID, and the VAT check set the plan's end. This banner alone shows that end: it is not the owner's cancellation, so no `cancel_scheduled` and no `Keep Pro`. A corrected and verified ID lifts it, not a click."
         },

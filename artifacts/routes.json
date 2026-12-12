@@ -600,7 +600,7 @@
         "validation_error"
       ],
       "transport": "http",
-      "notes": "A real Owner reads only the authenticated organization; Developer and support sessions cannot read it. Rows carry stored Terms and applicable DPA references, never the current versions substituted for history. Accepted amendments and price offers use amendment and price_offer; declines appear only in the separate offer decision history. The default page limit is 50, maximum 100. The opaque cursor is unpadded base64url of UTF-8 JSON `[accepted_at,id]`, with a six-digit UTC timestamp and lowercase UUID; Cloud rejects noncanonical tokens. Follow `next_cursor` until null. Equal timestamps sort by id descending; a new acceptance cannot displace older rows."
+      "notes": "A real Owner reads only the authenticated organization; Developer and support sessions cannot read it. Rows carry stored Terms and applicable DPA references, never the current versions substituted for history. Accepted amendments and price offers use amendment and price_offer; declines appear only in the separate offer decision history. The Fleetless Academic Conditions, accepted with an application's code, use academic. The default page limit is 50, maximum 100. The opaque cursor is unpadded base64url of UTF-8 JSON `[accepted_at,id]`, with a six-digit UTC timestamp and lowercase UUID; Cloud rejects noncanonical tokens. Follow `next_cursor` until null. Equal timestamps sort by id descending; a new acceptance cannot displace older rows."
     },
     {
       "method": "GET",
@@ -7035,7 +7035,7 @@
         "billing_unavailable"
       ],
       "transport": "http",
-      "notes": "Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org's choice before the switch; the display is `keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the org is already on Basic with no invoice open, and the choice of what stays lifts the lock. A paying org cancels through `POST /api/billing/cancel` and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably."
+      "notes": "Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org's choice before the switch; the display is `keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the org is already on Basic with no invoice open, and the choice of what stays lifts the lock. Locked `plan_ended` by a Fleetless Academic end: the org is on Pro at its robots without a subscription; the choice moves it to Basic and lifts the lock. A paying org cancels through `POST /api/billing/cancel` and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "PUT",
@@ -7068,7 +7068,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Owner tier, Basic only: requires the prepare's `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in `keep` is deleted. A beta org's choice takes effect at the switch date. An owner is never named in `keep` and always stays, but counts against Basic's `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be verified durably, or while an accepted locked choice is still being applied: retry the same decision."
+      "notes": "Owner tier, Basic only: requires the prepare's `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in `keep` is deleted. Locked `plan_ended` by a Fleetless Academic end: the org is on Pro at its robots without a subscription; the choice moves it to Basic and lifts the lock. A beta org's choice takes effect at the switch date. An owner is never named in `keep` and always stays, but counts against Basic's `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be verified durably, or while an accepted locked choice is still being applied: retry the same decision. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "GET",
@@ -7122,7 +7122,208 @@
         "target_state_conflict"
       ],
       "transport": "http",
-      "notes": "Owner tier: withdraws a beta org's choice before the switch. `404 not_found` when the org has no `pending_change` to withdraw. A cancellation at the period's end (`reason: cancel`) is withdrawn with `POST /api/billing/resume` instead, and here answers `409 target_state_conflict` with rule `cancel_scheduled`. The choice of what stays that a move from Pro to Plus stored (`reason: downgrade`) answers `409 target_state_conflict` with rule `downgrade_scheduled`: the way back to Pro is `POST /api/billing/plan` once the move to Plus has landed (while the choice is pending, the plan routes answer `one_change_at_a_time`). That is the Stripe-era choice, with `effective_at` `null`; a dated `downgrade` stored before Stripe is withdrawn here as before while it is neither due nor partly applied; one that is due or partly applied is being applied and answers `409 target_state_conflict` with rule `downgrade_scheduled`. The org stays on its current plan, unchanged, as if the choice had never been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
+      "notes": "Owner tier: withdraws a beta org's choice before the switch. `404 not_found` when the org has no `pending_change` to withdraw. A cancellation at the period's end (`reason: cancel`) is withdrawn with `POST /api/billing/resume` instead, and here answers `409 target_state_conflict` with rule `cancel_scheduled`. The choice of what stays that a move from Pro to Plus stored (`reason: downgrade`) answers `409 target_state_conflict` with rule `downgrade_scheduled`: the way back to Pro is `POST /api/billing/plan` once the move to Plus has landed (while the choice is pending, the plan routes answer `one_change_at_a_time`). That is the Stripe-era choice, with `effective_at` `null`; a dated `downgrade` stored before Stripe is withdrawn here as before while it is neither due nor partly applied; one that is due or partly applied is being applied and answers `409 target_state_conflict` with rule `downgrade_scheduled`. The org stays on its current plan, unchanged, as if the choice had never been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
+    },
+    {
+      "method": "GET",
+      "path": "/api/org/academic",
+      "section": "org",
+      "summary": "Reads the org's Fleetless Academic state for the signed-in viewer.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": null,
+      "response": "academic-view",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "forbidden"
+      ],
+      "transport": "http",
+      "notes": "What the console's `/academic` page shows: `closed` until the programme opens; `apply` with the recorded institution the viewer's sign-in address matches (its domain equal to a recorded domain or below it), or `null` for the unknown-institution form; `pending` while an application waits; `active` with its days, `may_extend` and a choice of what stays made ahead; `ended_locked` after Academic ended into the lock, where applying again comes first; `unavailable` with the reason the viewer cannot apply (`not_owner`, `not_basic`, `address_taken`). Every member reads it; only owners act. A synthetic organization answers `403 forbidden`."
+    },
+    {
+      "method": "POST",
+      "path": "/api/org/academic/code",
+      "section": "org",
+      "summary": "Mails a six-digit Fleetless Academic code to the signed-in owner's own address.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": true,
+      "ownerTier": true,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": "academic-code-request",
+      "response": "academic-code-response",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "tier_required",
+        "forbidden",
+        "support_forbidden",
+        "validation_error",
+        "not_found",
+        "academic_closed",
+        "legal_acceptance_required",
+        "target_state_conflict",
+        "rate_limited"
+      ],
+      "transport": "http",
+      "notes": "Owner tier. `apply` checks the application's rules first (`409 target_state_conflict` with rule `academic_not_basic`, `academic_address_taken`, `academic_active` or `academic_pending`, `academicConflictDetails`); `extend` only for the account that activated Academic, from its `actions_from` (rule `academic_too_early` with `from`). The code is valid 10 minutes for this org only, and a new one spends the previous one. `429 rate_limited` with `retry_after_ms` 60 s after the last code, and past the hourly and daily sums per account and per address; Academic codes never pause a sign-in. `403 academic_closed` until the programme opens, `403 legal_acceptance_required` until an owner accepted the current Terms. `extend` while Academic does not run for the org: `404 not_found`. By an owner other than the account that activated it, or once that account is no longer an owner: `403 forbidden`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
+    },
+    {
+      "method": "POST",
+      "path": "/api/org/academic/application",
+      "section": "org",
+      "summary": "Applies for Fleetless Academic with the code: activated at once for a recorded institution, else checked by Fleetless.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": true,
+      "ownerTier": true,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": "academic-application-request",
+      "response": "academic-view",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "tier_required",
+        "forbidden",
+        "support_forbidden",
+        "validation_error",
+        "academic_closed",
+        "legal_acceptance_required",
+        "academic_code_invalid",
+        "target_state_conflict",
+        "rate_limited",
+        "billing_unavailable",
+        "payment_provider_unavailable"
+      ],
+      "transport": "http",
+      "notes": "Owner tier; the right code accepts the Fleetless Academic Conditions. An address of a recorded institution activates Academic at once and answers `active`: Pro with `ACADEMIC_ROBOTS` robots for 12 months, no subscription, open Checkout sessions expired first (`502 payment_provider_unavailable` when Stripe does not expire one, nothing changed; `503 billing_unavailable` when the org has open Checkout sessions and this cloud has no working Stripe key, nothing changed). From the lock after an Academic end it lifts the lock and keeps a robot limit above `ACADEMIC_ROBOTS`. Any other address needs `institution_text` and `website` and answers `pending`; Fleetless decides. `422 academic_code_invalid` for a wrong, expired or spent code (an attempt counted), `429 rate_limited` after five attempts. `409 target_state_conflict` (`academicConflictDetails`) with rule `academic_not_basic`, `academic_address_taken` (the address, counted without its `+` part, holds Academic or an open application for an org), `academic_active` or `academic_pending`. `403 academic_closed` until the programme opens. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
+    },
+    {
+      "method": "POST",
+      "path": "/api/org/academic/extend",
+      "section": "org",
+      "summary": "Extends Fleetless Academic by 12 months with an extend code.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": true,
+      "ownerTier": true,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": "academic-extend-request",
+      "response": "academic-view",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "tier_required",
+        "forbidden",
+        "support_forbidden",
+        "validation_error",
+        "not_found",
+        "academic_code_invalid",
+        "target_state_conflict",
+        "rate_limited"
+      ],
+      "transport": "http",
+      "notes": "Only the account that activated Academic, still an owner, from `actions_from`, `ACADEMIC_ACTION_DAYS` days before the end (`409 target_state_conflict` with rule `academic_too_early` and `from` before). The end moves 12 months on and a choice of what stays made ahead is withdrawn. `404 not_found` when Academic does not run for the org. By an owner other than the account that activated it, or once that account is no longer an owner: `403 forbidden`. `422 academic_code_invalid` and `429 rate_limited` as for the application. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
+    },
+    {
+      "method": "POST",
+      "path": "/api/org/academic/end",
+      "section": "org",
+      "summary": "Ends Fleetless Academic at once and moves the org to Basic.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": true,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": "academic-end-request",
+      "response": "org-plan",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "tier_required",
+        "forbidden",
+        "support_forbidden",
+        "validation_error",
+        "not_found",
+        "plan_limit",
+        "target_state_conflict"
+      ],
+      "transport": "http",
+      "notes": "Owner tier. The org lands on Basic at once and everything not named in `keep` is deleted, as a move to Basic does. Within Basic's limits `keep` may be left out. Over them without `keep`: `409 target_state_conflict` with rule `keep_required` (`academicConflictDetails`), nothing changed; a `keep` that does not fit answers `409 plan_limit`, nothing changed. An owner is never named in `keep` and always stays. `404 not_found` when Academic does not run for the org. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/org/academic/choice",
+      "section": "org",
+      "summary": "Chooses ahead what stays on Basic on the day after Fleetless Academic ends.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": true,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": "academic-choice-request",
+      "response": "academic-view",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "tier_required",
+        "forbidden",
+        "support_forbidden",
+        "validation_error",
+        "not_found",
+        "plan_limit",
+        "target_state_conflict"
+      ],
+      "transport": "http",
+      "notes": "Owner tier, from `actions_from` (`409 target_state_conflict` with rule `academic_too_early` and `from` before). Stored, not applied: the end applies it, on the day after the end date or at `POST /api/org/academic/end` without its own `keep`. A new choice replaces it; an extension withdraws it. `409 plan_limit` for a `keep` that does not fit Basic. `404 not_found` when Academic does not run for the org. The one plan choice allowed while Academic runs. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/org/academic/choice",
+      "section": "org",
+      "summary": "Withdraws the choice of what stays made ahead of the Fleetless Academic end.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": true,
+      "status": 204,
+      "params": [],
+      "query": null,
+      "request": null,
+      "response": null,
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "tier_required",
+        "forbidden",
+        "support_forbidden",
+        "not_found"
+      ],
+      "transport": "http",
+      "notes": "Owner tier. `404 not_found` when no choice is stored or Academic does not run for the org. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
     },
     {
       "method": "PATCH",
@@ -7152,7 +7353,7 @@
         "target_state_conflict"
       ],
       "transport": "http",
-      "notes": "Every public host answers `404 not_found` for every `/api/admin/*` path — this route is reachable only on the cloud's private address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured. An unknown `:id` is the same `404`. Applies at once, and only when the org's current usage fits the result: `409 plan_limit` otherwise; the operator never deletes an org's things. `robots` sets an operator assignment on Plus or Pro without a Stripe subscription (the switch-over and the open beta's overrides), and with any other `plan` is `400 validation_error` with rule `plus_or_pro_only`; `overrides` holds only `asset_bytes_per_robot`, the goodwill exception. `409 target_state_conflict` (`billingConflictDetails`) names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a beta org's wait for the switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor."
+      "notes": "Every public host answers `404 not_found` for every `/api/admin/*` path — this route is reachable only on the cloud's private address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured. An unknown `:id` is the same `404`. Applies at once, and only when the org's current usage fits the result: `409 plan_limit` otherwise; the operator never deletes an org's things. `robots` sets an operator assignment on Plus or Pro without a Stripe subscription (the switch-over and the open beta's overrides), and with any other `plan` is `400 validation_error` with rule `plus_or_pro_only`; `overrides` holds only `asset_bytes_per_robot`, the goodwill exception. `409 target_state_conflict` (`billingConflictDetails`) names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a beta org's wait for the switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "GET",
@@ -7209,7 +7410,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while paid plans are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by the platform (`migration`); a `plan_ended` lock is no refusal, the purchase lifts it. `400 robots_above_plan_max` above 100 robots. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × `robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, plan, robots and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`."
+      "notes": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while paid plans are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by the platform (`migration`); a `plan_ended` lock is no refusal, the purchase lifts it. `400 robots_above_plan_max` above 100 robots. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × `robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, plan, robots and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "GET",
@@ -7287,7 +7488,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Stripe's `invoices.createPreview` with the new quantity and a `proration_date`, `always_invoice` for more robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`. Robots may change while the switch to monthly is scheduled: the cloud sets the new quantity on the subscription schedule's current and monthly phases, so the switch keeps it."
+      "notes": "Stripe's `invoices.createPreview` with the new quantity and a `proration_date`, `always_invoice` for more robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`. Robots may change while the switch to monthly is scheduled: the cloud sets the new quantity on the subscription schedule's current and monthly phases, so the switch keeps it. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",
@@ -7319,7 +7520,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "`subscriptions.update` with the preview's `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; nothing is applied until it succeeds, and when it does not the console discards the change (`POST /api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: Stripe's `cancel_at` stays as it is, so the change never lifts or moves that end."
+      "notes": "`subscriptions.update` with the preview's `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; nothing is applied until it succeeds, and when it does not the console discards the change (`POST /api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: Stripe's `cancel_at` stays as it is, so the change never lifts or moves that end. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",
@@ -7373,7 +7574,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the paid year's end (`effective: period_end`, no `proration_date`). One change per request: a plan change together with yearly → monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click), and while a choice of what stays is stored; a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Plus's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`). The robots stay as they are."
+      "notes": "Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the paid year's end (`effective: period_end`, no `proration_date`). One change per request: a plan change together with yearly → monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click), and while a choice of what stays is stored; a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Plus's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`). The robots stay as they are. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",
@@ -7405,7 +7606,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Swaps the subscription item's Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the team two-factor rule and the audit export through the plan's apply path when the webhook lands; with `keep`, what was not kept is deleted then. The `keep` is stored first as the org's `pending_change` (`reason: downgrade`, `effective_at: null`): no date applies it, only the webhook that reports the move to Plus. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included."
+      "notes": "Swaps the subscription item's Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the team two-factor rule and the audit export through the plan's apply path when the webhook lands; with `keep`, what was not kept is deleted then. The `keep` is stored first as the org's `pending_change` (`reason: downgrade`, `effective_at: null`): no date applies it, only the webhook that reports the move to Plus. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",
@@ -7434,7 +7635,7 @@
         "billing_unavailable"
       ],
       "transport": "http",
-      "notes": "Within Basic's limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`, nor by `legal_acceptance_required`: a cancellation never waits on new Terms. A locked org moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` (`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the end of its contract (the plan ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), `cancel_scheduled` when the owner already cancelled, and `keep_required` when the org uses more than Basic allows and `keep` is `null`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the plan's end (`vat_unconfirmed`), the owner may still cancel: that is the owner's own cancellation, shown as `cancel_scheduled`, and it stands even if the VAT ID is corrected."
+      "notes": "Within Basic's limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`, nor by `legal_acceptance_required`: a cancellation never waits on new Terms. A locked org moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` (`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the end of its contract (the plan ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), `cancel_scheduled` when the owner already cancelled, and `keep_required` when the org uses more than Basic allows and `keep` is `null`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the plan's end (`vat_unconfirmed`), the owner may still cancel: that is the owner's own cancellation, shown as `cancel_scheduled`, and it stands even if the VAT ID is corrected. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",
@@ -7464,7 +7665,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Sets `cancel_at_period_end` at Stripe and stores the keep choice with the C.4 decision; at the period's end Stripe deletes the subscription and the webhook moves the org to Basic, deleting what was not kept. Nothing is charged or refunded. The `reason` is idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result. Refused as the preview: `one_change_at_a_time` while the switch to monthly is scheduled, `cancel_scheduled` when the owner already cancelled, the synthetic organization's `403 forbidden` among the rest; an expired or foreign proof, or a plan changed since the preview, is `409 target_state_conflict` with rule `preview_stale`. The keep choice is stored as the org's `pending_change` (`reason: cancel`, `effective_at: null`): no date applies it, only the webhook that reports the end. While only the VAT check set the end, the cloud records this as the owner's cancellation (it keeps which of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`."
+      "notes": "Sets `cancel_at_period_end` at Stripe and stores the keep choice with the C.4 decision; at the period's end Stripe deletes the subscription and the webhook moves the org to Basic, deleting what was not kept. Nothing is charged or refunded. The `reason` is idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result. Refused as the preview: `one_change_at_a_time` while the switch to monthly is scheduled, `cancel_scheduled` when the owner already cancelled, the synthetic organization's `403 forbidden` among the rest; an expired or foreign proof, or a plan changed since the preview, is `409 target_state_conflict` with rule `preview_stale`. The keep choice is stored as the org's `pending_change` (`reason: cancel`, `effective_at: null`): no date applies it, only the webhook that reports the end. While only the VAT check set the end, the cloud records this as the owner's cancellation (it keeps which of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",
@@ -7493,7 +7694,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "One change of the owner's is scheduled at a time, and this releases it. `Keep Pro`: withdraws the owner's cancellation and the stored keep choice, and sets `cancel_at_period_end: false` at Stripe unless the VAT check's end still stands (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly (`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected and verified VAT ID lifts that, not a click; rule `locked` while an operator's contract end is the end in force, and for a cancellation while the org is locked. Releasing the cancellation arms the next end that still stands, the VAT check's or an operator's contract end, whichever comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with the same `operation_key` answers the first result."
+      "notes": "One change of the owner's is scheduled at a time, and this releases it. `Keep Pro`: withdraws the owner's cancellation and the stored keep choice, and sets `cancel_at_period_end: false` at Stripe unless the VAT check's end still stands (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly (`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected and verified VAT ID lifts that, not a click; rule `locked` while an operator's contract end is the end in force, and for a cancellation while the org is locked. Releasing the cancellation arms the next end that still stands, the VAT check's or an operator's contract end, whichever comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with the same `operation_key` answers the first result. While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",
@@ -7520,7 +7721,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "A change counts only when its payment succeeded. A robots or plan change whose charge was declined, or whose 3-D Secure confirmation failed or was cancelled, waits at Stripe with an open invoice (`pending_if_incomplete`); the console calls this when the payment step ends without success or its dialog closes while the change waits. The cloud voids that invoice, which discards Stripe's pending update: the robots, plan and period stay as they were, and nothing is charged or booked. `discarded` when this call voided it, `nothing_waiting` when no change waits (paid, discarded or lapsed meanwhile); a repeat answers `nothing_waiting`. The cloud discards a change still waiting after an hour itself. `409 target_state_conflict` with rule `no_subscription` without one. A support session answers `403 support_forbidden`. Recorded in the audit log (`billing.change_discarded`)."
+      "notes": "A change counts only when its payment succeeded. A robots or plan change whose charge was declined, or whose 3-D Secure confirmation failed or was cancelled, waits at Stripe with an open invoice (`pending_if_incomplete`); the console calls this when the payment step ends without success or its dialog closes while the change waits. The cloud voids that invoice, which discards Stripe's pending update: the robots, plan and period stay as they were, and nothing is charged or booked. `discarded` when this call voided it, `nothing_waiting` when no change waits (paid, discarded or lapsed meanwhile); a repeat answers `nothing_waiting`. The cloud discards a change still waiting after an hour itself. `409 target_state_conflict` with rule `no_subscription` without one. A support session answers `403 support_forbidden`. Recorded in the audit log (`billing.change_discarded`). While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed."
     },
     {
       "method": "POST",

@@ -2,7 +2,7 @@
   "pending": {},
   "files": {
     "scripts/export-schemas.ts": {
-      "lines": 2002
+      "lines": 2019
     },
     "scripts/internal-markers.mjs": {
       "lines": 696,
@@ -15,7 +15,7 @@
       "lines": 616
     },
     "src/billing.ts": {
-      "lines": 1023
+      "lines": 1030
     },
     "src/client-auth.ts": {
       "lines": 708
@@ -27,16 +27,16 @@
       "lines": 2441
     },
     "src/errors.ts": {
-      "lines": 1414
+      "lines": 1420
     },
     "src/identity.ts": {
       "lines": 668
     },
     "src/index.ts": {
-      "lines": 1396
+      "lines": 1405
     },
     "src/plans.ts": {
-      "lines": 733
+      "lines": 736
     },
     "src/protocol.ts": {
       "lines": 1139

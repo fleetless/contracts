@@ -9,6 +9,72 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **Fleetless Academic** (fleetless/fleetless#1458): Pro's features with
+  `ACADEMIC_ROBOTS` (3) robots, free of charge, for 12 months, for an
+  organization on Basic whose owner signs in with the address of a research
+  institution. Seven routes, owner tier but for the read, each write refused
+  to a support session:
+  - `GET /api/org/academic` answers `academicView`: `closed`, `apply` (with
+    the recorded institution the address matches, or `null`), `pending`,
+    `active`, `ended_locked` (with `may_apply`) or `unavailable` with its
+    reason.
+  - `POST /api/org/academic/code` mails a six-digit code to the owner's own
+    address, for `apply` or `extend`, and answers `academicCodeResponse`
+    (where it went, when it expires, when another may be sent).
+  - `POST /api/org/academic/application` spends it: a recorded institution
+    activates Academic at once, any other waits with `institution_text` (at
+    most `ACADEMIC_INSTITUTION_TEXT_MAX`, 200 characters, no control
+    characters) and `website` (`academicWebsite`: `https://`, a domain host,
+    no credentials; the JSON Schema says so too).
+  - `POST /api/org/academic/extend` adds 12 months, from
+    `ACADEMIC_ACTION_DAYS` (30) days before the end.
+  - `POST /api/org/academic/end` ends it at once and moves the organization
+    to Basic; over Basic's limits it needs `keep`.
+  - `PUT` and `DELETE /api/org/academic/choice` store and withdraw what
+    stays on Basic after the end date.
+  - For the extension, `404 not_found` while Academic does not run, and
+    `403 forbidden` for an owner other than the account that activated it.
+- `orgPlan.academic`, required: `{ starts_on, ends_on }` while Academic runs
+  (Pro, no subscription), else `null`. A consumer that builds an `orgPlan` by
+  hand adds the field.
+- `academicConflictDetails` with the rules `academic_not_basic`,
+  `academic_address_taken`, `academic_active`, `academic_pending`,
+  `academic_domain_mismatch`, `academic_too_early` (with `from`) and
+  `keep_required`; `academic_active` also joins `billingConflictRule`.
+- Two codes: `422 academic_code_invalid` (wrong, expired or spent code) and
+  `403 academic_closed` (the programme is not open yet).
+- The billing banner `locked_academic_ended`: Academic ended on its end date
+  over Basic's limits, and the organization is locked.
+- `academic` among the legal acceptance contexts: the Fleetless Academic
+  Conditions, accepted with an application's code, without a DPA.
+- Fixtures `orgPlan.academic`, `orgPlan.academicLocked` and
+  `view.academicLocked`.
+- **`academic.retention`, a deletion journal kind** (journalled as
+  `cloud.retention.academic.v1`): the cloud's Academic retention sweep
+  journals each batch per organization, as `app_user_token.expire` does. Its
+  manifest names `uuid_row` members of the new table values
+  `academic_grants`, `academic_applications` and `academic_codes`.
+
+### Changed
+
+- **Plan writers refuse while Academic runs**: the checkout session, the
+  plan and robots previews and changes, cancel and its preview, resume, the
+  change discard, the move to Basic and its withdrawal, and
+  `PATCH /api/admin/orgs/:id/plan` answer `409 target_state_conflict` with
+  rule `academic_active`.
+- `academicView`'s `active.may_extend` means the account that activated
+  Academic, still an owner; the window is `actions_from`, which a consumer
+  checks itself. Only the description changed.
+- The plain-text rule (`institution_text`, the shown names) also refuses
+  U+2028 and U+2029, and the published pattern names the control characters
+  as ranges, not `\p{Cc}`, for engines that are not Unicode-aware.
+- **Older consumers**: an older consumer refuses a billing view with
+  `locked_academic_ended`, an acceptance list with an `academic` row and a
+  billing refusal with `academic_active`. These come only from Academic
+  organizations, so move every consumer's pin before the programme opens.
+
 ## [22.3.0] — 2026-12-11
 
 ### Added
