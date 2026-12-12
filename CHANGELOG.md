@@ -64,6 +64,12 @@ version.
   change discard, the move to Basic and its withdrawal, and
   `PATCH /api/admin/orgs/:id/plan` answer `409 target_state_conflict` with
   rule `academic_active`.
+- `academicView`'s `active.may_extend` means the account that activated
+  Academic, still an owner; the window is `actions_from`, which a consumer
+  checks itself. Only the description changed.
+- The plain-text rule (`institution_text`, the shown names) also refuses
+  U+2028 and U+2029, and the published pattern names the control characters
+  as ranges, not `\p{Cc}`, for engines that are not Unicode-aware.
 - **Older consumers**: an older consumer refuses a billing view with
   `locked_academic_ended`, an acceptance list with an `academic` row and a
   billing refusal with `academic_active`. These come only from Academic

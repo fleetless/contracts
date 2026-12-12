@@ -67,8 +67,12 @@ export type AcademicConflictDetails = z.infer<typeof academicConflictDetails>
 export const academicWebsite = z.url({ protocol: /^https$/, hostname: z.regexes.domain }).max(2048)
   .regex(/^https:\/\/[^\s/?#@\\]+(?:[/?#]|$)/, 'An https:// URL without credentials').meta({ format: 'uri' })
 
-/** Text a person reads in a list: no control characters (NUL, line breaks) and no bidi overrides. */
-const plainText = /^[^\p{Cc}\u202A-\u202E\u2066-\u2069]*$/u
+/**
+ * Text a person reads in a list: no control characters (General Category Cc, written as its ranges so an engine that
+ * is not Unicode-aware reads the published pattern alike: NUL, line breaks), no U+2028 and U+2029, and no bidi
+ * overrides.
+ */
+const plainText = /^[^\u0000-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069]*$/
 
 /** A sign-in address as the views show it; bounded like the package's other addresses. */
 const address = z.email().max(320)
@@ -189,7 +193,7 @@ export const academicView = z.discriminatedUnion('state', [
       description: 'The first day `Extend` and the choice of what stays are offered: `ACADEMIC_ACTION_DAYS` days before `ends_on`.',
     }),
     may_extend: z.boolean().meta({
-      description: 'Whether the viewer may extend: the account that activated it, still an owner, from `actions_from`.',
+      description: 'Whether the viewer may extend: the account that activated Academic, still an owner.',
     }),
     choice: planChangeKeep.nullable().meta({
       description: 'What stays on Basic after the end date, chosen ahead, or `null`. Applied only by the end.',
