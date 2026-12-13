@@ -488,7 +488,9 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found', 'academic_closed', 'legal_acceptance_required', 'target_state_conflict', 'rate_limited'], transport: 'http',
     notes:
       'Owner tier. `apply` checks the application\'s rules first (`409 target_state_conflict` with rule `academic_not_basic`, ' +
-      '`academic_address_taken`, `academic_active` or `academic_pending`, `academicConflictDetails`); `extend` only for the account that ' +
+      '`academic_address_taken`, `academic_active` or `academic_pending`, `academicConflictDetails`). An address whose local part holds ' +
+      'an RFC 5322 special (`" ( ) < > , ; : \\ [ ]`) or that is longer than 254 characters cannot be used for Academic: rule ' +
+      '`academic_address_unusable`, field `address`, for either purpose. `extend` only for the account that ' +
       'activated Academic, from its `actions_from` (rule `academic_too_early` with `from`). The code is valid 10 minutes for this org ' +
       'only, and a new one spends the previous one. `429 rate_limited` with `retry_after_ms` 60 s after the last code, and past the ' +
       'hourly and daily sums per account and per address; Academic codes never pause a sign-in. `403 academic_closed` until the programme ' +

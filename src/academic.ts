@@ -28,6 +28,9 @@ export const ACADEMIC_INSTITUTION_TEXT_MAX = 200
  * a plan that bills, a scheduled plan change, a lock, a Checkout left open),
  * `academic_address_taken` (the address, counted without its `+` part,
  * already holds Academic or an open application for an organization),
+ * `academic_address_unusable` (the code step: the address cannot be used for
+ * Academic, because its local part holds an RFC 5322 special, one of
+ * `" ( ) < > , ; : \\ [ ]`, or it is longer than 254 characters),
  * `academic_active` (Academic runs for this organization; also the answer of
  * every plan, robots and plan-change route while it runs),
  * `academic_pending` (an application of this organization waits),
@@ -39,6 +42,7 @@ export const ACADEMIC_INSTITUTION_TEXT_MAX = 200
 export const academicConflictRule = z.enum([
   'academic_not_basic',
   'academic_address_taken',
+  'academic_address_unusable',
   'academic_active',
   'academic_pending',
   'academic_domain_mismatch',

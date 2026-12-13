@@ -227,11 +227,12 @@ describe('the lock banner after Academic', () => {
 })
 
 describe('the Academic refusals', () => {
-  it('names its six rules and keep_required, and from only with academic_too_early', () => {
+  it('names its seven rules and keep_required, and from only with academic_too_early', () => {
     expect(academicConflictRule.options).toEqual([
-      'academic_not_basic', 'academic_address_taken', 'academic_active', 'academic_pending', 'academic_domain_mismatch', 'academic_too_early',
-      'keep_required',
+      'academic_not_basic', 'academic_address_taken', 'academic_address_unusable', 'academic_active', 'academic_pending',
+      'academic_domain_mismatch', 'academic_too_early', 'keep_required',
     ])
+    expect(academicConflictDetails.safeParse({ field: 'address', rule: 'academic_address_unusable' }).success).toBe(true)
     expect(academicConflictDetails.safeParse({ field: 'plan', rule: 'academic_not_basic' }).success).toBe(true)
     expect(academicConflictDetails.safeParse({ field: 'code', rule: 'academic_too_early', from: '2027-08-31' }).success).toBe(true)
     expect(academicConflictDetails.safeParse({ field: 'code', rule: 'academic_too_early' }).success).toBe(false)
@@ -283,7 +284,9 @@ describe('the Academic routes', () => {
 
   it('names the rules each write answers', () => {
     const rules: Record<string, readonly string[]> = {
-      'POST /api/org/academic/code': ['academic_not_basic', 'academic_address_taken', 'academic_active', 'academic_pending', 'academic_too_early'],
+      'POST /api/org/academic/code': [
+        'academic_not_basic', 'academic_address_taken', 'academic_address_unusable', 'academic_active', 'academic_pending', 'academic_too_early',
+      ],
       'POST /api/org/academic/application': ['academic_not_basic', 'academic_address_taken', 'academic_active', 'academic_pending'],
       'POST /api/org/academic/extend': ['academic_too_early'],
       'POST /api/org/academic/end': ['keep_required'],

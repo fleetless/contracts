@@ -4,6 +4,7 @@
   "enum": [
     "academic_not_basic",
     "academic_address_taken",
+    "academic_address_unusable",
     "academic_active",
     "academic_pending",
     "academic_domain_mismatch",
