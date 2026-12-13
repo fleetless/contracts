@@ -74,6 +74,12 @@ version.
 - The plain-text rule (`institution_text`, the shown names) also refuses
   U+2028 and U+2029, and the published pattern names the control characters
   as ranges, not `\p{Cc}`, for engines that are not Unicode-aware.
+- `fleetlessUser.email` (`authMeResponse`, the team routes) takes the shape
+  sign-up accepts, as the Academic address does: no whitespace, one `@`, a
+  dot in the domain, at most 320 characters. An owner such as
+  `jörg@lab.example` parses; `z.email()` was ASCII-only.
+- `userAddress`, exported: that shape, for a consumer that checks an address
+  as the cloud's sign-up does.
 - **Older consumers**: an older consumer refuses a billing view with
   `locked_academic_ended`, an acceptance list with an `academic` row and a
   billing refusal with `academic_active`. These come only from Academic

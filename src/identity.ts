@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
-import { isoDateTime } from './common.js'
+import { isoDateTime, userAddress } from './common.js'
 
 /**
  * **Fleetless users: the org's team, and the only people who reach the
@@ -126,8 +126,8 @@ export const fleetlessUser = z.object({
   org_id: z.uuid().meta({
     description: 'The organisation this person belongs to. Every developer route is already scoped to the caller\'s org, so this confirms what a client is looking at, not a filter it applies.',
   }),
-  email: z.email().meta({
-    description: 'The address the account is identified by, **globally unique** across every organisation. Immutable after creation: it is what every invitation, reset link and audit line names.',
+  email: userAddress.meta({
+    description: 'The address the account is identified by, **globally unique** across every organisation, in the shape sign-up accepts (`local@domain.tld`, at most 320 characters; an internationalized one too). Immutable after creation: it is what every invitation, reset link and audit line names.',
   }),
   display_name: z.string().min(1).max(USER_DISPLAY_NAME_MAX).nullable().meta({
     description: 'Optional human name, shown by the console instead of the address where present. Self-service through `PATCH /api/auth/me`; never used for authentication. `null` when the person never supplied one.',
