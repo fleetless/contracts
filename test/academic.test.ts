@@ -183,17 +183,17 @@ describe('the Academic read', () => {
     for (const value of [states.applyKnown, states.pending, states.endedLocked]) expect(academicView.safeParse({ ...value, address: long }).success).toBe(false)
     expect(academicCodeResponse.safeParse({ sent_to: long, expires_at: '2026-12-18T09:10:00Z', resend_at: '2026-12-18T09:01:00Z' }).success).toBe(false)
     expect(academicView.safeParse({ ...states.active, ends_on: '2026-09-30' }).success).toBe(false)
+    expect(academicView.safeParse({ ...states.active, actions_from: '2027-09-01' }).success).toBe(false)
   })
 
   it('reads every address sign-up accepts, an internationalized one too, and refuses what sign-up refuses', () => {
-    for (const address of ['jörg@lab.example', 'ina@uni-köln.de', 'a&b@lab.de', 'ina@xn--uni-kln-e1a.de', 'alice+lab@cs.example.edu']) {
+    for (const address of ['jörg@lab.example', 'ina@uni-köln.de', 'a&b@lab.de', 'ina@xn--uni-kln-e1a.de', 'alice+lab@cs.example.edu', 'a@lab.рф']) {
       for (const value of [states.applyKnown, states.pending, states.endedLocked]) expect(academicView.safeParse({ ...value, address }).success, address).toBe(true)
       expect(academicCodeResponse.safeParse({ sent_to: address, expires_at: '2026-12-18T09:10:00Z', resend_at: '2026-12-18T09:01:00Z' }).success, address).toBe(true)
     }
-    for (const address of ['not an address', 'a@b', '@lab.de', 'a@@lab.de', 'a b@lab.de', 'a@lab.de\n', '']) {
+    for (const address of ['not an address', 'a@b', '@lab.de', 'a@@lab.de', 'a b@lab.de', 'a\tb@lab.de', 'a@lab.de\n', 'a@lab.', 'a@.de', '']) {
       expect(academicView.safeParse({ ...states.applyKnown, address }).success, address).toBe(false)
     }
-    expect(academicView.safeParse({ ...states.active, actions_from: '2027-09-01' }).success).toBe(false)
   })
 })
 
