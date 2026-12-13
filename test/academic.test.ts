@@ -299,6 +299,13 @@ describe('the Academic routes', () => {
     for (const k of ['POST /api/org/academic/end', 'PUT /api/org/academic/choice']) expect(route(k).errors, k).toContain('plan_limit')
   })
 
+  it('states the address rule for the whole address, the domain included, not for the local part alone', () => {
+    const notes = route('POST /api/org/academic/code').notes
+    expect(notes).toContain('special anywhere')
+    expect(notes).toContain('hostname of letters, digits, hyphens and dots')
+    expect(notes).not.toContain('local part')
+  })
+
   it('names the extension\'s answers when Academic does not run and for another owner', () => {
     for (const k of ['POST /api/org/academic/code', 'POST /api/org/academic/extend']) {
       expect(route(k).errors, k).toEqual(expect.arrayContaining(['not_found', 'forbidden']))

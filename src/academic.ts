@@ -29,8 +29,9 @@ export const ACADEMIC_INSTITUTION_TEXT_MAX = 200
  * `academic_address_taken` (the address, counted without its `+` part,
  * already holds Academic or an open application for an organization),
  * `academic_address_unusable` (the code step: the address cannot be used for
- * Academic, because its local part holds an RFC 5322 special, one of
- * `" ( ) < > , ; : \\ [ ]`, or it is longer than 254 characters),
+ * Academic, because it holds an RFC 5322 special anywhere, one of
+ * `" ( ) < > , ; : \\ [ ]`, its domain in punycode is not a hostname of
+ * letters, digits, hyphens and dots, or it is longer than 254 characters),
  * `academic_active` (Academic runs for this organization; also the answer of
  * every plan, robots and plan-change route while it runs),
  * `academic_pending` (an application of this organization waits),

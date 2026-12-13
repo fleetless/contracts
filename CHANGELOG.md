@@ -48,8 +48,9 @@ version.
   `academic_pending`, `academic_domain_mismatch`, `academic_too_early` (with
   `from`) and `keep_required`; `academic_active` also joins
   `billingConflictRule`. The code step answers `academic_address_unusable`
-  for an address Academic cannot use: an RFC 5322 special in its local part,
-  or more than 254 characters.
+  for an address Academic cannot use: an RFC 5322 special anywhere in it, a
+  domain that is not a hostname of letters, digits, hyphens and dots in
+  punycode, or more than 254 characters.
 - Two codes: `422 academic_code_invalid` (wrong, expired or spent code) and
   `403 academic_closed` (the programme is not open yet).
 - The billing banner `locked_academic_ended`: Academic ended on its end date
