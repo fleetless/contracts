@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "org_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The organisation to switch to. One the account is not a member of answers `404 not_found`, whether it exists or not."
+    },
+    "refresh_token": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The session's current refresh token. Its family is revoked by the switch."
+    }
+  },
+  "required": [
+    "org_id",
+    "refresh_token"
+  ],
+  "additionalProperties": false
+}

@@ -52,7 +52,7 @@ export {
   fieldPath,
   wireSeqCursor,
   wireTimestampMs,
-  isoDateTime,
+  isoDateTime, userAddress,
   applyErrorKind,
   applyError,
 } from './common.js'
@@ -1394,3 +1394,15 @@ export type {
   UpdateDeployTokenRequest,
   DeployTokenLimitDetails,
 } from './deploy-tokens.js'
+// 2026-12-13 — one account in several organisations (fleetless/fleetless#1461).
+export {
+  FLEETLESS_ORG_HEADER, MEMBERSHIP_ORG_STATES, membershipOrgState, accountOrg, switchOrgRequest, invitationInviter, accountInvitation,
+  accountInvitationListResponse, accountLegalNotice, legalNonce, accountInvitationDetail, acceptAccountInvitationRequest, joinedOrgResponse,
+  leaveOrgRequest, accountDeletionRequest, newOrgNoticeResponse, createOrgRequest, membershipAcademicFacts, memberAcademicResponse,
+  leavePreviewResponse, enterpriseBoundDetails, MEMBERSHIP_AUDIT_ACTIONS, REALTIME_CLOSE_CREDENTIAL_REVOKED, REALTIME_CLOSE_REASON_ORG_SWITCHED, TEAM_INVITE_STATES, teamInviteState,
+  type MembershipOrgState, type AccountOrg, type SwitchOrgRequest, type InvitationInviter, type AccountInvitation,
+  type AccountInvitationListResponse, type AccountLegalNotice, type AccountInvitationDetail, type AcceptAccountInvitationRequest,
+  type JoinedOrgResponse, type LeaveOrgRequest, type AccountDeletionRequest, type NewOrgNoticeResponse, type CreateOrgRequest,
+  type MembershipAcademicFacts, type MemberAcademicResponse, type LeavePreviewResponse, type EnterpriseBoundDetails,
+  type MembershipAuditAction, type TeamInviteState,
+} from './memberships.js'

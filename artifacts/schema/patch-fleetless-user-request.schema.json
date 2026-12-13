@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "display_name": {
-      "description": "The member's display name. Absent leaves it alone; an explicit `null` clears it.",
+      "description": "The member's display name. Absent leaves it alone; an explicit `null` clears it. With several organisations per account (fleetless/fleetless#1461) the name is the account's: only its holder changes it, through `PATCH /api/auth/me`, and this field is refused for anyone else.",
       "anyOf": [
         {
           "type": "string",

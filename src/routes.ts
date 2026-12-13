@@ -41,6 +41,7 @@ import { orgRoutes, orgFleetRoutes, orgPlanRoutes } from './routes/org.js'
 import { appRoutes } from './routes/apps.js'
 import { appAuthRoutes } from './routes/app-auth.js'
 import { teamRoutes } from './routes/team.js'
+import { membershipRoutes } from './routes/memberships.js'
 import { mcpOauthRoutes, mcpEndpointRoutes } from './routes/mcp.js'
 import { robotRoutes, robotIntrospectionRoutes, robotHistoryRoutes } from './routes/robots.js'
 import { configRoutes } from './routes/config.js'
@@ -106,6 +107,7 @@ export const ROUTES: readonly RouteEntry[] = [
   ...appRoutes,
   ...appAuthRoutes,
   ...teamRoutes,
+  ...membershipRoutes,
   ...mcpOauthRoutes,
   ...consoleOauthRoutes,
   /* --------------------------------- the Fleetless-hosted app pages */

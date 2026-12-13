@@ -9,6 +9,39 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **One account in several organisations** (fleetless/fleetless#1461). The
+  account's own routes under `/api/auth/*`: `POST /api/auth/switch`,
+  `GET /api/auth/invitations` and `GET /api/auth/invitations/:id`,
+  `POST /api/auth/invitations/:id/accept` and `…/decline`,
+  `POST /api/auth/leave`, `GET /api/auth/orgs/:id/leave-preview`,
+  `POST /api/auth/me/deletion`, `POST /api/auth/orgs/notice` and
+  `POST /api/auth/orgs`; and `GET /api/org/users/:id/academic`. The switch,
+  the accept, the leave, the create and the deletion are `internal`: the
+  console's server calls them, its proxy answers `404`. Shapes in
+  `memberships.ts`; every address field among them takes sign-up's shape
+  (`userAddress`).
+- Error codes `already_member`, `last_membership`, `account_deletion_changed`,
+  `enterprise_bound` (`details`: `enterpriseBoundDetails`), `org_switched`,
+  `erasure_member_left` and `session_changed`. `token_revoked` now also
+  answers an access token whose membership ended.
+- `FLEETLESS_ORG_HEADER` (`Fleetless-Org`), the audit actions
+  `MEMBERSHIP_AUDIT_ACTIONS`, the realtime close `4003` with the reason
+  `org_switched`, and `userAddress`.
+
+### Changed
+
+- `authMeResponse` carries `orgs`, every organisation of the account, and
+  `pendingTeamInvite` carries `state` (`pending` or `declined`). Both are
+  required: a cloud sends them from the release that pins this version, with
+  one entry and `pending` until an account has a second organisation.
+- `orgAdminTier` lives in `tier.ts`; `identity.ts` re-exports it. The barrel
+  is unchanged.
+- `fleetlessUser.org_id` is the organisation of the session. The member
+  patch's `display_name` is refused for anyone but the account itself once
+  the cloud serves several organisations per account.
+
 ## [22.4.0] — 2026-12-15
 
 ### Added

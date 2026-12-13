@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * **One account in several organisations** (fleetless/fleetless#1461): the account's shapes and routes. Each pin
+ * names the wrong outcome it stops: a read that tells one organisation about another, an address the cloud's sign-up
+ * accepts that the wire refuses, a token handed to a page, an enumeration that grows without a consumer noticing.
+ */
+import { describe, expect, it } from 'vitest'
+import {
+  ERROR_CODES,
+  FLEETLESS_ORG_HEADER,
+  MEMBERSHIP_AUDIT_ACTIONS,
+  MEMBERSHIP_ORG_STATES,
+  REALTIME_CLOSE_CREDENTIAL_REVOKED,
+  REALTIME_CLOSE_REASON_ORG_SWITCHED,
+  TEAM_INVITE_STATES,
+  accountDeletionRequest,
+  accountInvitation,
+  accountInvitationDetail,
+  accountOrg,
+  authMeResponse,
+  createOrgRequest,
+  enterpriseBoundDetails,
+  fleetlessUser,
+  invitationInviter,
+  leavePreviewResponse,
+  memberAcademicResponse,
+  newOrgNoticeResponse,
+  pendingTeamInvite,
+  switchOrgRequest,
+} from '../src/index.js'
+import { ROUTES as routes } from '../src/routes.js'
+
+const ORG = '11111111-4111-8111-9111-111111111111'
+const OTHER = '33333333-4333-8333-9333-333333333333'
+const USER = '22222222-4222-8222-9222-222222222222'
+const NOW = '2026-12-13T10:00:00.000Z'
+
+const NOTICE = {
+  text_id: 'new-org-A-draft1',
+  text: 'By selecting “Create organization”, you accept the Terms of Service and the Data Processing Agreement for the new organization.',
+  action_label: 'Create organization',
+  terms: { version: '1.5', version_date: '2026-12-13', url: 'https://fleetless.dev/terms/v1.5/' },
+  dpa: { version: '1.2', version_date: '2026-12-13', url: 'https://fleetless.dev/dpa/v1.2/' },
+  privacy: 'https://fleetless.dev/privacy',
+}
+const INVITATION = {
+  id: USER,
+  org: { id: ORG, name: 'Lab' },
+  inviter: { display_name: 'Ina', email: 'ina@uni-köln.de' },
+  tier: 'developer',
+  expires_at: NOW,
+}
+const FACTS = { activated_grant_ends_on: '2027-09-30', pending_application: false, made_choice: true, choice_step_pending: false }
+
+describe('the account\'s organisations', () => {
+  it('auth/me lists every membership, the active one among them, and refuses an empty list', () => {
+    const me = {
+      org: { id: ORG, name: 'Lab', require_two_factor: false, created_at: NOW },
+      user: { id: USER, org_id: ORG, email: 'joerg@lab.example', display_name: null, tier: 'owner', two_factor: { passkeys: 0, authenticator: false }, created_at: NOW },
+      orgs: [
+        { id: ORG, name: 'Lab', tier: 'owner', plan: 'basic', state: 'active' },
+        { id: OTHER, name: 'Spin-off', tier: 'developer', plan: 'pro', state: 'locked' },
+      ],
+    }
+    expect(authMeResponse.safeParse(me).success).toBe(true)
+    expect(authMeResponse.safeParse({ ...me, orgs: [] }).success).toBe(false)
+    expect(authMeResponse.safeParse({ org: me.org, user: me.user }).success).toBe(false)
+  })
+
+  it('a membership names its tier, plan and state, and nothing else', () => {
+    const row = { id: ORG, name: 'Lab', tier: 'developer', plan: 'plus', state: 'ended' }
+    expect(accountOrg.safeParse(row).success).toBe(true)
+    expect(accountOrg.safeParse({ ...row, state: 'deleted' }).success).toBe(false)
+    expect(accountOrg.safeParse({ ...row, members: 3 }).success).toBe(false)
+  })
+
+  it('fleetlessUser.org_id is the session\'s organisation', () => {
+    expect(fleetlessUser.shape.org_id.meta()?.description).toMatch(/^The organisation of this session/)
+  })
+
+  it('the switch takes the organisation and the refresh token, and nothing else', () => {
+    expect(switchOrgRequest.safeParse({ org_id: ORG, refresh_token: 'r' }).success).toBe(true)
+    expect(switchOrgRequest.safeParse({ org_id: ORG }).success).toBe(false)
+    expect(switchOrgRequest.safeParse({ org_id: ORG, refresh_token: 'r', user_id: USER }).success).toBe(false)
+  })
+})
+
+describe('invitations to the account', () => {
+  it('an invitation carries its organisation, inviter, tier and expiry; a gone inviter is null', () => {
+    expect(accountInvitation.safeParse(INVITATION).success).toBe(true)
+    expect(accountInvitation.safeParse({ ...INVITATION, inviter: null }).success).toBe(true)
+    expect(accountInvitation.safeParse({ ...INVITATION, accept_url: 'https://auth.fleetless.dev/x' }).success).toBe(false)
+  })
+
+  it('the detail carries the notice and its nonce', () => {
+    const detail = { invitation: INVITATION, notice: NOTICE, legal_nonce: 'n', expires_at: NOW }
+    expect(accountInvitationDetail.safeParse(detail).success).toBe(true)
+    expect(accountInvitationDetail.safeParse({ ...detail, legal_nonce: '' }).success).toBe(false)
+  })
+
+  it('a team invitation is pending or declined', () => {
+    expect(TEAM_INVITE_STATES).toEqual(['pending', 'declined'])
+    const row = { id: USER, email: 'new@example.com', tier: 'developer', expires_at: NOW }
+    expect(pendingTeamInvite.safeParse({ ...row, state: 'declined' }).success).toBe(true)
+    expect(pendingTeamInvite.safeParse(row).success).toBe(false)
+  })
+})
+
+describe('New organization', () => {
+  it('the notice carries the Privacy Policy beside C.4\'s fields, and separate Terms and DPA links', () => {
+    const answer = { notice: NOTICE, legal_nonce: 'n', expires_at: NOW }
+    expect(newOrgNoticeResponse.safeParse(answer).success).toBe(true)
+    const { privacy: _privacy, ...withoutPrivacy } = NOTICE
+    expect(newOrgNoticeResponse.safeParse({ ...answer, notice: withoutPrivacy }).success).toBe(false)
+    expect(newOrgNoticeResponse.safeParse({ ...answer, notice: { ...NOTICE, dpa: { ...NOTICE.dpa, url: NOTICE.terms.url } } }).success).toBe(false)
+    expect(newOrgNoticeResponse.safeParse({ ...answer, notice: { ...NOTICE, privacy: 'http://fleetless.dev/privacy' } }).success).toBe(false)
+  })
+
+  it('the create takes a name and the nonce; a blank name is refused', () => {
+    expect(createOrgRequest.parse({ name: '  Lab  ', legal_nonce: 'n' }).name).toBe('Lab')
+    expect(createOrgRequest.safeParse({ name: '   ', legal_nonce: 'n' }).success).toBe(false)
+    expect(createOrgRequest.safeParse({ name: 'Lab' }).success).toBe(false)
+  })
+})
+
+describe('leaving and deleting', () => {
+  it('the deletion names each organisation once; an empty list is a valid answer', () => {
+    expect(accountDeletionRequest.safeParse({ delete_orgs: [] }).success).toBe(true)
+    expect(accountDeletionRequest.safeParse({ delete_orgs: [ORG, OTHER] }).success).toBe(true)
+    expect(accountDeletionRequest.safeParse({ delete_orgs: [ORG, ORG] }).success).toBe(false)
+    expect(accountDeletionRequest.safeParse({}).success).toBe(false)
+  })
+
+  it('enterprise_bound names the organisation', () => {
+    expect(enterpriseBoundDetails.safeParse({ org_id: ORG }).success).toBe(true)
+    expect(enterpriseBoundDetails.safeParse({}).success).toBe(false)
+  })
+})
+
+describe('the console lines\' two reads', () => {
+  it('answer a date or null, three flags, and no field naming another organisation', () => {
+    expect(memberAcademicResponse.safeParse({ academic: FACTS }).success).toBe(true)
+    expect(memberAcademicResponse.safeParse({ academic: { ...FACTS, activated_grant_ends_on: null } }).success).toBe(true)
+    expect(memberAcademicResponse.safeParse({ academic: { ...FACTS, activated_grant_ends_on: '2027-09-30T00:00:00Z' } }).success).toBe(false)
+    expect(memberAcademicResponse.safeParse({ academic: { ...FACTS, other_org_id: OTHER } }).success).toBe(false)
+    expect(memberAcademicResponse.safeParse({ academic: FACTS, orgs: [OTHER] }).success).toBe(false)
+    const preview = { academic: FACTS, only_owner: true, only_member: false }
+    expect(leavePreviewResponse.safeParse(preview).success).toBe(true)
+    expect(leavePreviewResponse.safeParse({ ...preview, other_orgs: [] }).success).toBe(false)
+    expect(Object.keys(leavePreviewResponse.shape).sort()).toEqual(['academic', 'only_member', 'only_owner'])
+  })
+
+  it('a pending plan step comes only with a choice', () => {
+    expect(memberAcademicResponse.safeParse({ academic: { ...FACTS, choice_step_pending: true } }).success).toBe(true)
+    expect(memberAcademicResponse.safeParse({ academic: { ...FACTS, made_choice: false, choice_step_pending: true } }).success).toBe(false)
+  })
+})
+
+describe('every address field this feature adds takes sign-up\'s shape', () => {
+  it('reads what sign-up accepts, and refuses what it refuses', () => {
+    for (const email of ['jörg@lab.example', 'a&b@lab.de', 'ina@uni-köln.de', 'alice+lab@cs.example.edu']) {
+      expect(invitationInviter.safeParse({ display_name: null, email }).success, email).toBe(true)
+    }
+    const long = `${'a'.repeat(64)}@${'b'.repeat(250)}.example.org`
+    for (const email of ['a@b', '@lab.de', 'a@@lab.de', 'a b@lab.de', 'a@lab.de\n', '', long]) {
+      expect(invitationInviter.safeParse({ display_name: null, email }).success, email).toBe(false)
+    }
+  })
+})
+
+describe('the enumerations', () => {
+  it('snapshot: states, audit actions, header and close reason', () => {
+    expect(MEMBERSHIP_ORG_STATES).toEqual(['active', 'locked', 'ended'])
+    expect(MEMBERSHIP_AUDIT_ACTIONS).toEqual(['user.left', 'user.invitation_declined', 'organization.deletion_confirmed'])
+    expect(FLEETLESS_ORG_HEADER).toBe('Fleetless-Org')
+    expect([REALTIME_CLOSE_CREDENTIAL_REVOKED, REALTIME_CLOSE_REASON_ORG_SWITCHED]).toEqual([4003, 'org_switched'])
+  })
+
+  it('the error codes are registered before the collections', () => {
+    const codes: readonly string[] = ERROR_CODES
+    const added = ['already_member', 'last_membership', 'account_deletion_changed', 'enterprise_bound', 'org_switched', 'erasure_member_left', 'session_changed']
+    for (const code of added) expect(codes.indexOf(code), code).toBeGreaterThan(-1)
+    for (const code of added) expect(codes.indexOf(code), code).toBeLessThan(codes.indexOf('record_referenced'))
+    for (const code of ['rate_limited', 'token_revoked', 'token_spent']) expect(codes, code).toContain(code)
+  })
+})
+
+describe('the routes', () => {
+  const row = (method: string, path: string) => routes.find((r) => r.method === method && r.path === path)
+
+  it('the five that spend, revoke or mint are internal: the console\'s proxy never forwards them', () => {
+    for (const [method, path] of [
+      ['POST', '/api/auth/switch'], ['POST', '/api/auth/invitations/:id/accept'], ['POST', '/api/auth/leave'],
+      ['POST', '/api/auth/orgs'], ['POST', '/api/auth/me/deletion'],
+    ] as const) {
+      expect(row(method, path)?.audience, `${method} ${path}`).toBe('internal')
+    }
+    for (const [method, path] of [
+      ['GET', '/api/auth/invitations'], ['GET', '/api/auth/invitations/:id'], ['POST', '/api/auth/invitations/:id/decline'],
+      ['POST', '/api/auth/orgs/notice'], ['GET', '/api/auth/orgs/:id/leave-preview'], ['GET', '/api/org/users/:id/academic'],
+    ] as const) {
+      expect(row(method, path)?.audience, `${method} ${path}`).toBe('developer')
+    }
+  })
+
+  it('names the refusals the spec gives each route', () => {
+    expect(row('POST', '/api/auth/leave')?.errors).toEqual(expect.arrayContaining(['last_owner', 'last_membership']))
+    expect(row('POST', '/api/auth/me/deletion')?.errors).toEqual(expect.arrayContaining(['account_deletion_changed', 'enterprise_bound']))
+    expect(row('POST', '/api/auth/orgs')?.errors).toEqual(expect.arrayContaining(['token_spent', 'rate_limited', 'signup_closed']))
+    expect(row('POST', '/api/auth/invitations/:id/accept')?.errors).toEqual(expect.arrayContaining(['token_spent', 'already_member']))
+    expect(row('POST', '/api/auth/orgs')?.rateLimited).toBe(true)
+  })
+})

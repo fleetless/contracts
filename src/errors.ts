@@ -336,6 +336,12 @@ export const ERROR_CODES = [
   'forbidden',
   'invalid_credentials',
   'token_expired',
+  /**
+   * `401`: the session's credential no longer counts: its refresh family was
+   * revoked, its `token_version` bumped, or (fleetless/fleetless#1461) the
+   * membership in the token's organisation ended. An access token answers it
+   * too once its membership has ended, not only a refresh. Sign in again.
+   */
   'token_revoked',
   /* `invite_expired` and `invite_used` were removed on 2026-09-05 — same
    * reasoning and evidence as `not_a_member`: a `grep` across contracts, cloud,
@@ -1357,6 +1363,22 @@ export const ERROR_CODES = [
    * Stripe is called. `details` is `robotsAbovePlanMaxDetails`.
    */
   'robots_above_plan_max',
+
+  // 2026-12-13 — one account in several organisations (fleetless/fleetless#1461). Before the collections.
+  /** `409`: the invited address is already a member of this organisation. No details. */
+  'already_member',
+  /** `409`: leaving or removing yourself would end the account's last membership; delete the account instead. Nothing changed. No details. */
+  'last_membership',
+  /** `409`: the organisations to delete with the account changed since the dialog read them; confirm again. Nothing changed. No details. */
+  'account_deletion_changed',
+  /** `409`: an organisation the account alone owns is under an Enterprise contract and cannot be deleted with it. `details` is `enterpriseBoundDetails`. */
+  'enterprise_bound',
+  /** `409`: the request's `Fleetless-Org` names another organisation than the session acts in; another tab switched. Reload. No details. */
+  'org_switched',
+  /** Never on the wire: an organisation's deletion found a member whose account has its home there; the retry deletes it. */
+  'erasure_member_left',
+  /** `409`: the console server's session changed under the request (its `fleetless-session` header names another); the cloud was not called. No details. */
+  'session_changed',
 
   // 2026-11-04 — app collections.
   /**

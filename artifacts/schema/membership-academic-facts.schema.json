@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "activated_grant_ends_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The last day of the organisation's running Academic grant when this account activated it; otherwise `null`."
+    },
+    "pending_application": {
+      "type": "boolean",
+      "description": "Whether the account has a pending Academic application in this organisation."
+    },
+    "made_choice": {
+      "type": "boolean",
+      "description": "Whether the account made the organisation's stored choice of what stays after Academic."
+    },
+    "choice_step_pending": {
+      "type": "boolean",
+      "description": "Whether that choice waits on an ended grant's pending plan step. Only with `made_choice`: then nobody can choose again."
+    }
+  },
+  "required": [
+    "activated_grant_ends_on",
+    "pending_application",
+    "made_choice",
+    "choice_step_pending"
+  ],
+  "additionalProperties": false
+}

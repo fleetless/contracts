@@ -196,6 +196,13 @@ export function isoDateTime(): z.ZodISODateTime {
 }
 
 /**
+ * A Fleetless user's address in the shape the cloud's sign-up accepts (`local@domain.tld`: no whitespace, one `@`, a
+ * dot in the domain), at most 320 characters. `z.email()` is ASCII-only and would refuse the cloud's own answer for an
+ * owner such as `jörg@lab.example` or `ina@uni-köln.de`.
+ */
+export const userAddress = z.string().max(320).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)
+
+/**
  * Which kind of exposure failed to apply. Known at every one of the bridge's five apply call sites.
  *
  * Lives here, not in `protocol.ts`, for the same reason `slug` and friends

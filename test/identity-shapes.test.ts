@@ -38,6 +38,7 @@ const ORG = '11111111-4111-8111-9111-111111111111'
 const USER = '22222222-4222-8222-9222-222222222222'
 const APP = '44444444-4444-8444-9444-444444444444'
 const NOW = '2026-09-05T10:00:00.000Z'
+const ORGS = [{ id: ORG, name: 'Acme', tier: 'owner' as const, plan: 'basic' as const, state: 'active' as const }]
 
 const VALID_USER = {
   id: USER,
@@ -126,7 +127,7 @@ describe('the team invitation', () => {
     tier: 'developer' as const,
     expires_at: NOW,
     accept_url: 'https://auth.fleetless.dev/accept-invite/abc',
-    mail: 'sent' as const,
+    mail: 'sent' as const, state: 'pending' as const,
   }
 
   /**
@@ -262,10 +263,10 @@ describe('the session shapes speak the new model', () => {
    * of a tier is now refused by the response shape itself.
    */
   it('authMeResponse answers a Fleetless user whose tier is not optional', () => {
-    expect(authMeResponse.safeParse({ org: { id: ORG, name: 'Acme', require_two_factor: false, created_at: NOW }, user: VALID_USER }).success).toBe(true)
+    expect(authMeResponse.safeParse({ org: { id: ORG, name: 'Acme', require_two_factor: false, created_at: NOW }, user: VALID_USER, orgs: ORGS }).success).toBe(true)
     const { tier, ...noTier } = VALID_USER
     void tier
-    expect(authMeResponse.safeParse({ org: { id: ORG, name: 'Acme', require_two_factor: false, created_at: NOW }, user: noTier }).success).toBe(false)
+    expect(authMeResponse.safeParse({ org: { id: ORG, name: 'Acme', require_two_factor: false, created_at: NOW }, user: noTier, orgs: ORGS }).success).toBe(false)
   })
 
 })

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "display_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The inviter's display name, or `null` when they set none."
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 320,
+      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+      "description": "The inviter's address."
+    }
+  },
+  "required": [
+    "display_name",
+    "email"
+  ],
+  "additionalProperties": false
+}
