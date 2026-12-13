@@ -704,7 +704,7 @@ export const bridgeJobUpdate = z.object({
   feedback: z.unknown().nullable(),
   progress: z.number().min(0).max(1).nullable(),
   result: z.unknown().nullable(),
-  /** The robot had a result and did not send it because it was too large; `result` is `null`. See `resultOmitted`. */
+  /** The robot had a result and did not send it (`too_large`), or did not keep it across a restart (`not_kept`); `result` is `null`. See `resultOmitted`. */
   result_omitted: resultOmitted.optional(),
   /** Same shape as `job.error`, `details` included — see `jobs.ts`. */
   error: z
@@ -766,7 +766,7 @@ export const bridgeJobStatusEntry = z.object({
   feedback: z.unknown().nullable(),
   progress: z.number().min(0).max(1).nullable(),
   result: z.unknown().nullable(),
-  /** The robot had a result and did not send it because it was too large; `result` is `null`. See `resultOmitted`. */
+  /** The robot had a result and did not send it (`too_large`), or did not keep it across a restart (`not_kept`); `result` is `null`. See `resultOmitted`. */
   result_omitted: resultOmitted.optional(),
   /** Same shape as `job.error`, `details` included — see `jobs.ts`. */
   error: z

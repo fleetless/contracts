@@ -52,20 +52,25 @@ export const jobOrigin = z.enum(['fleetless', 'external'])
 export type JobOrigin = z.infer<typeof jobOrigin>
 
 /**
- * Why a job's `result` is `null` although the robot had one: it did not fit
- * the frame (fleetless/fleetless#1222).
+ * Why a job's `result` is `null` although the robot had one, by `reason`.
  *
- * The bridge never sends a text frame over `BRIDGE_FRAME_MAX_BYTES` — the
- * cloud closes the robot's socket at 2 MiB, and the bridge would reconnect
- * into the same frame. An action or service whose result is larger (a map, a
- * point cloud) therefore ends with its state unchanged and this beside a
- * `null` result. The bridge keeps nothing it did not send: there is no later
- * way to fetch the result. `reason` is an enum of one so a later reason is
- * additive.
+ * `too_large` (fleetless/fleetless#1222): the bridge never sends a text frame
+ * over `BRIDGE_FRAME_MAX_BYTES` — the cloud closes the robot's socket at
+ * 2 MiB, and the bridge would reconnect into the same frame. An action or
+ * service whose result is larger (a map, a point cloud) therefore ends with
+ * its state unchanged and this beside a `null` result. The bridge keeps
+ * nothing it did not send: there is no later way to fetch the result.
+ *
+ * `not_kept` (fleetless/fleetless#1487): the bridge restarted after the goal
+ * ended, and the action server no longer had its result. The bridge stores
+ * only how a goal ended, not its result, so it reports that end with a `null`
+ * result. It never had the result in hand, so there are no sizes.
+ *
+ * A union on `reason`, so a later reason is additive.
  */
-export const resultOmitted = z
+const resultOmittedTooLarge = z
   .object({
-    reason: z.enum(['too_large']).meta({
+    reason: z.literal('too_large').meta({
       description: 'Why the result was left out. `too_large`: its frame would have exceeded the robot\'s frame limit.',
     }),
     bytes: z.number().int().positive().meta({
@@ -78,10 +83,26 @@ export const resultOmitted = z
   .meta({
     description: 'The robot had a result and did not send it because it was too large; `result` is `null`. The state is unchanged, and the result cannot be fetched later.',
   })
+
+const resultOmittedNotKept = z
+  .object({
+    reason: z.literal('not_kept').meta({
+      description: 'Why the result was left out. `not_kept`: the bridge restarted after the goal ended, and the action server no longer had its result.',
+    }),
+  })
+  .meta({
+    description: 'The bridge restarted after the goal ended and reports the end it stored; the action server no longer had the result, so `result` is `null`. No sizes: the bridge never had the result.',
+  })
+
+export const resultOmitted = z
+  .discriminatedUnion('reason', [resultOmittedTooLarge, resultOmittedNotKept])
+  .meta({
+    description: 'Why `result` is `null` although the call had one. `too_large`: the robot did not send it because its frame would have exceeded the frame limit (`bytes`, `limit_bytes`). `not_kept`: the bridge restarted after the goal ended, and the action server no longer had the result. The state is unchanged, and the result cannot be fetched later.',
+  })
 export type ResultOmitted = z.infer<typeof resultOmitted>
 
 const RESULT_OMITTED_DESCRIPTION =
-  'Present when the robot had a result and did not send it because it was too large; `result` is `null` then. The state is unchanged: a goal that succeeded is still `succeeded`. Absent otherwise.'
+  'Present when the call had a result that `result` does not carry; `result` is `null` then. `too_large`: the robot did not send it because it was too large. `not_kept`: the bridge restarted after the goal ended, and the action server no longer had it. The state is unchanged: a goal that succeeded is still `succeeded`. Absent otherwise.'
 
 /**
  * One job, as the cloud tells every client about it — a Fleetless job or an
@@ -127,7 +148,7 @@ export const job = z.object({
     description: 'A monotonic counter ascending in mint order, and the named tiebreaker for any listing that claims one — `started_at` alone is not a total order. Scoped per cloud process and per run: job state lives in memory, so this restarts with the registry it orders.',
   }),
   result: z.unknown().nullable().meta({
-    description: 'What the call returned, shaped by the ROS action or service itself: on `succeeded`, and on `failed` or `cancelled` when the action sent a result. `null` while running, when nothing was returned, and when it was too large to send (`result_omitted`).',
+    description: 'What the call returned, shaped by the ROS action or service itself: on `succeeded`, and on `failed` or `cancelled` when the action sent a result. `null` while running, when nothing was returned, and when it was left out (`result_omitted`: too large to send, or not kept across a bridge restart).',
   }),
   result_omitted: resultOmitted.optional().meta({ description: RESULT_OMITTED_DESCRIPTION }),
   /**
@@ -334,7 +355,7 @@ export const jobRun = z.object({
     description: 'How long the run took, in milliseconds. `null` while it is still `running` or `unknown`, never `0` standing in for "nothing so far".',
   }),
   result: z.unknown().nullable().meta({
-    description: 'What the call returned, shaped by the ROS action or service itself: on `succeeded`, and on `failed` or `cancelled` when the action sent a result. `null` while running, when nothing was returned, and when it was too large to send (`result_omitted`).',
+    description: 'What the call returned, shaped by the ROS action or service itself: on `succeeded`, and on `failed` or `cancelled` when the action sent a result. `null` while running, when nothing was returned, and when it was left out (`result_omitted`: too large to send, or not kept across a bridge restart).',
   }),
   result_omitted: resultOmitted.optional().meta({ description: RESULT_OMITTED_DESCRIPTION }),
   error: z

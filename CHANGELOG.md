@@ -9,6 +9,16 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`result_omitted.reason: 'not_kept'`** (fleetless/fleetless#1487): the
+  bridge restarted after the goal ended, and the action server no longer had
+  its result. The bridge reports the end it stored (`succeeded`, `cancelled`,
+  or `failed` with `action_failed`) beside a `null` result. `resultOmitted` is
+  now a union on `reason`: `too_large` keeps `bytes` and `limit_bytes`,
+  `not_kept` carries neither. A receiver on 22.3.0 or older refuses a frame
+  with `not_kept`.
+
 ## [22.3.0] — 2026-12-11
 
 ### Added

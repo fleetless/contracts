@@ -228,3 +228,41 @@ describe('datapoint_large_message', () => {
     expect(ERROR_CODES).toContain('datapoint_large_message')
   })
 })
+
+describe('result_omitted: not_kept (fleetless/fleetless#1487)', () => {
+  const update = {
+    type: 'job_update',
+    job_id: JOB,
+    slug: 'navigate',
+    state: 'failed',
+    origin: 'fleetless',
+    goal_id: 'goal-1',
+    feedback: null,
+    progress: null,
+    result: null,
+    error: { code: 'action_failed', message: 'Aborted.' },
+    timestamp_ms: 1_795_000_000_000,
+  }
+  const entry = { job_id: JOB, state: 'succeeded', feedback: null, progress: null, result: null, error: null }
+
+  it('takes not_kept without sizes, and refuses too_large without them', () => {
+    const notKept = { reason: 'not_kept' }
+    expect(resultOmitted.parse(notKept)).toEqual(notKept)
+    const failed = { ...update, result_omitted: notKept }
+    expect(bridgeJobUpdate.parse(failed).result_omitted).toEqual(notKept)
+    const status = { type: 'job_status', request_id: 'q1', jobs: [{ ...entry, result_omitted: notKept }], unknown_job_ids: [] }
+    expect(bridgeJobStatus.parse(status).jobs[0]!.result_omitted).toEqual(notKept)
+    // zod strips unknown keys: sizes on not_kept are dropped, never carried.
+    expect(resultOmitted.parse({ reason: 'not_kept', bytes: 1, limit_bytes: 2 })).toEqual(notKept)
+    expect(resultOmitted.safeParse({ reason: 'too_large' }).success).toBe(false)
+    expect(resultOmitted.safeParse({ reason: 'not_kept_either' }).success).toBe(false)
+    const theJob = {
+      id: JOB, robot_id: ROBOT, slug: 'navigate', state: 'failed', origin: 'fleetless',
+      started_at: '2026-11-25T10:00:00.000Z', updated_at: '2026-11-25T10:00:05.000Z', seq: 1,
+      result: null, result_omitted: notKept, error: { code: 'action_failed', message: 'Aborted.' },
+    }
+    expect(job.parse(theJob).result_omitted).toEqual(notKept)
+    const event = { type: 'job', robot_id: ROBOT, slug: 'navigate', job: theJob, feedback: null, progress: null, result_omitted: notKept, timestamp_ms: 1 }
+    expect(jobEvent.parse(event).result_omitted).toEqual(notKept)
+  })
+})
