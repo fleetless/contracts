@@ -203,7 +203,7 @@ describe('the routes', () => {
     }
   })
 
-  it('names the refusals the spec gives each route', () => {
+  it('names each route\'s refusals', () => {
     expect(row('POST', '/api/auth/leave')?.errors).toEqual(expect.arrayContaining(['last_owner', 'last_membership']))
     expect(row('POST', '/api/auth/me/deletion')?.errors).toEqual(expect.arrayContaining(['account_deletion_changed', 'enterprise_bound']))
     expect(row('POST', '/api/auth/orgs')?.errors).toEqual(expect.arrayContaining(['token_spent', 'rate_limited', 'signup_closed']))
