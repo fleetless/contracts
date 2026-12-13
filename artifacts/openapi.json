@@ -14593,7 +14593,7 @@
                 "type": "string",
                 "format": "date",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                "description": "The last day, Europe/Berlin. Academic ends on the day after unless it is extended."
+                "description": "The last day, Europe/Berlin. Academic ends on the day after unless it is extended. It ends sooner if the account that activated it is no longer an owner of the org."
               },
               "actions_from": {
                 "type": "string",
@@ -14684,7 +14684,7 @@
                 "type": "string",
                 "format": "date",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                "description": "The end date of the Academic that ended into the lock."
+                "description": "The day Academic ended into the lock: its end date, or an earlier day if the account that activated it was no longer an owner."
               },
               "address": {
                 "type": "string",
@@ -18285,7 +18285,7 @@
                       "type": "string",
                       "format": "date",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                      "description": "The end date of Fleetless Academic."
+                      "description": "The day Fleetless Academic ended: its end date, or an earlier day if the account that activated it was no longer an owner."
                     },
                     "over_limit": {
                       "minItems": 1,
@@ -36983,7 +36983,7 @@
                     "type": "string",
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                    "description": "The last day; it ends on the day after unless it is extended."
+                    "description": "The last day; it ends on the day after unless it is extended. It ends sooner if the account that activated it is no longer an owner of the org."
                   }
                 },
                 "required": [
@@ -38622,7 +38622,7 @@
                             "type": "string",
                             "format": "date",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                            "description": "The last day; it ends on the day after unless it is extended."
+                            "description": "The last day; it ends on the day after unless it is extended. It ends sooner if the account that activated it is no longer an owner of the org."
                           }
                         },
                         "required": [

@@ -874,7 +874,8 @@ export const billingBanner = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('locked_academic_ended').meta({ description: 'Fleetless Academic ended over Basic\'s limits (`lock.reason: plan_ended`), the ' +
       'org on Pro at its robots, nothing deleted. Owners apply again (`/academic`) first, choose what stays on Basic, or buy Plus or Pro.' }),
-    ended_on: z.iso.date().meta({ description: 'The end date of Fleetless Academic.' }),
+    ended_on: z.iso.date().meta({ description: 'The day Fleetless Academic ended: its end date, or an earlier day if the ' +
+      'account that activated it was no longer an owner.' }),
     over_limit: overLimitKeys.meta({ description: 'Basic\'s limits the org uses more of: what the owners choose from.' }),
   }).strict(),
   z.object({

@@ -193,7 +193,8 @@ export const academicView = z.discriminatedUnion('state', [
     state: z.literal('active'),
     institution: z.object({ name: institutionName }).strict().meta({ description: 'The institution Academic was granted for.' }),
     starts_on: z.iso.date().meta({ description: 'The first day, Europe/Berlin.' }),
-    ends_on: z.iso.date().meta({ description: 'The last day, Europe/Berlin. Academic ends on the day after unless it is extended.' }),
+    ends_on: z.iso.date().meta({ description: 'The last day, Europe/Berlin. Academic ends on the day after unless it is extended. ' +
+      'It ends sooner if the account that activated it is no longer an owner of the org.' }),
     actions_from: z.iso.date().meta({
       description: 'The first day `Extend` and the choice of what stays are offered: `ACADEMIC_ACTION_DAYS` days before `ends_on`.',
     }),
@@ -211,7 +212,8 @@ export const academicView = z.discriminatedUnion('state', [
   }),
   z.object({
     state: z.literal('ended_locked'),
-    ended_on: z.iso.date().meta({ description: 'The end date of the Academic that ended into the lock.' }),
+    ended_on: z.iso.date().meta({ description: 'The day Academic ended into the lock: its end date, or an earlier day if the account that ' +
+      'activated it was no longer an owner.' }),
     address: address.meta({ description: 'The viewer\'s sign-in address, where the code goes when applying again.' }),
     institution: z.object({ name: institutionName }).strict().nullable().meta({
       description: 'The recorded institution the viewer\'s address matches, or `null`: then applying again asks for the institution.',

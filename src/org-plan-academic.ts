@@ -7,6 +7,7 @@ import { z } from 'zod'
  */
 export const orgPlanAcademic = z.object({
   starts_on: z.iso.date().meta({ description: 'The first day of Fleetless Academic.' }),
-  ends_on: z.iso.date().meta({ description: 'The last day; it ends on the day after unless it is extended.' }),
+  ends_on: z.iso.date().meta({ description: 'The last day; it ends on the day after unless it is extended. It ends sooner if the account that activated it is ' +
+    'no longer an owner of the org.' }),
 }).strict()
 export type OrgPlanAcademic = z.infer<typeof orgPlanAcademic>
