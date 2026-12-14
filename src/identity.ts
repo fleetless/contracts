@@ -523,7 +523,7 @@ export type IdpIssuer = z.infer<typeof idpIssuer>
  */
 export const authMeResponse = z.object({
   org, user: fleetlessUser,
-  orgs: z.array(accountOrg).min(1).meta({ description: 'Every organisation the account is a member of, the active one (`org`) included. One entry until an account joins a second organisation.' }),
+  orgs: z.array(accountOrg).min(1).meta({ description: 'Every organisation the account is a member of, the active one (`org`) included. One entry until an account joins a second organisation. A support session lists one entry, the supported organisation: the operator is not a member, and no switcher shows under support.' }),
 })
 export type AuthMeResponse = z.infer<typeof authMeResponse>
 

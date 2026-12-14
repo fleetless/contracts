@@ -17139,7 +17139,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Every organisation the account is a member of, the active one (`org`) included. One entry until an account joins a second organisation."
+            "description": "Every organisation the account is a member of, the active one (`org`) included. One entry until an account joins a second organisation. A support session lists one entry, the supported organisation: the operator is not a member, and no switcher shows under support."
           }
         },
         "required": [

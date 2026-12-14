@@ -101,6 +101,10 @@ describe('the account\'s organisations', () => {
     expect(find('DELETE', '/api/org/users/:id')?.summary).not.toMatch(/every session/)
   })
 
+  it('a support session\'s orgs is one entry, the supported organisation', () => {
+    expect(authMeResponse.shape.orgs.meta()?.description).toMatch(/A support session lists one entry, the supported organisation/)
+  })
+
   it('the switch takes the organisation and the refresh token, and nothing else', () => {
     expect(switchOrgRequest.safeParse({ org_id: ORG, refresh_token: 'r' }).success).toBe(true)
     expect(switchOrgRequest.safeParse({ org_id: ORG }).success).toBe(false)

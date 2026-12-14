@@ -51,7 +51,8 @@ version.
 - `authMeResponse` carries `orgs`, every organisation of the account, and
   `pendingTeamInvite` carries `state` (`pending` or `declined`). Both are
   required: a cloud sends them from the release that pins this version, with
-  one entry and `pending` until an account has a second organisation.
+  one entry and `pending` until an account has a second organisation. A
+  support session lists one entry in `orgs`, the supported organisation.
 - `orgAdminTier` lives in `tier.ts`; `identity.ts` re-exports it. The barrel
   is unchanged.
 - `fleetlessUser.org_id` is the organisation of the session. The member
