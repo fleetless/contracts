@@ -4658,6 +4658,43 @@
         }
       }
     },
+    "/api/org/invitations/decline": {
+      "post": {
+        "operationId": "post_api_org_invitations_decline",
+        "summary": "Declines an invitation by its token, for an address without an account.",
+        "tags": [
+          "users"
+        ],
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Success."
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `rate_limited`, `validation_error`, `token_spent`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "The portal's `Decline`: **no sign-in**, because the mailed link's token proves the address, as for accepting. Frees the seat; the invitation shows `declined` on the team's list for 30 days, audited as `user.invitation_declined`. Unknown, expired and spent tokens collapse into `410 token_spent`, as the accept's do. A signed-in account declines with `POST /api/auth/invitations/:id/decline` instead.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/decline-team-invite-request"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/org/users/{id}/tier": {
       "put": {
         "operationId": "put_api_org_users_id_tier",
@@ -30900,6 +30937,20 @@
           "slug",
           "value",
           "timestamp_ms"
+        ],
+        "additionalProperties": false
+      },
+      "decline-team-invite-request": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The opaque invitation token from the link. Unknown, expired and already-used all collapse into `410 token_spent`."
+          }
+        },
+        "required": [
+          "token"
         ],
         "additionalProperties": false
       },

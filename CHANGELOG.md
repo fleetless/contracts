@@ -17,7 +17,10 @@ version.
   `POST /api/auth/invitations/:id/accept` and `…/decline`,
   `POST /api/auth/leave`, `GET /api/auth/orgs/:id/leave-preview`,
   `POST /api/auth/me/deletion`, `POST /api/auth/orgs/notice` and
-  `POST /api/auth/orgs`; and `GET /api/org/users/:id/academic`, the owner's
+  `POST /api/auth/orgs`; `POST /api/org/invitations/decline`, the portal's
+  `Decline` by the link's token for an address without an account
+  (`declineTeamInviteRequest`, `204`, no sign-in); and
+  `GET /api/org/users/:id/academic`, the owner's
   read (Owner tier: a developer answers `403 tier_required`). The switch,
   the accept, the leave, the create and the deletion are `internal`: the
   console's server calls them, its proxy answers `404`. Every `/api/auth/*`

@@ -12,6 +12,7 @@ import {
   teamInvite,
   tierChangeRequest,
 } from '../identity.js'
+import { declineTeamInviteRequest } from '../memberships.js'
 import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD } from './shared.js'
 
@@ -98,6 +99,18 @@ export const teamRoutes: readonly RouteEntry[] = [
       'address, so accepting needs no code either, and the new member signs in by emailed code from then on. When the organisation requires ' +
       'two-factor, the member sets one up at their first sign-in. Unknown, expired and already-accepted tokens collapse into `410 token_spent`. ' +
       'A browser form post gets the rendered "you\'re in" page instead.',
+  },
+  {
+    method: 'POST', path: '/api/org/invitations/decline', section: 'users',
+    summary: 'Declines an invitation by its token, for an address without an account.',
+    audience: 'developer', auth: 'none', rateLimited: true, ownerTier: false, status: 204,
+    params: [], query: null, request: declineTeamInviteRequest, response: null,
+    errors: ['rate_limited', 'validation_error', 'token_spent'], transport: 'http',
+    notes:
+      'The portal\'s `Decline`: **no sign-in**, because the mailed link\'s token proves the address, as for accepting. Frees the seat; the ' +
+      'invitation shows `declined` on the team\'s list for 30 days, audited as `user.invitation_declined`. Unknown, expired and spent ' +
+      'tokens collapse into `410 token_spent`, as the accept\'s do. A signed-in account declines with ' +
+      '`POST /api/auth/invitations/:id/decline` instead.',
   },
   {
     method: 'GET', path: '/accept-invite/:token', section: 'users',

@@ -153,6 +153,17 @@ export type AccountInvitationDetail = z.infer<typeof accountInvitationDetail>
 export const acceptAccountInvitationRequest = z.object({ legal_nonce: legalNonce }).strict()
 export type AcceptAccountInvitationRequest = z.infer<typeof acceptAccountInvitationRequest>
 
+/**
+ * `POST /api/org/invitations/decline`: the portal's `Decline` for an address
+ * without an account. No sign-in: the link's token proves the address, as
+ * for accepting. Unknown, expired and spent tokens collapse into
+ * `410 token_spent`, as the accept's do.
+ */
+export const declineTeamInviteRequest = z.object({
+  token: z.string().min(1).meta({ description: 'The opaque invitation token from the link. Unknown, expired and already-used all collapse into `410 token_spent`.' }),
+}).strict()
+export type DeclineTeamInviteRequest = z.infer<typeof declineTeamInviteRequest>
+
 /** What the accept and `POST /api/auth/orgs` answer: the organisation, and no token. The console switches into it. */
 export const joinedOrgResponse = z.object({ org_id: z.uuid() }).strict()
 export type JoinedOrgResponse = z.infer<typeof joinedOrgResponse>

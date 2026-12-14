@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The opaque invitation token from the link. Unknown, expired and already-used all collapse into `410 token_spent`."
+    }
+  },
+  "required": [
+    "token"
+  ],
+  "additionalProperties": false
+}

@@ -21,6 +21,7 @@ import {
   authMeResponse,
   c4Display,
   createOrgRequest,
+  declineTeamInviteRequest,
   enterpriseBoundDetails,
   fleetlessUser,
   invitationInviter,
@@ -134,6 +135,17 @@ describe('invitations to the account', () => {
     const { dpa: _dpa, ...withoutDpa } = INVITATION_NOTICE
     expect(invitationLegalNotice.safeParse(withoutDpa).success).toBe(false)
     expect(invitationLegalNotice.safeParse({ ...INVITATION_NOTICE, dpa: NOTICE.dpa }).success).toBe(false)
+  })
+
+  it('an address without an account declines by the link\'s token, with no sign-in', () => {
+    expect(declineTeamInviteRequest.safeParse({ token: 't' }).success).toBe(true)
+    expect(declineTeamInviteRequest.safeParse({ token: '' }).success).toBe(false)
+    expect(declineTeamInviteRequest.safeParse({ token: 't', display_name: 'Ina' }).success).toBe(false)
+    const decline = routes.find((r) => r.method === 'POST' && r.path === '/api/org/invitations/decline')
+    const accept = routes.find((r) => r.method === 'POST' && r.path === '/api/org/invitations/accept')
+    expect(decline).toMatchObject({ auth: 'none', audience: 'developer', status: 204, ownerTier: false, rateLimited: true, request: declineTeamInviteRequest, response: null })
+    expect(decline?.errors).toEqual(['rate_limited', 'validation_error', 'token_spent'])
+    for (const code of decline?.errors ?? []) expect(accept?.errors, code).toContain(code)
   })
 
   it('a team invitation is pending or declined', () => {

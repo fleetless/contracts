@@ -180,7 +180,7 @@ import {
 } from '../src/identity.js'
 import { patchOrgResponse } from '../src/identity.js'
 import {
-  switchOrgRequest, acceptAccountInvitationRequest, leaveOrgRequest, accountDeletionRequest, createOrgRequest, accountOrg,
+  switchOrgRequest, acceptAccountInvitationRequest, declineTeamInviteRequest, leaveOrgRequest, accountDeletionRequest, createOrgRequest, accountOrg,
   membershipOrgState, invitationInviter, accountInvitation, accountInvitationListResponse, accountLegalNotice, invitationLegalNotice, accountInvitationDetail,
   joinedOrgResponse, newOrgNoticeResponse, membershipAcademicFacts, memberAcademicResponse, leavePreviewResponse, enterpriseBoundDetails,
   teamInviteState
@@ -650,6 +650,7 @@ export const exportedSchemas = {
   'patch-auth-me-request': patchAuthMeRequest,
   'switch-org-request': switchOrgRequest,
   'accept-account-invitation-request': acceptAccountInvitationRequest,
+  'decline-team-invite-request': declineTeamInviteRequest,
   'leave-org-request': leaveOrgRequest,
   'account-deletion-request': accountDeletionRequest,
   'create-org-request': createOrgRequest,
@@ -1280,7 +1281,7 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'org-latency-query', 'audit-query', 'org-usage-query',
   'introspection-query', 'introspection-summary-query', 'types-query',
   'patch-org-request', 'patch-auth-me-request',
-  'switch-org-request', 'accept-account-invitation-request', 'leave-org-request', 'account-deletion-request', 'create-org-request',
+  'switch-org-request', 'accept-account-invitation-request', 'decline-team-invite-request', 'leave-org-request', 'account-deletion-request', 'create-org-request',
   'patch-robot-request', 'patch-robot-overview-settings-request', 'rename-slug-request',
   'create-deploy-token-request', 'update-deploy-token-request',
   'put-datapoint-display-request',
