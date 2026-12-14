@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { isoDateTime, userAddress } from './common.js'
 import { httpsLegalUrl, legalDocumentReference } from './legal.js'
-import { orgAdminTier } from './tier.js'
+import { USER_DISPLAY_NAME_MAX, orgAdminTier } from './tier.js'
 import { planId } from './plans.js'
 
 /**
@@ -64,7 +64,7 @@ export type SwitchOrgRequest = z.infer<typeof switchOrgRequest>
 
 /** Who invited, as the invitee sees it; `null` once the inviter's account is gone. */
 export const invitationInviter = z.object({
-  display_name: z.string().min(1).max(120).nullable().meta({ description: 'The inviter\'s display name, or `null` when they set none.' }),
+  display_name: z.string().min(1).max(USER_DISPLAY_NAME_MAX).nullable().meta({ description: 'The inviter\'s display name, or `null` when they set none.' }),
   email: userAddress.meta({ description: 'The inviter\'s address.' }),
 }).strict()
 export type InvitationInviter = z.infer<typeof invitationInviter>

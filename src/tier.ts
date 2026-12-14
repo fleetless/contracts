@@ -18,3 +18,11 @@ import { z } from 'zod'
  */
 export const orgAdminTier = z.enum(['owner', 'developer'])
 export type OrgAdminTier = z.infer<typeof orgAdminTier>
+
+/**
+ * The bound on a Fleetless user's display name; `APP_USER_DISPLAY_NAME_MAX`
+ * matches it, so a rename cannot be legal in one space and refused in the
+ * other. Here beside the tier, as a fact of the person that `identity.ts` and
+ * `memberships.ts` both read; `identity.ts` re-exports it.
+ */
+export const USER_DISPLAY_NAME_MAX = 120

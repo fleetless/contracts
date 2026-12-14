@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { isoDateTime } from './common.js'
 import { accountOrg, teamInviteState } from './memberships.js'
-import { orgAdminTier, type OrgAdminTier } from './tier.js'
+import { USER_DISPLAY_NAME_MAX, orgAdminTier, type OrgAdminTier } from './tier.js'
 
 /**
  * **Fleetless users: the org's team, and the only people who reach the
@@ -58,8 +58,8 @@ import { orgAdminTier, type OrgAdminTier } from './tier.js'
  */
 export const password = z.string().min(12).max(256)
 
-/** The bound on a Fleetless user's display name; `APP_USER_DISPLAY_NAME_MAX` matches it, so a rename cannot be legal in one space and refused in the other. */
-export const USER_DISPLAY_NAME_MAX = 120
+/** The bound on a Fleetless user's display name (`tier.ts`, so `memberships.ts` reads it without an import cycle). */
+export { USER_DISPLAY_NAME_MAX }
 
 /** The two tiers a Fleetless user can hold, per membership (`tier.ts`). */
 export { orgAdminTier, type OrgAdminTier }
@@ -94,10 +94,8 @@ export type PatchOrgResponse = z.infer<typeof patchOrgResponse>
  *
  * `email` is **globally unique** — `lower(email)` unique across every org, a
  * constraint the cloud enforces in the database; a schema cannot see two rows
- * at once and this one makes no claim to. One address is one account. From
- * the cloud release that serves several organisations per account
- * (fleetless/fleetless#1461) that account can be a member of several orgs,
- * one membership each; this shape is the account as the session's org sees it.
+ * at once and this one makes no claim to. One address is one account, which
+ * from fleetless/fleetless#1461's cloud release can hold several memberships.
  *
  * **What this shape lost with the two-space cut**: `group_id` (there are no
  * groups), `mcp_access` (a Fleetless user always has MCP access, at the
