@@ -36,13 +36,18 @@ export const membershipRoutes: readonly RouteEntry[] = [
     summary: 'Moves the calling session into another organisation of the account and mints its new token pair.',
     audience: 'internal', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: switchOrgRequest, response: sessionTokens,
-    errors: [...DEVELOPER_GUARD, 'validation_error', 'not_found', 'org_locked', 'legal_acceptance_required', 'support_forbidden'], transport: 'http',
+    errors: [
+      ...DEVELOPER_GUARD, 'validation_error', 'not_found', 'org_locked', 'contract_ended', 'retrieval_closed', 'two_factor_setup_required',
+      'legal_acceptance_required', 'support_forbidden',
+    ],
+    transport: 'http',
     notes:
       'Answers the same token pair `POST /api/auth/refresh` does, bound to `org_id`; the presented refresh family is revoked, and the ' +
       'old organisation\'s `/realtime` sockets close with 4003 and the reason `org_switched`. An organisation the account is not a member ' +
-      'of answers `404 not_found` whether it exists or not. Admission is checked as at sign-in: a locked or ended organisation, a missing ' +
-      'second factor the organisation requires, and an owner without the current Terms each refuse with the sign-in\'s code. No audit ' +
-      'entry, as for a sign-in.',
+      'of answers `404 not_found` whether it exists or not. Admission is checked as at sign-in: a locked organisation answers `403 ' +
+      'org_locked`, an ended one `403 contract_ended` or, once its retrieval period is over, `403 retrieval_closed`; a second factor the ' +
+      'organisation requires and the account lacks answers `403 two_factor_setup_required` (the console opens the setup, then retries); ' +
+      'an owner without the current Terms answers `403 legal_acceptance_required`. No audit entry, as for a sign-in.',
   },
   {
     method: 'POST', path: '/api/auth/leave', section: 'developer-auth',
@@ -123,10 +128,16 @@ export const membershipRoutes: readonly RouteEntry[] = [
     summary: 'Joins the inviting organisation under the notice the person was shown.',
     audience: 'internal', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [INVITATION_PARAM], query: null, request: acceptAccountInvitationRequest, response: joinedOrgResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'validation_error', 'not_found', 'token_spent', 'already_member', 'support_forbidden'], transport: 'http',
+    errors: [
+      ...DEVELOPER_GUARD, 'invalid_uuid', 'validation_error', 'not_found', 'token_spent', 'already_member', 'contract_ended', 'retrieval_closed',
+      'two_factor_setup_required', 'support_forbidden',
+    ],
+    transport: 'http',
     notes:
       'Records the acceptance as an invitation\'s, creates the membership with the invitation\'s tier and answers no token; the console ' +
-      'switches into `org_id`. A spent, expired or stale notice answers `410 token_spent`.',
+      'switches into `org_id`. A spent, expired or stale notice answers `410 token_spent`. An organisation whose contract ended takes no ' +
+      'new member: `403 contract_ended` or `403 retrieval_closed`. An organisation that requires two-factor, joined by an account without ' +
+      'one, answers `403 two_factor_setup_required`: set one up, then accept again.',
   },
   {
     method: 'POST', path: '/api/auth/invitations/:id/decline', section: 'developer-auth',

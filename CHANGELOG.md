@@ -29,7 +29,9 @@ version.
   its DPA.
 - Error codes `already_member`, `last_membership`, `account_deletion_changed`,
   `enterprise_bound` (`details`: `enterpriseBoundDetails`), `org_switched`,
-  `erasure_member_left` and `session_changed`. `token_revoked` now also
+  `erasure_member_left` and `session_changed`; and `two_factor_setup_required`,
+  `contract_ended` and `retrieval_closed`, the switch's and the accept's
+  admission refusals, strings the cloud already answers. `token_revoked` now also
   answers an access token whose membership ended.
 - `FLEETLESS_ORG_HEADER` (`Fleetless-Org`), the audit actions
   `MEMBERSHIP_AUDIT_ACTIONS`, the realtime close `4003` with the reason

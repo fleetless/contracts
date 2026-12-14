@@ -1383,6 +1383,28 @@ export const ERROR_CODES = [
   'erasure_member_left',
   /** `409`: the console server's session changed under the request (its `fleetless-session` header names another); the cloud was not called. No details. */
   'session_changed',
+  /**
+   * `403`: the organisation requires two-factor and the account has none yet.
+   * Answered by `POST /api/auth/switch` and the invitation's accept; the
+   * console opens Settings › Profile's two-factor setup, then retries. No
+   * details.
+   */
+  'two_factor_setup_required',
+  /**
+   * `403`: the organisation's contract has ended and its retrieval period
+   * runs: its owner can still retrieve the data export. Answered where a
+   * sign-in would be refused, the switch and the invitation's accept among
+   * them. The cloud answered this string before contracts named it. No
+   * details.
+   */
+  'contract_ended',
+  /**
+   * `403`: the organisation's contract has ended and its retrieval period is
+   * over. Answered where a sign-in would be refused, the switch and the
+   * invitation's accept among them. The cloud answered this string before
+   * contracts named it. No details.
+   */
+  'retrieval_closed',
 
   // 2026-11-04 — app collections.
   /**

@@ -208,6 +208,16 @@ describe('the enumerations', () => {
     for (const code of added) expect(codes.indexOf(code), code).toBeLessThan(codes.indexOf('record_referenced'))
     for (const code of ['rate_limited', 'token_revoked', 'token_spent']) expect(codes, code).toContain(code)
   })
+
+  it('the switch\'s and the accept\'s admission refusals are shared codes the console can branch on', () => {
+    const codes: readonly string[] = ERROR_CODES
+    const admission = ['two_factor_setup_required', 'contract_ended', 'retrieval_closed']
+    for (const code of admission) expect(codes.indexOf(code), code).toBeGreaterThan(-1)
+    for (const code of admission) expect(codes.indexOf(code), code).toBeLessThan(codes.indexOf('record_referenced'))
+    const find = (method: string, path: string) => routes.find((r) => r.method === method && r.path === path)
+    expect(find('POST', '/api/auth/switch')?.errors).toEqual(expect.arrayContaining([...admission, 'org_locked', 'legal_acceptance_required']))
+    expect(find('POST', '/api/auth/invitations/:id/accept')?.errors).toEqual(expect.arrayContaining(admission))
+  })
 })
 
 describe('the routes', () => {
