@@ -33,14 +33,7 @@ export const clientAuth = z.object({
 })
 export type ClientAuth = z.infer<typeof clientAuth>
 
-/**
- * **4003**: the socket's credential stopped counting (its refresh family was
- * revoked, its key rotated, its membership ended), and the close reason says
- * which. `org_switched` is the reason when the console's session moved to
- * another organisation: fetch the fresh session, then reconnect. Defined with
- * the account's shapes (`memberships.ts`, fleetless/fleetless#1461) and
- * re-exported here, where the close codes are documented.
- */
+/** Close **4003**, the credential stopped counting, and its reason `org_switched` (documented in `memberships.ts`). */
 export { REALTIME_CLOSE_CREDENTIAL_REVOKED, REALTIME_CLOSE_REASON_ORG_SWITCHED } from './memberships.js'
 
 /**
