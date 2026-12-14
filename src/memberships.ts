@@ -129,6 +129,9 @@ export type InvitationLegalNotice = z.infer<typeof invitationLegalNotice>
 /** The nonce a served notice is bound to: the account's, valid ten minutes, spent by the one decision it was served for. */
 export const legalNonce = z.string().min(1).max(200)
 
+/** When a served notice's nonce stops working: UTC only, as `c4Display.expires_at`, so a page compares it with no offset to apply. */
+const noticeExpiry = isoDateTime().regex(/Z$/)
+
 /**
  * `GET /api/auth/invitations/:id`: the invitation, its notice and the notice's
  * nonce. `Join` opens the notice, and its one button is `Accept invitation`.
@@ -137,7 +140,7 @@ export const accountInvitationDetail = z.object({
   invitation: accountInvitation,
   notice: invitationLegalNotice,
   legal_nonce: legalNonce,
-  expires_at: isoDateTime().meta({ description: 'When the notice\'s nonce stops working. Read the invitation again for a fresh one.' }),
+  expires_at: noticeExpiry.meta({ description: 'When the notice\'s nonce stops working, in UTC. Read the invitation again for a fresh one.' }),
 }).strict()
 export type AccountInvitationDetail = z.infer<typeof accountInvitationDetail>
 
@@ -186,7 +189,7 @@ export type AccountDeletionRequest = z.infer<typeof accountDeletionRequest>
 export const newOrgNoticeResponse = z.object({
   notice: accountLegalNotice,
   legal_nonce: legalNonce,
-  expires_at: isoDateTime().meta({ description: 'When the nonce stops working. Read a fresh notice after it.' }),
+  expires_at: noticeExpiry.meta({ description: 'When the nonce stops working, in UTC. Read a fresh notice after it.' }),
 }).strict()
 export type NewOrgNoticeResponse = z.infer<typeof newOrgNoticeResponse>
 

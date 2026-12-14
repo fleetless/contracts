@@ -27,7 +27,7 @@ version.
 - Two legal notices: the invitation detail serves `invitationLegalNotice`,
   B.1/B.2's (the Terms and the Privacy Policy, `dpa: null`, the button
   `Accept invitation`); the new organisation's `accountLegalNotice` requires
-  its DPA.
+  its DPA. Each notice's `expires_at` is UTC only, as `c4Display`'s.
 - Error codes `already_member`, `last_membership`, `account_deletion_changed`,
   `enterprise_bound` (`details`: `enterpriseBoundDetails`), `org_switched`,
   `erasure_member_left` and `session_changed`; and `two_factor_setup_required`,

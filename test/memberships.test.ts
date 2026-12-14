@@ -5,6 +5,7 @@
  * accepts that the wire refuses, a token handed to a page, an enumeration that grows without a consumer noticing.
  */
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import {
   ERROR_CODES,
   FLEETLESS_ORG_HEADER,
@@ -18,6 +19,7 @@ import {
   accountInvitationDetail,
   accountOrg,
   authMeResponse,
+  c4Display,
   createOrgRequest,
   enterpriseBoundDetails,
   fleetlessUser,
@@ -150,6 +152,18 @@ describe('New organization', () => {
     expect(newOrgNoticeResponse.safeParse({ ...answer, notice: withoutPrivacy }).success).toBe(false)
     expect(newOrgNoticeResponse.safeParse({ ...answer, notice: { ...NOTICE, dpa: { ...NOTICE.dpa, url: NOTICE.terms.url } } }).success).toBe(false)
     expect(newOrgNoticeResponse.safeParse({ ...answer, notice: { ...NOTICE, privacy: 'http://fleetless.dev/privacy' } }).success).toBe(false)
+  })
+
+  it('a notice\'s expiry takes c4Display\'s UTC-only form', () => {
+    const form = (schema: z.ZodType) => {
+      const { description: _description, ...rest } = z.toJSONSchema(schema) as Record<string, unknown>
+      return rest
+    }
+    const c4 = form(c4Display.shape.expires_at)
+    expect(form(newOrgNoticeResponse.shape.expires_at)).toEqual(c4)
+    expect(form(accountInvitationDetail.shape.expires_at)).toEqual(c4)
+    const detail = { invitation: INVITATION, notice: INVITATION_NOTICE, legal_nonce: 'n', expires_at: '2026-12-13T11:00:00.000+01:00' }
+    expect(accountInvitationDetail.safeParse(detail).success).toBe(false)
   })
 
   it('the new organisation\'s notice requires its DPA: null is refused', () => {
