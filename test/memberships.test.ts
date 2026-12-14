@@ -31,6 +31,7 @@ import {
 } from '../src/index.js'
 import { ROUTES as routes } from '../src/routes.js'
 import { membershipRoutes } from '../src/routes/memberships.js'
+import * as realtime from '../src/realtime.js'
 
 const ORG = '11111111-4111-8111-9111-111111111111'
 const OTHER = '33333333-4333-8333-9333-333333333333'
@@ -200,6 +201,13 @@ describe('the enumerations', () => {
     expect(MEMBERSHIP_AUDIT_ACTIONS).toEqual(['user.left', 'user.invitation_declined', 'organization.deletion_confirmed'])
     expect(FLEETLESS_ORG_HEADER).toBe('fleetless-org')
     expect([REALTIME_CLOSE_CREDENTIAL_REVOKED, REALTIME_CLOSE_REASON_ORG_SWITCHED]).toEqual([4003, 'org_switched'])
+  })
+
+  it('the 4003 close is where the realtime protocol is documented, and on /realtime\'s row', () => {
+    expect([realtime.REALTIME_CLOSE_CREDENTIAL_REVOKED, realtime.REALTIME_CLOSE_REASON_ORG_SWITCHED]).toEqual([4003, 'org_switched'])
+    const socket = routes.find((r) => r.method === 'GET' && r.path === '/realtime')
+    expect(socket?.notes).toMatch(/4003/)
+    expect(socket?.notes).toMatch(/`org_switched`/)
   })
 
   it('the error codes are registered before the collections', () => {

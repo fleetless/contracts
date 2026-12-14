@@ -34,6 +34,16 @@ export const clientAuth = z.object({
 export type ClientAuth = z.infer<typeof clientAuth>
 
 /**
+ * **4003**: the socket's credential stopped counting (its refresh family was
+ * revoked, its key rotated, its membership ended), and the close reason says
+ * which. `org_switched` is the reason when the console's session moved to
+ * another organisation: fetch the fresh session, then reconnect. Defined with
+ * the account's shapes (`memberships.ts`, fleetless/fleetless#1461) and
+ * re-exported here, where the close codes are documented.
+ */
+export { REALTIME_CLOSE_CREDENTIAL_REVOKED, REALTIME_CLOSE_REASON_ORG_SWITCHED } from './memberships.js'
+
+/**
  * Who the socket turned out to belong to. Carrying the identity here means a
  * client never has to decode a JWT to render its own session — decoding a
  * token client-side is how apps end up trusting claims nobody verified.

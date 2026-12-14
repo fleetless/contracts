@@ -25,6 +25,8 @@ export const transportRoutes: readonly RouteEntry[] = [
     params: [], query: null, request: null, response: null, errors: ['invalid_token', 'rate_limited'], transport: 'websocket',
     notes:
       'Authentication happens in the first frame, not on the upgrade. The frame types are the `realtime` schemas. ' +
+      'A socket whose credential stops counting is closed with 4003, the reason saying why; after a console switch the reason is ' +
+      '`org_switched`, and the client fetches its fresh session before it reconnects. ' +
       '**Upgrade limit**: 300 upgrades at once, then one every 100 ms, per network. Past it the upgrade is answered with HTTP `429 ' +
       'rate_limited` and `Retry-After`, and no socket opens; a client reconnects after its backoff. ' +
       '\n\n**App collections.** `collection_subscribe` and `collection_unsubscribe` open and close a subscription to the records of one collection; ' +

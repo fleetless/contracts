@@ -36,7 +36,8 @@ version.
   answers an access token whose membership ended.
 - `FLEETLESS_ORG_HEADER` (`fleetless-org`), the audit actions
   `MEMBERSHIP_AUDIT_ACTIONS`, the realtime close `4003` with the reason
-  `org_switched`, and `userAddress`.
+  `org_switched` (re-exported from `realtime.ts`, and named in `/realtime`'s
+  notes), and `userAddress`.
 
 ### Changed
 
