@@ -181,7 +181,7 @@ import {
 import { patchOrgResponse } from '../src/identity.js'
 import {
   switchOrgRequest, acceptAccountInvitationRequest, leaveOrgRequest, accountDeletionRequest, createOrgRequest, accountOrg,
-  membershipOrgState, invitationInviter, accountInvitation, accountInvitationListResponse, accountLegalNotice, accountInvitationDetail,
+  membershipOrgState, invitationInviter, accountInvitation, accountInvitationListResponse, accountLegalNotice, invitationLegalNotice, accountInvitationDetail,
   joinedOrgResponse, newOrgNoticeResponse, membershipAcademicFacts, memberAcademicResponse, leavePreviewResponse, enterpriseBoundDetails,
   teamInviteState
 } from '../src/memberships.js'
@@ -659,6 +659,7 @@ export const exportedSchemas = {
   'account-invitation': accountInvitation,
   'account-invitation-list-response': accountInvitationListResponse,
   'account-legal-notice': accountLegalNotice,
+  'invitation-legal-notice': invitationLegalNotice,
   'account-invitation-detail': accountInvitationDetail,
   'joined-org-response': joinedOrgResponse,
   'new-org-notice-response': newOrgNoticeResponse,
@@ -1399,7 +1400,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'exposure-list-response', 'job-actor', 'job-run', 'job-run-list-response',
   'job-run-summary', 'latency-bucket', 'robot-latency-series', 'org-latency-response',
   'org-event', 'org-event-replay', 'org-event-dropped', 'org-usage-response',
-  'account-org', 'membership-org-state', 'invitation-inviter', 'account-invitation', 'account-invitation-list-response', 'account-legal-notice', 'account-invitation-detail', 'joined-org-response', 'new-org-notice-response', 'membership-academic-facts', 'member-academic-response', 'leave-preview-response', 'enterprise-bound-details', 'team-invite-state',
+  'account-org', 'membership-org-state', 'invitation-inviter', 'account-invitation', 'account-invitation-list-response', 'account-legal-notice', 'invitation-legal-notice', 'account-invitation-detail', 'joined-org-response', 'new-org-notice-response', 'membership-academic-facts', 'member-academic-response', 'leave-preview-response', 'enterprise-bound-details', 'team-invite-state',
   'auth-me-response', 'rename-slug-response', 'slug-usage-response',
   'config-validate-response', 'deploy-token', 'deploy-token-list-response', 'create-deploy-token-response', 'deploy-token-limit-details',
   'datapoint-alert-row', 'alert-list-response', 'org-firing-alerts-response', 'datapoint-display',

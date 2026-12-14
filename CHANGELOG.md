@@ -22,6 +22,10 @@ version.
   console's server calls them, its proxy answers `404`. Shapes in
   `memberships.ts`; every address field among them takes sign-up's shape
   (`userAddress`).
+- Two legal notices: the invitation detail serves `invitationLegalNotice`,
+  B.1/B.2's (the Terms and the Privacy Policy, `dpa: null`, the button
+  `Accept invitation`); the new organisation's `accountLegalNotice` requires
+  its DPA.
 - Error codes `already_member`, `last_membership`, `account_deletion_changed`,
   `enterprise_bound` (`details`: `enterpriseBoundDetails`), `org_switched`,
   `erasure_member_left` and `session_changed`. `token_revoked` now also

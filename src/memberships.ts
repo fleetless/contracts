@@ -82,8 +82,10 @@ export const accountInvitationListResponse = z.object({
 export type AccountInvitationListResponse = z.infer<typeof accountInvitationListResponse>
 
 /**
- * **A legal notice served for one decision**, in the shape of C.4's
- * declaration (`c4DeclarationShape`) plus the Privacy Policy. Show `text`
+ * **The new organisation's legal notice** (`POST /api/auth/orgs/notice`), in
+ * the shape of C.4's declaration (`c4DeclarationShape`) plus the Privacy
+ * Policy. Its DPA is required: the new organisation's owner accepts it. The
+ * invitation's notice is `invitationLegalNotice`. Show `text`
  * unchanged, directly above one button labelled `action_label`; the click
  * sends the `legal_nonce` the notice came with. The words are the cloud's,
  * kept with their `text_id`.
@@ -100,13 +102,30 @@ export const accountLegalNotice = z.object({
 })
 export type AccountLegalNotice = z.infer<typeof accountLegalNotice>
 
+/**
+ * **The invitation's legal notice**: the B.1/B.2 display the invitation page
+ * shows today. It names the Terms of Service and the Privacy Policy, never the
+ * DPA, so `dpa` is always `null`: a member accepts no processing agreement,
+ * the organisation's owner did. Show `text` unchanged directly above one
+ * button labelled `action_label` (`Accept invitation`).
+ */
+export const invitationLegalNotice = z.object({
+  text_id: z.string().min(1).max(80).meta({ description: 'The approved text this notice shows.' }),
+  text: z.string().min(1).meta({ description: 'The sentence shown directly above the button, naming the button.' }),
+  action_label: z.string().min(1).max(120).meta({ description: 'The label of the one button that accepts the invitation: `Accept invitation`.' }),
+  terms: legalDocumentReference.meta({ description: 'The Terms of Service version the text names.' }),
+  privacy: httpsLegalUrl.meta({ description: 'The Privacy Policy.' }),
+  dpa: z.null().meta({ description: 'Always `null`: the invitation\'s notice names no Data Processing Agreement.' }),
+}).strict()
+export type InvitationLegalNotice = z.infer<typeof invitationLegalNotice>
+
 /** The nonce a served notice is bound to: the account's, valid ten minutes, spent by the one decision it was served for. */
 export const legalNonce = z.string().min(1).max(200)
 
 /** `GET /api/auth/invitations/:id`: the invitation, the notice to show before `Join`, and its nonce. */
 export const accountInvitationDetail = z.object({
   invitation: accountInvitation,
-  notice: accountLegalNotice,
+  notice: invitationLegalNotice,
   legal_nonce: legalNonce,
   expires_at: isoDateTime().meta({ description: 'When the notice\'s nonce stops working. Read the invitation again for a fresh one.' }),
 }).strict()

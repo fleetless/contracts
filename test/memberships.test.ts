@@ -22,6 +22,7 @@ import {
   enterpriseBoundDetails,
   fleetlessUser,
   invitationInviter,
+  invitationLegalNotice,
   leavePreviewResponse,
   memberAcademicResponse,
   newOrgNoticeResponse,
@@ -42,6 +43,15 @@ const NOTICE = {
   terms: { version: '1.5', version_date: '2026-12-13', url: 'https://fleetless.dev/terms/v1.5/' },
   dpa: { version: '1.2', version_date: '2026-12-13', url: 'https://fleetless.dev/dpa/v1.2/' },
   privacy: 'https://fleetless.dev/privacy',
+}
+// The B.1 invitation notice as the cloud serves it: the Terms and the Privacy Policy, no DPA.
+const INVITATION_NOTICE = {
+  text_id: 'invitation-B1',
+  text: 'By selecting “Accept invitation”, you accept the Terms of Service. The Privacy Policy explains how we process your data.',
+  action_label: 'Accept invitation',
+  terms: { version: '1.5', version_date: '2026-12-13', url: 'https://fleetless.dev/terms/v1.5/' },
+  privacy: 'https://fleetless.dev/privacy',
+  dpa: null,
 }
 const INVITATION = {
   id: USER,
@@ -92,10 +102,19 @@ describe('invitations to the account', () => {
     expect(accountInvitation.safeParse({ ...INVITATION, accept_url: 'https://auth.fleetless.dev/x' }).success).toBe(false)
   })
 
-  it('the detail carries the notice and its nonce', () => {
-    const detail = { invitation: INVITATION, notice: NOTICE, legal_nonce: 'n', expires_at: NOW }
+  it('the detail carries the invitation\'s own notice, without a DPA, and its nonce', () => {
+    const detail = { invitation: INVITATION, notice: INVITATION_NOTICE, legal_nonce: 'n', expires_at: NOW }
     expect(accountInvitationDetail.safeParse(detail).success).toBe(true)
     expect(accountInvitationDetail.safeParse({ ...detail, legal_nonce: '' }).success).toBe(false)
+    // The new organisation's notice names a DPA the invitee does not accept: the detail refuses it.
+    expect(accountInvitationDetail.safeParse({ ...detail, notice: NOTICE }).success).toBe(false)
+  })
+
+  it('the invitation\'s notice is B.1/B.2\'s: dpa is null, and present', () => {
+    expect(invitationLegalNotice.safeParse(INVITATION_NOTICE).success).toBe(true)
+    const { dpa: _dpa, ...withoutDpa } = INVITATION_NOTICE
+    expect(invitationLegalNotice.safeParse(withoutDpa).success).toBe(false)
+    expect(invitationLegalNotice.safeParse({ ...INVITATION_NOTICE, dpa: NOTICE.dpa }).success).toBe(false)
   })
 
   it('a team invitation is pending or declined', () => {
@@ -114,6 +133,12 @@ describe('New organization', () => {
     expect(newOrgNoticeResponse.safeParse({ ...answer, notice: withoutPrivacy }).success).toBe(false)
     expect(newOrgNoticeResponse.safeParse({ ...answer, notice: { ...NOTICE, dpa: { ...NOTICE.dpa, url: NOTICE.terms.url } } }).success).toBe(false)
     expect(newOrgNoticeResponse.safeParse({ ...answer, notice: { ...NOTICE, privacy: 'http://fleetless.dev/privacy' } }).success).toBe(false)
+  })
+
+  it('the new organisation\'s notice requires its DPA: null is refused', () => {
+    const answer = { notice: NOTICE, legal_nonce: 'n', expires_at: NOW }
+    expect(newOrgNoticeResponse.safeParse({ ...answer, notice: { ...NOTICE, dpa: null } }).success).toBe(false)
+    expect(newOrgNoticeResponse.safeParse({ ...answer, notice: INVITATION_NOTICE }).success).toBe(false)
   })
 
   it('the create takes a name and the nonce; a blank name is refused', () => {
