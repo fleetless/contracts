@@ -5009,7 +5009,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Each read records the notice it serves, as the invitation page records its display, and the accept spends that record's nonce. It stays a GET: the record says only what was shown, and a cross-site GET cannot read the answer, so a stray read accepts nothing."
       }
     },
     "/api/auth/invitations/{id}/decline": {

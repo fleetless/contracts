@@ -125,6 +125,9 @@ export const membershipRoutes: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [INVITATION_PARAM], query: null, request: null, response: accountInvitationDetail,
     errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'support_forbidden'], transport: 'http',
+    notes:
+      'Each read records the notice it serves, as the invitation page records its display, and the accept spends that record\'s nonce. ' +
+      'It stays a GET: the record says only what was shown, and a cross-site GET cannot read the answer, so a stray read accepts nothing.',
   },
   {
     method: 'POST', path: '/api/auth/invitations/:id/accept', section: 'developer-auth',
