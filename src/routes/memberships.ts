@@ -49,11 +49,13 @@ export const membershipRoutes: readonly RouteEntry[] = [
     summary: 'Ends the calling account\'s membership in one organisation.',
     audience: 'internal', auth: 'developer', rateLimited: false, ownerTier: false, status: 204,
     params: [], query: null, request: leaveOrgRequest, response: null,
-    errors: [...DEVELOPER_GUARD, 'validation_error', 'not_found', 'last_owner', 'last_membership', 'support_forbidden'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'validation_error', 'not_found', 'last_owner', 'last_membership', 'target_state_conflict', 'support_forbidden'], transport: 'http',
     notes:
       'Never deletes the account or the organisation. The only owner answers `409 last_owner`; the account\'s last membership answers ' +
       '`409 last_membership` (delete the account instead). The membership\'s sessions in that organisation end: their tokens answer ' +
-      '`token_revoked`. Audited as `user.left` in the organisation left.',
+      '`token_revoked`. Audited as `user.left` in the organisation left. `409 target_state_conflict` refuses a member who scheduled a ' +
+      'pending plan change, as a removal does, and answers the last of the leave\'s attempts when concurrent changes keep it from ' +
+      'completing (`Try again.`).',
   },
   {
     method: 'GET', path: '/api/auth/orgs/:id/leave-preview', section: 'developer-auth',
@@ -68,11 +70,14 @@ export const membershipRoutes: readonly RouteEntry[] = [
     summary: 'Deletes the calling account, with the organisations it alone owns that the person confirmed.',
     audience: 'internal', auth: 'developer', rateLimited: false, ownerTier: false, status: 204,
     params: [], query: null, request: accountDeletionRequest, response: null,
-    errors: [...DEVELOPER_GUARD, 'validation_error', 'account_deletion_changed', 'enterprise_bound', 'support_forbidden'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'validation_error', 'account_deletion_changed', 'enterprise_bound', 'target_state_conflict', 'last_owner', 'support_forbidden'], transport: 'http',
     notes:
-      '`delete_orgs` must name exactly the organisations the account alone owns now: one missing, or one it no longer owns alone, ' +
-      'answers `409 account_deletion_changed` and nothing changes. An Enterprise-bound one answers `409 enterprise_bound`, `details` ' +
-      'naming it, and nothing changes. Each confirmed organisation is audited as `organization.deletion_confirmed`.',
+      '`delete_orgs` must name exactly the organisations the account alone owns now: one missing, or one it no longer owns alone or is no ' +
+      'longer a member of, answers `409 account_deletion_changed` and nothing changes. An Enterprise-bound one answers `409 ' +
+      'enterprise_bound`, `details` naming it, and nothing changes. `409 target_state_conflict` (`Try again.`) when the re-read after ' +
+      'the account is locked finds a new membership, and on the last of the deletion\'s attempts when concurrent changes keep it from ' +
+      'completing. On a `single_org` instance an only owner answers `409 last_owner`. Each confirmed organisation is audited as ' +
+      '`organization.deletion_confirmed`.',
   },
 
   /* --------------------------------------------------- New organization */

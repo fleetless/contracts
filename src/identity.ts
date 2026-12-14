@@ -286,7 +286,7 @@ export type MailStatus = z.infer<typeof mailStatus>
 export const createTeamInviteRequest = z
   .object({
     email: z.email().meta({
-      description: 'The address to invite. Globally unique across Fleetless users, so an address already on another org\'s team is refused with `email_taken`.',
+      description: 'The address to invite. An address already a member of this organisation answers `409 already_member`. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), an account in another organisation is invited like any address; a cloud without it still refuses an address another organisation holds with `email_taken`.',
     }),
     display_name: z.string().min(1).max(USER_DISPLAY_NAME_MAX).nullable().optional().meta({
       description: 'An optional name to pre-fill the account with; the invitee can change it afterwards.',

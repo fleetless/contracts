@@ -4435,7 +4435,7 @@
             "description": "Success."
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `invalid_uuid`, `not_found`, `last_owner`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `invalid_uuid`, `not_found`, `last_owner`, `last_membership`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4445,7 +4445,7 @@
             }
           }
         },
-        "description": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`."
+        "description": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): it ends your membership here and never deletes the account, and on the account's last membership it answers `409 last_membership`."
       }
     },
     "/api/org/invitations": {
@@ -4473,7 +4473,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `email_taken`, `plan_limit`, `forbidden`, `support_forbidden`, `support_read_only`, `legal_acceptance_required`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `already_member`, `email_taken`, `plan_limit`, `forbidden`, `support_forbidden`, `support_read_only`, `legal_acceptance_required`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4483,7 +4483,7 @@
             }
           }
         },
-        "description": "**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into a different space. `tier` is required, because \"I did not think about it\" and \"I meant developer\" must not be the same request on the field that decides who can remove whom. **Inviting an Owner is Owner-only** — an invitation carrying `tier: \"owner\"` is a promotion with an extra step, since the response hands back the `accept_url`. `ownerTier` is `false` here because the gate is on that value, not on the route: any team member may invite a developer. **This collection sits beside `/api/org/users`, not under it**: an invitation is not a user yet, and the old spelling put a literal `invitations` where `GET /api/org/users/:id` expects a uuid — reachable only because a router ranks a static segment above a parametric one.",
+        "description": "**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into a different space. `tier` is required, because \"I did not think about it\" and \"I meant developer\" must not be the same request on the field that decides who can remove whom. **Inviting an Owner is Owner-only** — an invitation carrying `tier: \"owner\"` is a promotion with an extra step, since the response hands back the `accept_url`. `ownerTier` is `false` here because the gate is on that value, not on the route: any team member may invite a developer. **This collection sits beside `/api/org/users`, not under it**: an invitation is not a user yet, and the old spelling put a literal `invitations` where `GET /api/org/users/:id` expects a uuid — reachable only because a router ranks a static segment above a parametric one. **An address already a member of this organisation** answers `409 already_member`. From the cloud release that serves several organisations per account, an account in another organisation is invited like any address; `409 email_taken` stays listed because a cloud without `multi_org` still answers it for an address another organisation holds.",
         "requestBody": {
           "required": true,
           "content": {
@@ -30779,7 +30779,7 @@
             "type": "string",
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-            "description": "The address to invite. Globally unique across Fleetless users, so an address already on another org's team is refused with `email_taken`."
+            "description": "The address to invite. An address already a member of this organisation answers `409 already_member`. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), an account in another organisation is invited like any address; a cloud without it still refuses an address another organisation holds with `email_taken`."
           },
           "display_name": {
             "description": "An optional name to pre-fill the account with; the invitee can change it afterwards.",

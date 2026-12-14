@@ -41,7 +41,7 @@ export const teamRoutes: readonly RouteEntry[] = [
     summary: 'Invites an address onto the team and returns the accept link.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 201,
     params: [], query: null, request: createTeamInviteRequest, response: teamInvite,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'email_taken', 'plan_limit', 'forbidden', 'support_forbidden', 'support_read_only', 'legal_acceptance_required'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'already_member', 'email_taken', 'plan_limit', 'forbidden', 'support_forbidden', 'support_read_only', 'legal_acceptance_required'], transport: 'http',
     notes:
       '**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into ' +
       'a different space. `tier` is required, because "I did not think about it" and "I meant developer" must not be the same request on the ' +
@@ -49,7 +49,10 @@ export const teamRoutes: readonly RouteEntry[] = [
       'with an extra step, since the response hands back the `accept_url`. `ownerTier` is `false` here because the gate is on that value, not ' +
       'on the route: any team member may invite a developer. **This collection sits beside `/api/org/users`, not under it**: an invitation is ' +
       'not a user yet, and the old spelling put a literal `invitations` where `GET /api/org/users/:id` expects a uuid — reachable only because ' +
-      'a router ranks a static segment above a parametric one.',
+      'a router ranks a static segment above a parametric one. **An address already a member of this organisation** answers `409 ' +
+      'already_member`. From the cloud release that serves several organisations per account, an account in ' +
+      'another organisation is invited like any address; `409 email_taken` stays listed because a cloud without `multi_org` still ' +
+      'answers it for an address another organisation holds.',
   },
   {
     method: 'GET', path: '/api/org/invitations', section: 'users',
@@ -125,13 +128,14 @@ export const teamRoutes: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 204,
     params: [{ name: 'id', description: 'The Fleetless user\'s uuid, as listed by `GET /api/org/users`.' }],
     query: null, request: null, response: null,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'last_owner'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'last_owner', 'last_membership'], transport: 'http',
     notes:
       'Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user ' +
       'whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the ' +
       'removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are ' +
       'separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and ' +
-      'removing the last one is `409 last_owner`.',
+      'removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): it ends your membership ' +
+      'here and never deletes the account, and on the account\'s last membership it answers `409 last_membership`.',
   },
   {
     method: 'PUT', path: '/api/org/users/:id/tier', section: 'users',

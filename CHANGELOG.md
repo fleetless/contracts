@@ -37,6 +37,13 @@ version.
 
 ### Changed
 
+- From the cloud release that serves several organisations per account,
+  `POST /api/org/invitations` answers `409 already_member` for a member of
+  this organisation and invites an account in another like any address; it
+  keeps `email_taken` for a cloud without `multi_org`.
+  `DELETE /api/org/users/:id` lists `409 last_membership`: removing yourself
+  is a `Leave`. `POST /api/auth/leave` lists `target_state_conflict`;
+  `POST /api/auth/me/deletion` lists `target_state_conflict` and `last_owner`.
 - `authMeResponse` carries `orgs`, every organisation of the account, and
   `pendingTeamInvite` carries `state` (`pending` or `declined`). Both are
   required: a cloud sends them from the release that pins this version, with

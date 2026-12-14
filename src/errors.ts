@@ -359,8 +359,12 @@ export const ERROR_CODES = [
    * The address is already taken — **globally, across every org**.
    *
    * A Fleetless user's email is globally unique: one address is exactly one
-   * account in exactly one org, and this code means *somebody, somewhere
-   * already has this address*. There is no per-org reading of it.
+   * account, and this code means *somebody, somewhere already has this
+   * address*. There is no per-org reading of it. From the cloud release that
+   * serves several organisations per account (fleetless/fleetless#1461) an
+   * account in another organisation is invited like any address, so a team
+   * invitation no longer answers it; a member of the inviting organisation is
+   * `409 already_member`. A cloud without `multi_org` still answers it there.
    *
    * It stays an answer to a *write* an authenticated caller made — signing up,
    * inviting or creating — never to a login, which may not say whether an

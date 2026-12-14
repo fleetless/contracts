@@ -236,10 +236,22 @@ describe('the routes', () => {
   })
 
   it('names each route\'s refusals', () => {
-    expect(row('POST', '/api/auth/leave')?.errors).toEqual(expect.arrayContaining(['last_owner', 'last_membership']))
-    expect(row('POST', '/api/auth/me/deletion')?.errors).toEqual(expect.arrayContaining(['account_deletion_changed', 'enterprise_bound']))
+    expect(row('POST', '/api/auth/leave')?.errors).toEqual(expect.arrayContaining(['last_owner', 'last_membership', 'target_state_conflict']))
+    expect(row('POST', '/api/auth/me/deletion')?.errors).toEqual(
+      expect.arrayContaining(['account_deletion_changed', 'enterprise_bound', 'target_state_conflict', 'last_owner']),
+    )
     expect(row('POST', '/api/auth/orgs')?.errors).toEqual(expect.arrayContaining(['token_spent', 'rate_limited', 'signup_closed']))
     expect(row('POST', '/api/auth/invitations/:id/accept')?.errors).toEqual(expect.arrayContaining(['token_spent', 'already_member']))
     expect(row('POST', '/api/auth/orgs')?.rateLimited).toBe(true)
+  })
+
+  it('the team\'s routes name the refusals several organisations per account bring', () => {
+    // Inviting a member of this organisation; email_taken stays for a cloud without multi_org.
+    expect(row('POST', '/api/org/invitations')?.errors).toEqual(expect.arrayContaining(['already_member', 'email_taken']))
+    expect(row('POST', '/api/org/invitations')?.notes).toMatch(/without `multi_org`/)
+    // Removing yourself is a Leave: the last membership is refused, the account is never deleted.
+    const remove = row('DELETE', '/api/org/users/:id')
+    expect(remove?.errors).toContain('last_membership')
+    expect(remove?.notes).toMatch(/never deletes the account/)
   })
 })
