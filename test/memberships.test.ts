@@ -30,6 +30,7 @@ import {
   switchOrgRequest,
 } from '../src/index.js'
 import { ROUTES as routes } from '../src/routes.js'
+import { membershipRoutes } from '../src/routes/memberships.js'
 
 const ORG = '11111111-4111-8111-9111-111111111111'
 const OTHER = '33333333-4333-8333-9333-333333333333'
@@ -236,6 +237,12 @@ describe('the routes', () => {
     ] as const) {
       expect(row(method, path)?.audience, `${method} ${path}`).toBe('developer')
     }
+  })
+
+  it('every account route refuses a support session, the GETs included', () => {
+    const account = membershipRoutes.filter((r) => r.path.startsWith('/api/auth/'))
+    expect(account).toHaveLength(10)
+    for (const r of account) expect(r.errors, `${r.method} ${r.path}`).toContain('support_forbidden')
   })
 
   it('the member\'s Academic read is the owner\'s', () => {

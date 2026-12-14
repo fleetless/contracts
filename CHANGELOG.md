@@ -20,7 +20,8 @@ version.
   `POST /api/auth/orgs`; and `GET /api/org/users/:id/academic`, the owner's
   read (Owner tier: a developer answers `403 tier_required`). The switch,
   the accept, the leave, the create and the deletion are `internal`: the
-  console's server calls them, its proxy answers `404`. Shapes in
+  console's server calls them, its proxy answers `404`. Every `/api/auth/*`
+  row lists `403 support_forbidden`, the GETs included. Shapes in
   `memberships.ts`; every address field among them takes sign-up's shape
   (`userAddress`).
 - Two legal notices: the invitation detail serves `invitationLegalNotice`,

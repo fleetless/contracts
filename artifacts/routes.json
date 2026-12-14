@@ -2862,7 +2862,8 @@
         "token_expired",
         "token_revoked",
         "invalid_uuid",
-        "not_found"
+        "not_found",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "Facts of that organisation and this account only; nothing about another organisation or member."
@@ -2966,7 +2967,8 @@
       "errors": [
         "unauthorized",
         "token_expired",
-        "token_revoked"
+        "token_revoked",
+        "support_forbidden"
       ],
       "transport": "http"
     },
@@ -2994,7 +2996,8 @@
         "token_expired",
         "token_revoked",
         "invalid_uuid",
-        "not_found"
+        "not_found",
+        "support_forbidden"
       ],
       "transport": "http"
     },

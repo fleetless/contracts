@@ -26,8 +26,11 @@ const INVITATION_PARAM = { name: 'id', description: 'An open invitation to the c
 
 /**
  * `internal` rows: the console server calls them, and the console's proxy answers `404` for them, so a page never spends a
- * nonce, revokes a family or receives a token on its own. Each answers `403 support_forbidden` to a support session:
- * the operator is not an account.
+ * nonce, revokes a family or receives a token on its own.
+ *
+ * Every `/api/auth/*` row here answers `403 support_forbidden` to a support session, the GETs included: the cloud's
+ * support guard refuses every `authentication` route but `GET /api/auth/me` and the support routes, because the
+ * operator is not an account.
  */
 export const membershipRoutes: readonly RouteEntry[] = [
   /* --------------------------------------------- the account's organisations */
@@ -67,7 +70,7 @@ export const membershipRoutes: readonly RouteEntry[] = [
     summary: 'Answers what leaving one of the account\'s organisations would change, for the Leave dialog.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [ORG_PARAM], query: null, request: null, response: leavePreviewResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'support_forbidden'], transport: 'http',
     notes: 'Facts of that organisation and this account only; nothing about another organisation or member.',
   },
   {
@@ -114,14 +117,14 @@ export const membershipRoutes: readonly RouteEntry[] = [
     summary: 'Lists the open invitations to the calling account\'s address.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: accountInvitationListResponse,
-    errors: [...DEVELOPER_GUARD], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'support_forbidden'], transport: 'http',
   },
   {
     method: 'GET', path: '/api/auth/invitations/:id', section: 'developer-auth',
     summary: 'Answers one invitation with the legal notice to show before joining and its nonce.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [INVITATION_PARAM], query: null, request: null, response: accountInvitationDetail,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'support_forbidden'], transport: 'http',
   },
   {
     method: 'POST', path: '/api/auth/invitations/:id/accept', section: 'developer-auth',
