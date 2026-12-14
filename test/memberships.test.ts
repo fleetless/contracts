@@ -14,9 +14,12 @@ import {
   REALTIME_CLOSE_CREDENTIAL_REVOKED,
   REALTIME_CLOSE_REASON_ORG_SWITCHED,
   TEAM_INVITE_STATES,
+  USER_DISPLAY_NAME_MAX,
+  acceptAccountInvitationRequest,
   accountDeletionRequest,
   accountInvitation,
   accountInvitationDetail,
+  accountInvitationListResponse,
   accountOrg,
   authMeResponse,
   c4Display,
@@ -26,6 +29,8 @@ import {
   fleetlessUser,
   invitationInviter,
   invitationLegalNotice,
+  joinedOrgResponse,
+  leaveOrgRequest,
   leavePreviewResponse,
   memberAcademicResponse,
   newOrgNoticeResponse,
@@ -148,6 +153,29 @@ describe('invitations to the account', () => {
     for (const code of decline?.errors ?? []) expect(accept?.errors, code).toContain(code)
   })
 
+  it('the list carries open invitations only, each in the invitation\'s shape', () => {
+    expect(accountInvitationListResponse.safeParse({ invitations: [] }).success).toBe(true)
+    expect(accountInvitationListResponse.safeParse({ invitations: [INVITATION, { ...INVITATION, inviter: null }] }).success).toBe(true)
+    expect(accountInvitationListResponse.safeParse({ invitations: [{ ...INVITATION, tier: 'member' }] }).success).toBe(false)
+    expect(accountInvitationListResponse.safeParse({ invitations: [], next_cursor: 'x' }).success).toBe(false)
+    expect(accountInvitationListResponse.safeParse({}).success).toBe(false)
+  })
+
+  it('the accept takes the notice\'s nonce and nothing else, and answers the organisation without a token', () => {
+    expect(acceptAccountInvitationRequest.safeParse({ legal_nonce: 'n' }).success).toBe(true)
+    expect(acceptAccountInvitationRequest.safeParse({ legal_nonce: '' }).success).toBe(false)
+    expect(acceptAccountInvitationRequest.safeParse({}).success).toBe(false)
+    expect(acceptAccountInvitationRequest.safeParse({ legal_nonce: 'n', tier: 'owner' }).success).toBe(false)
+    expect(joinedOrgResponse.safeParse({ org_id: ORG }).success).toBe(true)
+    expect(joinedOrgResponse.safeParse({ org_id: 'lab' }).success).toBe(false)
+    expect(joinedOrgResponse.safeParse({ org_id: ORG, access_token: 'a' }).success).toBe(false)
+  })
+
+  it('the inviter\'s name has a Fleetless user\'s bound', () => {
+    expect(invitationInviter.safeParse({ display_name: 'a'.repeat(USER_DISPLAY_NAME_MAX), email: 'ina@lab.de' }).success).toBe(true)
+    expect(invitationInviter.safeParse({ display_name: 'a'.repeat(USER_DISPLAY_NAME_MAX + 1), email: 'ina@lab.de' }).success).toBe(false)
+  })
+
   it('a team invitation is pending or declined', () => {
     expect(TEAM_INVITE_STATES).toEqual(['pending', 'declined'])
     const row = { id: USER, email: 'new@example.com', tier: 'developer', expires_at: NOW }
@@ -197,6 +225,13 @@ describe('leaving and deleting', () => {
     expect(accountDeletionRequest.safeParse({ delete_orgs: [ORG, OTHER] }).success).toBe(true)
     expect(accountDeletionRequest.safeParse({ delete_orgs: [ORG, ORG] }).success).toBe(false)
     expect(accountDeletionRequest.safeParse({}).success).toBe(false)
+  })
+
+  it('leaving names one organisation, by its uuid, and nothing else', () => {
+    expect(leaveOrgRequest.safeParse({ org_id: ORG }).success).toBe(true)
+    expect(leaveOrgRequest.safeParse({ org_id: 'Lab' }).success).toBe(false)
+    expect(leaveOrgRequest.safeParse({}).success).toBe(false)
+    expect(leaveOrgRequest.safeParse({ org_id: ORG, delete_account: true }).success).toBe(false)
   })
 
   it('enterprise_bound names the organisation', () => {
@@ -292,6 +327,16 @@ describe('the routes', () => {
     const account = membershipRoutes.filter((r) => r.path.startsWith('/api/auth/'))
     expect(account).toHaveLength(10)
     for (const r of account) expect(r.errors, `${r.method} ${r.path}`).toContain('support_forbidden')
+  })
+
+  it('pins ownerTier on every row: only the member\'s Academic read is the owner\'s', () => {
+    expect(membershipRoutes).toHaveLength(11)
+    for (const r of membershipRoutes) expect(r.ownerTier, `${r.method} ${r.path}`).toBe(r.path === '/api/org/users/:id/academic')
+    expect(row('POST', '/api/org/invitations/decline')?.ownerTier).toBe(false)
+  })
+
+  it('Leave answers 204, with no body', () => {
+    expect(row('POST', '/api/auth/leave')).toMatchObject({ status: 204, response: null })
   })
 
   it('the member\'s Academic read is the owner\'s', () => {
