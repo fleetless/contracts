@@ -94,8 +94,10 @@ export type PatchOrgResponse = z.infer<typeof patchOrgResponse>
  *
  * `email` is **globally unique** — `lower(email)` unique across every org, a
  * constraint the cloud enforces in the database; a schema cannot see two rows
- * at once and this one makes no claim to. One address is one Fleetless user:
- * no two orgs may hold the same one.
+ * at once and this one makes no claim to. One address is one account. From
+ * the cloud release that serves several organisations per account
+ * (fleetless/fleetless#1461) that account can be a member of several orgs,
+ * one membership each; this shape is the account as the session's org sees it.
  *
  * **What this shape lost with the two-space cut**: `group_id` (there are no
  * groups), `mcp_access` (a Fleetless user always has MCP access, at the
@@ -347,7 +349,7 @@ export type PendingTeamInvite = z.infer<typeof pendingTeamInvite>
 
 export const pendingTeamInviteListResponse = z.object({
   invitations: z.array(pendingTeamInvite).meta({
-    description: 'Pending invitations only. An accepted invitation is history, not something to revoke.',
+    description: 'Pending invitations, and for 30 days those the invitee declined (`state`). An accepted invitation is history, not something to revoke.',
   }),
 })
 export type PendingTeamInviteListResponse = z.infer<typeof pendingTeamInviteListResponse>
@@ -392,7 +394,7 @@ export type AcceptTeamInviteRequest = z.infer<typeof acceptTeamInviteRequest>
 export const patchFleetlessUserRequest = z
   .object({
     display_name: z.string().min(1).max(USER_DISPLAY_NAME_MAX).nullable().optional().meta({
-      description: 'The member\'s display name. Absent leaves it alone; an explicit `null` clears it. With several organisations per account (fleetless/fleetless#1461) the name is the account\'s: only its holder changes it, through `PATCH /api/auth/me`, and this field is refused for anyone else.',
+      description: 'The member\'s display name. Absent leaves it alone; an explicit `null` clears it. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), the name is the account\'s: only its holder changes it, through `PATCH /api/auth/me`, and this field is refused for anyone else.',
     }),
   })
   .strict()

@@ -48,7 +48,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'GET', path: '/api/auth/me', section: 'developer-auth',
-    summary: 'Answers the calling developer and the org they belong to.',
+    summary: 'Answers the calling developer, the organisation the session acts in, and every organisation of the account.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: authMeResponse,
     errors: [...DEVELOPER_GUARD], transport: 'http',

@@ -161,7 +161,7 @@
     "/api/auth/me": {
       "get": {
         "operationId": "get_api_auth_me",
-        "summary": "Answers the calling developer and the org they belong to.",
+        "summary": "Answers the calling developer, the organisation the session acts in, and every organisation of the account.",
         "tags": [
           "developer-auth"
         ],
@@ -4410,7 +4410,7 @@
       },
       "delete": {
         "operationId": "delete_api_org_users_id",
-        "summary": "Removes a team member and ends every session they hold.",
+        "summary": "Removes a team member from the org and ends their sessions in it.",
         "tags": [
           "users"
         ],
@@ -4445,7 +4445,7 @@
             }
           }
         },
-        "description": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): it ends your membership here and never deletes the account, and on the account's last membership it answers `409 last_membership`."
+        "description": "Sessions are revoked before the membership ends: a still-existing member with a dead session is recoverable by retrying, a removed member whose old token still works is not. From the cloud release that serves several organisations per account, only the sessions in this org end, and the member's other memberships stay. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and removing a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): it ends your membership here and never deletes the account, and on the account's last membership it answers `409 last_membership`."
       }
     },
     "/api/org/invitations": {
@@ -4497,7 +4497,7 @@
       },
       "get": {
         "operationId": "get_api_org_invitations",
-        "summary": "Lists the pending team invitations of the org, without their tokens.",
+        "summary": "Lists the org's pending team invitations, and those declined in the last 30 days, without their tokens.",
         "tags": [
           "users"
         ],
@@ -37530,7 +37530,7 @@
         "type": "object",
         "properties": {
           "display_name": {
-            "description": "The member's display name. Absent leaves it alone; an explicit `null` clears it. With several organisations per account (fleetless/fleetless#1461) the name is the account's: only its holder changes it, through `PATCH /api/auth/me`, and this field is refused for anyone else.",
+            "description": "The member's display name. Absent leaves it alone; an explicit `null` clears it. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), the name is the account's: only its holder changes it, through `PATCH /api/auth/me`, and this field is refused for anyone else.",
             "anyOf": [
               {
                 "type": "string",
@@ -37801,7 +37801,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Pending invitations only. An accepted invitation is history, not something to revoke."
+            "description": "Pending invitations, and for 30 days those the invitee declined (`state`). An accepted invitation is history, not something to revoke."
           }
         },
         "required": [

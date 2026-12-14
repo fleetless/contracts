@@ -55,8 +55,12 @@ version.
 - `orgAdminTier` lives in `tier.ts`; `identity.ts` re-exports it. The barrel
   is unchanged.
 - `fleetlessUser.org_id` is the organisation of the session. The member
-  patch's `display_name` is refused for anyone but the account itself once
-  the cloud serves several organisations per account.
+  patch's `display_name` is refused for anyone but the account itself from
+  the cloud release that serves several organisations per account.
+- Descriptions: the team's invitation list includes those declined in the
+  last 30 days; `GET /api/auth/me` answers every organisation of the account;
+  removing a member ends their sessions in this organisation; a membership's
+  `ended` covers a closed retrieval period too.
 
 ## [22.4.0] — 2026-12-15
 

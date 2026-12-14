@@ -56,7 +56,7 @@ export const teamRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'GET', path: '/api/org/invitations', section: 'users',
-    summary: 'Lists the pending team invitations of the org, without their tokens.',
+    summary: 'Lists the org\'s pending team invitations, and those declined in the last 30 days, without their tokens.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: pendingTeamInviteListResponse,
     errors: [...DEVELOPER_GUARD], transport: 'http',
@@ -124,18 +124,19 @@ export const teamRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'DELETE', path: '/api/org/users/:id', section: 'users',
-    summary: 'Removes a team member and ends every session they hold.',
+    summary: 'Removes a team member from the org and ends their sessions in it.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 204,
     params: [{ name: 'id', description: 'The Fleetless user\'s uuid, as listed by `GET /api/org/users`.' }],
     query: null, request: null, response: null,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'last_owner', 'last_membership'], transport: 'http',
     notes:
-      'Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user ' +
-      'whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the ' +
-      'removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are ' +
-      'separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and ' +
-      'removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): it ends your membership ' +
-      'here and never deletes the account, and on the account\'s last membership it answers `409 last_membership`.',
+      'Sessions are revoked before the membership ends: a still-existing member with a dead session is recoverable by retrying, a removed ' +
+      'member whose old token still works is not. From the cloud release that serves several organisations per account, only the sessions ' +
+      'in this org end, and the member\'s other memberships stay. Any team invitation still outstanding for that address is expired too — a ' +
+      'link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and ' +
+      'in every other: they are separate identities in a separate space, and removing a colleague must not delete a customer. Removing an ' +
+      'Owner needs Owner tier, and removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): ' +
+      'it ends your membership here and never deletes the account, and on the account\'s last membership it answers `409 last_membership`.',
   },
   {
     method: 'PUT', path: '/api/org/users/:id/tier', section: 'users',

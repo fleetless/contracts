@@ -27,7 +27,9 @@ export const FLEETLESS_ORG_HEADER = 'fleetless-org'
  * Where a membership's organisation stands, as the organisation menu shows it.
  * `active`: usable. `locked`: locked (a plan ended above Basic's limits, or the
  * operator locked it); owners can still sign in to settle it. `ended`: its
- * contract ended and the retrieval period runs.
+ * contract ended, whether its retrieval period still runs or is over
+ * (`retrieval_closed`), as for an organisation deleted with its only owner's
+ * account, whose retrieval closes at once.
  */
 export const MEMBERSHIP_ORG_STATES = ['active', 'locked', 'ended'] as const
 export const membershipOrgState = z.enum(MEMBERSHIP_ORG_STATES)
@@ -127,7 +129,10 @@ export type InvitationLegalNotice = z.infer<typeof invitationLegalNotice>
 /** The nonce a served notice is bound to: the account's, valid ten minutes, spent by the one decision it was served for. */
 export const legalNonce = z.string().min(1).max(200)
 
-/** `GET /api/auth/invitations/:id`: the invitation, the notice to show before `Join`, and its nonce. */
+/**
+ * `GET /api/auth/invitations/:id`: the invitation, its notice and the notice's
+ * nonce. `Join` opens the notice, and its one button is `Accept invitation`.
+ */
 export const accountInvitationDetail = z.object({
   invitation: accountInvitation,
   notice: invitationLegalNotice,

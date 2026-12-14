@@ -26,7 +26,9 @@ import {
   leavePreviewResponse,
   memberAcademicResponse,
   newOrgNoticeResponse,
+  patchFleetlessUserRequest,
   pendingTeamInvite,
+  pendingTeamInviteListResponse,
   switchOrgRequest,
 } from '../src/index.js'
 import { ROUTES as routes } from '../src/routes.js'
@@ -88,6 +90,15 @@ describe('the account\'s organisations', () => {
 
   it('fleetlessUser.org_id is the session\'s organisation', () => {
     expect(fleetlessUser.shape.org_id.meta()?.description).toMatch(/^The organisation of this session/)
+  })
+
+  it('the descriptions say what several organisations per account change, and from which release', () => {
+    expect(patchFleetlessUserRequest.shape.display_name.meta()?.description).toMatch(/From the cloud release that serves several organisations per account/)
+    expect(pendingTeamInviteListResponse.shape.invitations.meta()?.description).toMatch(/declined/)
+    const find = (method: string, path: string) => routes.find((r) => r.method === method && r.path === path)
+    expect(find('GET', '/api/auth/me')?.summary).toMatch(/every organisation of the account/)
+    expect(find('GET', '/api/org/invitations')?.summary).toMatch(/declined/)
+    expect(find('DELETE', '/api/org/users/:id')?.summary).not.toMatch(/every session/)
   })
 
   it('the switch takes the organisation and the refresh token, and nothing else', () => {
