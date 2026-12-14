@@ -15,8 +15,13 @@ import { planId } from './plans.js'
  * not for an organisation, and no MCP action reaches them.
  */
 
-/** The request header that names the organisation a console page was loaded for. */
-export const FLEETLESS_ORG_HEADER = 'Fleetless-Org'
+/**
+ * The request header that names the organisation a console page was loaded
+ * for. Lower-case like every header constant here, because Node, Fastify and
+ * h3 expose incoming headers lower-cased. A request whose header names
+ * another organisation than the session acts in answers `409 org_switched`.
+ */
+export const FLEETLESS_ORG_HEADER = 'fleetless-org'
 
 /**
  * Where a membership's organisation stands, as the organisation menu shows it.

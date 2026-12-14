@@ -198,7 +198,7 @@ describe('the enumerations', () => {
   it('snapshot: states, audit actions, header and close reason', () => {
     expect(MEMBERSHIP_ORG_STATES).toEqual(['active', 'locked', 'ended'])
     expect(MEMBERSHIP_AUDIT_ACTIONS).toEqual(['user.left', 'user.invitation_declined', 'organization.deletion_confirmed'])
-    expect(FLEETLESS_ORG_HEADER).toBe('Fleetless-Org')
+    expect(FLEETLESS_ORG_HEADER).toBe('fleetless-org')
     expect([REALTIME_CLOSE_CREDENTIAL_REVOKED, REALTIME_CLOSE_REASON_ORG_SWITCHED]).toEqual([4003, 'org_switched'])
   })
 

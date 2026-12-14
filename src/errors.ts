@@ -1377,7 +1377,7 @@ export const ERROR_CODES = [
   'account_deletion_changed',
   /** `409`: an organisation the account alone owns is under an Enterprise contract and cannot be deleted with it. `details` is `enterpriseBoundDetails`. */
   'enterprise_bound',
-  /** `409`: the request's `Fleetless-Org` names another organisation than the session acts in; another tab switched. Reload. No details. */
+  /** `409`: the request's `fleetless-org` header (`FLEETLESS_ORG_HEADER`) names another organisation than the session acts in; another tab switched. Reload. No details. */
   'org_switched',
   /** Never on the wire: an organisation's deletion found a member whose account has its home there; the retry deletes it. */
   'erasure_member_left',

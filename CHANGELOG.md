@@ -34,7 +34,7 @@ version.
   `contract_ended` and `retrieval_closed`, the switch's and the accept's
   admission refusals, strings the cloud already answers. `token_revoked` now also
   answers an access token whose membership ended.
-- `FLEETLESS_ORG_HEADER` (`Fleetless-Org`), the audit actions
+- `FLEETLESS_ORG_HEADER` (`fleetless-org`), the audit actions
   `MEMBERSHIP_AUDIT_ACTIONS`, the realtime close `4003` with the reason
   `org_switched`, and `userAddress`.
 
