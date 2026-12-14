@@ -5051,7 +5051,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `invalid_uuid`, `not_found`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5061,7 +5061,7 @@
             }
           }
         },
-        "description": "This organisation's facts only; nothing about the member's other organisations."
+        "description": "The owner's read: Owner tier, and a developer answers `403 tier_required`, because it tells who activated the grant and who made the choice. In a support session and on a `single_org` instance it answers as `GET /api/org/academic` does, `403 forbidden` for a synthetic organisation. This organisation's facts only; nothing about the member's other organisations."
       }
     },
     "/.well-known/oauth-protected-resource/mcp": {

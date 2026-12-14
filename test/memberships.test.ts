@@ -228,6 +228,13 @@ describe('the routes', () => {
     }
   })
 
+  it('the member\'s Academic read is the owner\'s', () => {
+    const academic = row('GET', '/api/org/users/:id/academic')
+    expect(academic?.ownerTier).toBe(true)
+    expect(academic?.errors).toEqual(expect.arrayContaining(['tier_required', 'forbidden', 'invalid_uuid', 'not_found']))
+    expect(academic?.notes).toMatch(/owner's read/)
+  })
+
   it('names each route\'s refusals', () => {
     expect(row('POST', '/api/auth/leave')?.errors).toEqual(expect.arrayContaining(['last_owner', 'last_membership']))
     expect(row('POST', '/api/auth/me/deletion')?.errors).toEqual(expect.arrayContaining(['account_deletion_changed', 'enterprise_bound']))

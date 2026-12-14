@@ -136,10 +136,13 @@ export const membershipRoutes: readonly RouteEntry[] = [
   {
     method: 'GET', path: '/api/org/users/:id/academic', section: 'users',
     summary: 'Answers one member\'s Fleetless Academic facts in this organisation, for the removal and tier-change lines.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [{ name: 'id', description: 'The member\'s uuid, as listed by `GET /api/org/users`.' }],
     query: null, request: null, response: memberAcademicResponse,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found'], transport: 'http',
-    notes: 'This organisation\'s facts only; nothing about the member\'s other organisations.',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'invalid_uuid', 'not_found'], transport: 'http',
+    notes:
+      'The owner\'s read: Owner tier, and a developer answers `403 tier_required`, because it tells who activated the grant and who made ' +
+      'the choice. In a support session and on a `single_org` instance it answers as `GET /api/org/academic` does, `403 forbidden` for a ' +
+      'synthetic organisation. This organisation\'s facts only; nothing about the member\'s other organisations.',
   },
 ]

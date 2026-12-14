@@ -3061,7 +3061,7 @@
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
-      "ownerTier": false,
+      "ownerTier": true,
       "status": 200,
       "params": [
         {
@@ -3076,11 +3076,13 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
+        "tier_required",
+        "forbidden",
         "invalid_uuid",
         "not_found"
       ],
       "transport": "http",
-      "notes": "This organisation's facts only; nothing about the member's other organisations."
+      "notes": "The owner's read: Owner tier, and a developer answers `403 tier_required`, because it tells who activated the grant and who made the choice. In a support session and on a `single_org` instance it answers as `GET /api/org/academic` does, `403 forbidden` for a synthetic organisation. This organisation's facts only; nothing about the member's other organisations."
     },
     {
       "method": "GET",
