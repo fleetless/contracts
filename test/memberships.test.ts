@@ -362,6 +362,8 @@ describe('the routes', () => {
     )
     expect(row('POST', '/api/auth/orgs')?.errors).toEqual(expect.arrayContaining(['token_spent', 'rate_limited', 'signup_closed']))
     expect(row('POST', '/api/auth/invitations/:id/accept')?.errors).toEqual(expect.arrayContaining(['token_spent', 'already_member']))
+    // The token's accept, for an address without an account: an ended contract takes no new member.
+    expect(row('POST', '/api/org/invitations/accept')?.errors).toEqual(expect.arrayContaining(['contract_ended', 'retrieval_closed']))
     expect(row('POST', '/api/auth/orgs')?.rateLimited).toBe(true)
   })
 

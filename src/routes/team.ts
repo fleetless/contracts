@@ -92,13 +92,14 @@ export const teamRoutes: readonly RouteEntry[] = [
     summary: 'Spends an invitation token and creates the account it was addressed to.',
     audience: 'developer', auth: 'none', rateLimited: true, ownerTier: false, status: 204,
     params: [], query: null, request: acceptTeamInviteRequest, response: null,
-    errors: ['rate_limited', 'validation_error', 'token_spent', 'email_taken'], transport: 'http',
+    errors: ['rate_limited', 'validation_error', 'token_spent', 'contract_ended', 'retrieval_closed', 'email_taken'], transport: 'http',
     notes:
       '**`204`, not a session.** The console signs in through its own OAuth portal, so a session minted here would be a second credential door ' +
       'for one account — and every security property would then have to be right in two places. **No password**: the mailed link proves the ' +
       'address, so accepting needs no code either, and the new member signs in by emailed code from then on. When the organisation requires ' +
       'two-factor, the member sets one up at their first sign-in. Unknown, expired and already-accepted tokens collapse into `410 token_spent`. ' +
-      'A browser form post gets the rendered "you\'re in" page instead.',
+      'An organisation whose contract has ended takes no new member: `403 contract_ended` while its retrieval period runs, ' +
+      '`403 retrieval_closed` after it. A browser form post gets the rendered "you\'re in" page instead.',
   },
   {
     method: 'POST', path: '/api/org/invitations/decline', section: 'users',

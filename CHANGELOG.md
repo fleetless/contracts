@@ -53,6 +53,9 @@ version.
   `DELETE /api/org/users/:id` lists `409 last_membership`: removing yourself
   is a `Leave`. `POST /api/auth/leave` lists `target_state_conflict`;
   `POST /api/auth/me/deletion` lists `target_state_conflict` and `last_owner`.
+- `POST /api/org/invitations/accept`, the token's accept, lists
+  `403 contract_ended` and `retrieval_closed`, which the cloud already answers
+  there: an organisation whose contract has ended takes no new member.
 - `DELETE /api/org/users/:id` and `PUT /api/org/users/:id/tier` list
   `409 target_state_conflict`: an ending or an Academic decision still holds
   the account after the cloud's retries, and the request may be sent again.
