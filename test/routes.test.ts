@@ -2353,7 +2353,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
   it('promises billing_unavailable and payment_provider_unavailable only where Stripe is called', () => {
     const off = ROUTES.filter((x) => x.errors.includes('billing_unavailable')).map(key).sort()
     // The move to Basic answers 503 billing_unavailable when its C.4 record cannot be stored or verified durably.
-    const toBasic = ['POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change']
+    const toBasic = ['POST /api/org/plan/change/prepare', 'PUT /api/org/plan/change', 'POST /api/org/academic/application'] // + Academic's Checkout expiry
     expect(off).toEqual([
       ...BILLING.filter((k) => !['GET /api/billing', 'GET /api/billing/adaptive-pricing', 'GET /api/billing/vat-status', 'POST /api/billing/robots/request', 'POST /api/billing/stripe/webhook'].includes(k)),
       ...toBasic,

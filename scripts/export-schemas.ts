@@ -10,6 +10,11 @@ import {
 } from '../src/journal-seals.js'
 import { journalIntentV2Body, journalIntentV2 } from '../src/journal-intents.js'
 import { changeDiscardResponse } from '../src/billing-change-discard.js'
+import {
+  academicApplicationRequest, academicChoiceRequest, academicCode, academicCodePurpose, academicCodeRequest, academicCodeResponse,
+  academicConflictDetails, academicConflictRule, academicEndRequest, academicExtendRequest, academicUnavailableReason, academicView,
+} from '../src/academic.js'
+import { orgPlanAcademic } from '../src/org-plan-academic.js'
 import { adaptivePricingResponse } from '../src/billing-adaptive-pricing.js'
 import { journalMirrorAttempt, journalExportItem, journalMixedExport, journalEvidenceRef, journalAccessProof, journalReplayReceiptBody, journalReplayReceipt } from '../src/journal-restore.js'
 import { journalManifestScope, journalManifestRow, journalManifestEntry, journalManifestBatch, journalDeletionManifest, journalManifestIntentProjection, journalManifestBinding } from '../src/journal-manifests.js'
@@ -837,6 +842,7 @@ export const exportedSchemas = {
   'org-lock-reason': orgLockReason,
   'org-lock': orgLock,
   'org-plan': orgPlan,
+  'org-plan-academic': orgPlanAcademic,
   'plan-change-request': planChangeRequest,
   'plan-change-prepare-request': planChangePrepareRequest,
   'plan-change-decision-lookup-query': planChangeDecisionLookupQuery,
@@ -898,6 +904,11 @@ export const exportedSchemas = {
   'billing-conflict-rule': billingConflictRule,
   'billing-conflict-details': billingConflictDetails,
   'payment-provider-unavailable-details': paymentProviderUnavailableDetails,
+  'academic-code': academicCode, 'academic-code-purpose': academicCodePurpose, 'academic-code-request': academicCodeRequest,
+  'academic-code-response': academicCodeResponse, 'academic-application-request': academicApplicationRequest,
+  'academic-extend-request': academicExtendRequest, 'academic-end-request': academicEndRequest, 'academic-choice-request': academicChoiceRequest,
+  'academic-unavailable-reason': academicUnavailableReason, 'academic-view': academicView, 'academic-conflict-rule': academicConflictRule,
+  'academic-conflict-details': academicConflictDetails,
   'robots-above-plan-max-details': robotsAbovePlanMaxDetails,
 
   // --- The route manifest's referenced shapes (`src/routes.ts`) ------------
@@ -1288,6 +1299,9 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   // billing routes validate on arrival.
   'purchase-operation-key', 'confirmation-proof', 'plan-robots', 'checkout-session-request', 'robots-preview-request', 'robots-change-request',
   'plan-preview-request', 'plan-change-confirm-request', 'cancel-preview-request', 'billing-cancel-request', 'billing-resume-request',
+  // Fleetless Academic (fleetless/fleetless#1458): its requests and the code inside them.
+  'academic-code', 'academic-code-purpose', 'academic-code-request', 'academic-application-request', 'academic-extend-request',
+  'academic-end-request', 'academic-choice-request',
 
   // --- shapes embedded in the above ----------------------------------------
   // A config document travels inside BOTH a draft PUT and the `cloud-config`
@@ -1439,6 +1453,9 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'billing-resume-response', 'change-discard-response', 'adaptive-pricing-response',
   'billed-to', 'billing-banner', 'billing-view', 'billing-conflict-rule', 'billing-conflict-details',
   'payment-provider-unavailable-details', 'robots-above-plan-max-details',
+  // Fleetless Academic (fleetless/fleetless#1458): the plan's days, the read and the refusals' `details`, sent.
+  'org-plan-academic', 'academic-code-response', 'academic-unavailable-reason', 'academic-view', 'academic-conflict-rule',
+  'academic-conflict-details',
 
   // --- Collection records --------------------------------------------------
   // Documents the server sends: a record and the actor inside it, a page of

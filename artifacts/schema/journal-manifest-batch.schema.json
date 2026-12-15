@@ -27,7 +27,8 @@
             "console_code.expire",
             "waitlist.retention",
             "app_user_token.expire",
-            "developer_login_code.expire"
+            "developer_login_code.expire",
+            "academic.retention"
           ]
         },
         "cutoff_at": {
@@ -74,7 +75,10 @@
                       "waitlist",
                       "waitlist_invitations",
                       "waitlist_invitation_proofs",
-                      "waitlist_consents"
+                      "waitlist_consents",
+                      "academic_grants",
+                      "academic_applications",
+                      "academic_codes"
                     ]
                   },
                   "id": {
@@ -840,7 +844,10 @@
                       "waitlist",
                       "waitlist_invitations",
                       "waitlist_invitation_proofs",
-                      "waitlist_consents"
+                      "waitlist_consents",
+                      "academic_grants",
+                      "academic_applications",
+                      "academic_codes"
                     ]
                   },
                   "id": {

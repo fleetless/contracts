@@ -104,6 +104,16 @@ describe('fleetlessUser — the team, and the wire says nothing about the creden
     expect(fleetlessUser.safeParse({ ...VALID_USER, email: 'not-an-address' }).success).toBe(false)
   })
 
+  it('email reads every address sign-up accepts, an internationalized one too, and refuses what sign-up refuses', () => {
+    for (const email of ['jörg@lab.example', 'ina@uni-köln.de', 'a&b@lab.de', 'ina@xn--uni-kln-e1a.de', 'alice+lab@cs.example.edu', 'a@lab.рф']) {
+      expect(fleetlessUser.safeParse({ ...VALID_USER, email }).success, email).toBe(true)
+    }
+    const long = `${'a'.repeat(64)}@${'b'.repeat(250)}.example.org`
+    for (const email of ['a@b', '@lab.de', 'a@@lab.de', 'a b@lab.de', 'a\tb@lab.de', 'a@lab.de\n', 'a@lab.', 'a@.de', '', long]) {
+      expect(fleetlessUser.safeParse({ ...VALID_USER, email }).success, email).toBe(false)
+    }
+  })
+
   /**
    * `has_password`, `group_id` and `mcp_access` all left this shape. The first
    * is the interesting one: it existed because a pool user might have been

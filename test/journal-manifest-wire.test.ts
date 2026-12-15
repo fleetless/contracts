@@ -205,3 +205,34 @@ describe('expired developer sign-in codes (fleetless/fleetless#1418)', () => {
     expect(binding.safeParse(sweep({ kind: 'console_oauth' }, [{ ...code, table: 'app_user_tokens' }])).success).toBe(false)
   })
 })
+
+describe('Fleetless Academic retention (fleetless/fleetless#1458)', () => {
+  const binding = contracts.journalManifestBinding
+  const validateBinding = validateArtifact('journal-manifest-binding')
+  const rowIds: Record<string, string> = {
+    academic_applications: '00000000-0000-4000-8000-0000000000a1', academic_codes: '00000000-0000-4000-8000-0000000000a2',
+    academic_grants: '00000000-0000-4000-8000-0000000000a3', academic_institutions: '00000000-0000-4000-8000-0000000000a4',
+  }
+  const member = (table: string) => ({ type: 'uuid_row', table, id: rowIds[table], row_generation: rowIds[table], membership_kind: 'affected' })
+  const ids = { org_id: uuid, batch_id: uuid, cutoff_at: at, policy_revision: 1 }
+  const sweep = (scope: unknown, members: unknown[], intentIds: Record<string, unknown> = ids) => ({
+    intent: { operation_id: uuid, kind: 'academic.retention', ids: intentIds },
+    manifest: { schema: 'fleetless.deletion-manifest.v1', environment: 'production', generation: 1, operation_id: uuid, manifest_id: uuid,
+      scope, entries: [], rows: members, batches: [{ batch_id: uuid, kind: 'academic.retention', cutoff_at: at, policy_revision: 1, rows: members }] },
+  })
+
+  it('takes a uuid_row of each Academic table, and refuses an unknown table', () => {
+    for (const table of ['academic_grants', 'academic_applications', 'academic_codes']) {
+      expect(contracts.journalManifestRow.safeParse(member(table)).success, table).toBe(true)
+    }
+    expect(contracts.journalManifestRow.safeParse(member('academic_institutions')).success).toBe(false)
+  })
+
+  it('binds a batch per organization', () => {
+    // Sorted by table, as the binding requires.
+    const value = sweep({ kind: 'organization', org_id: uuid }, ['academic_applications', 'academic_codes', 'academic_grants'].map(member))
+    expect(binding.safeParse(value).success, JSON.stringify(binding.safeParse(value).error?.issues)).toBe(true)
+    expect(validateBinding(value), JSON.stringify(validateBinding.errors)).toBe(true)
+    expect(binding.safeParse(sweep({ kind: 'console_oauth' }, [member('academic_codes')], { batch_id: uuid, cutoff_at: at, policy_revision: 1 })).success).toBe(false)
+  })
+})

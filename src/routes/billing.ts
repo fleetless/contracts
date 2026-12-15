@@ -77,7 +77,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a ' +
       'Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a ' +
       'support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as ' +
-      '`GET /api/billing/adaptive-pricing`; a call through `api.` states `false`.',
+      '`GET /api/billing/adaptive-pricing`; a call through `api.` states `false`. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'GET', path: '/api/billing/vat-status', section: 'billing',
@@ -116,7 +117,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'The display\'s proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
       '`POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`. Robots may change while the switch to ' +
       'monthly is scheduled: the cloud sets the new quantity on the subscription schedule\'s current and monthly phases, so the switch ' +
-      'keeps it.',
+      'keeps it. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/robots', section: 'billing',
@@ -133,7 +135,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       '/api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An ' +
       'expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 ' +
       'target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: ' +
-      'Stripe\'s `cancel_at` stays as it is, so the change never lifts or moves that end.',
+      'Stripe\'s `cancel_at` stays as it is, so the change never lifts or moves that end. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/robots/request', section: 'billing',
@@ -165,7 +168,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'Plus\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
       '`409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org\'s (rule `not_found`), an app user of an app ' +
       'not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`). ' +
-      'The robots stay as they are.',
+      'The robots stay as they are. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/plan', section: 'billing',
@@ -181,7 +185,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'deleted then. The `keep` is stored first as the org\'s `pending_change` (`reason: downgrade`, `effective_at: null`): no date ' +
       'applies it, only the webhook that reports the move to Plus. Answers as `POST /api/billing/robots`; `keep_required` when the ' +
       'preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since ' +
-      'the preview, and otherwise refused as the preview, `one_change_at_a_time` included.',
+      'the preview, and otherwise refused as the preview, `one_change_at_a_time` included. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/cancel/preview', section: 'billing',
@@ -201,7 +206,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'cancelled, and `keep_required` when the org uses more than Basic allows and `keep` is `null`. A synthetic organization answers ' +
       '`403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the plan\'s ' +
       'end (`vat_unconfirmed`), the owner may still cancel: that is the owner\'s own cancellation, shown as `cancel_scheduled`, and it ' +
-      'stands even if the VAT ID is corrected.',
+      'stands even if the VAT ID is corrected. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/cancel', section: 'billing',
@@ -219,7 +225,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'changed since the preview, is `409 target_state_conflict` with rule `preview_stale`. The keep choice is stored as the org\'s ' +
       '`pending_change` (`reason: cancel`, `effective_at: null`): no date applies it, only the webhook that reports the end. While ' +
       'only the VAT check set the end, the cloud records this as the owner\'s cancellation (it keeps which ' +
-      'of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`.',
+      'of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/resume', section: 'billing',
@@ -238,7 +245,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'is locked. ' +
       'Releasing the cancellation arms the next end that still stands, the VAT check\'s or an operator\'s contract end, whichever ' +
       'comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with ' +
-      'the same `operation_key` answers the first result.',
+      'the same `operation_key` answers the first result. ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/change/discard', section: 'billing',
@@ -255,7 +263,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       '`discarded` when this call voided it, `nothing_waiting` when no change waits (paid, discarded or lapsed meanwhile); a repeat ' +
       'answers `nothing_waiting`. The cloud discards a change still waiting after an hour itself. `409 target_state_conflict` with ' +
       'rule `no_subscription` without one. A support session answers `403 support_forbidden`. Recorded in the audit log ' +
-      '(`billing.change_discarded`).',
+      '(`billing.change_discarded`). ' +
+      'While Fleetless Academic runs for the org (`orgPlan.academic`): `409 target_state_conflict` with rule `academic_active`, nothing changed.',
   },
   {
     method: 'POST', path: '/api/billing/portal', section: 'billing',
