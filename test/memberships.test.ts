@@ -371,5 +371,10 @@ describe('the routes', () => {
     const remove = row('DELETE', '/api/org/users/:id')
     expect(remove?.errors).toContain('last_membership')
     expect(remove?.notes).toMatch(/never deletes the account/)
+    // An ending or an Academic decision that still holds the account after the retries.
+    for (const r of [remove, row('PUT', '/api/org/users/:id/tier')]) {
+      expect(r?.errors, `${r?.method} ${r?.path}`).toContain('target_state_conflict')
+      expect(r?.notes, `${r?.method} ${r?.path}`).toMatch(/`409 target_state_conflict` when .*an ending or an Academic decision/)
+    }
   })
 })

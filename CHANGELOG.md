@@ -53,6 +53,11 @@ version.
   `DELETE /api/org/users/:id` lists `409 last_membership`: removing yourself
   is a `Leave`. `POST /api/auth/leave` lists `target_state_conflict`;
   `POST /api/auth/me/deletion` lists `target_state_conflict` and `last_owner`.
+- `DELETE /api/org/users/:id` and `PUT /api/org/users/:id/tier` list
+  `409 target_state_conflict`: an ending or an Academic decision still holds
+  the account after the cloud's retries, and the request may be sent again.
+  The removal already answered it for a member who scheduled a pending plan
+  change (rule `pending_plan_change`).
 - `authMeResponse` carries `orgs`, every organisation of the account, and
   `pendingTeamInvite` carries `state` (`pending` or `declined`). Both are
   required: a cloud sends them from the release that pins this version, with

@@ -141,7 +141,8 @@ export const teamRoutes: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 204,
     params: [{ name: 'id', description: 'The Fleetless user\'s uuid, as listed by `GET /api/org/users`.' }],
     query: null, request: null, response: null,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'last_owner', 'last_membership'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'last_owner', 'last_membership', 'target_state_conflict'],
+    transport: 'http',
     notes:
       'Sessions are revoked before the membership ends: a still-existing member with a dead session is recoverable by retrying, a removed ' +
       'member whose old token still works is not. From the cloud release that serves several organisations per account, only the sessions ' +
@@ -149,7 +150,10 @@ export const teamRoutes: readonly RouteEntry[] = [
       'link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and ' +
       'in every other: they are separate identities in a separate space, and removing a colleague must not delete a customer. Removing an ' +
       'Owner needs Owner tier, and removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): ' +
-      'it ends your membership here and never deletes the account, and on the account\'s last membership it answers `409 last_membership`.',
+      'it ends your membership here and never deletes the account, and on the account\'s last membership it answers `409 last_membership`. ' +
+      '`409 target_state_conflict` when the member scheduled a pending plan change (rule `pending_plan_change`), or when an ending or an ' +
+      'Academic decision still holds the account after the cloud\'s retries: the membership stays, its sessions ended as above, and the ' +
+      'request may be sent again.',
   },
   {
     method: 'PUT', path: '/api/org/users/:id/tier', section: 'users',
@@ -157,15 +161,15 @@ export const teamRoutes: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [{ name: 'id', description: 'The Fleetless user\'s uuid, as listed by `GET /api/org/users`.' }],
     query: null, request: tierChangeRequest, response: fleetlessUser,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'validation_error', 'last_owner'],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'validation_error', 'last_owner', 'target_state_conflict'],
     transport: 'http',
     notes:
       'Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this ' +
-      'org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the ' +
-      'two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 ' +
-      'last_owner`, decided by a row lock inside the writing ' +
-      'transaction rather than by a read beforehand. Setting the tier already held changes nothing and writes no audit event. No session is ' +
-      'revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it.',
+      'org answers `404 not_found`, the same as one that does not exist anywhere. Demoting the last Owner is `409 last_owner`, decided ' +
+      'by a row lock inside the writing transaction rather than by a read beforehand. `409 target_state_conflict` when an ending or an ' +
+      'Academic decision still holds the account after the cloud\'s retries: nothing changed, and the request may be sent again. Setting ' +
+      'the tier already held changes nothing and writes no audit event. No session is revoked: a tier is re-read from the row on every ' +
+      'request, so no issued token carries a stale copy of it.',
   },
 
   {
