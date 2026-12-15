@@ -23,8 +23,8 @@ version.
   `GET /api/org/users/:id/academic`, the owner's
   read (Owner tier: a developer answers `403 tier_required`). The switch,
   the accept, the leave, the create and the deletion are `internal`: the
-  console's server calls them, its proxy answers `404`. Every `/api/auth/*`
-  row lists `403 support_forbidden`, the GETs included. Shapes in
+  console's server calls them, its proxy answers `404`. Every new
+  `/api/auth/*` row lists `403 support_forbidden`, the GETs included. Shapes in
   `memberships.ts`; every address field among them takes sign-up's shape
   (`userAddress`).
 - Two legal notices: the invitation detail serves `invitationLegalNotice`,
@@ -35,10 +35,10 @@ version.
   `enterprise_bound` (`details`: `enterpriseBoundDetails`), `org_switched`,
   `erasure_member_left`, `erasure_org_busy` (both never on the wire: the
   erasure's retryable failures, for the operator) and `session_changed`; and
-  `two_factor_setup_required`,
-  `contract_ended` and `retrieval_closed`, the switch's and the accept's
-  admission refusals, strings the cloud already answers. `token_revoked` now also
-  answers an access token whose membership ended.
+  `two_factor_setup_required`, `contract_ended` and `retrieval_closed`, the
+  switch's and the accept's admission refusals (the cloud already answers the
+  last two). `token_revoked` now also answers an access token whose
+  membership ended.
 - `FLEETLESS_ORG_HEADER` (`fleetless-org`), the audit actions
   `MEMBERSHIP_AUDIT_ACTIONS`, the realtime close `4003` with the reason
   `org_switched` (re-exported from `realtime.ts`, and named in `/realtime`'s
