@@ -140,6 +140,8 @@ describe('invitations to the account', () => {
     const { dpa: _dpa, ...withoutDpa } = INVITATION_NOTICE
     expect(invitationLegalNotice.safeParse(withoutDpa).success).toBe(false)
     expect(invitationLegalNotice.safeParse({ ...INVITATION_NOTICE, dpa: NOTICE.dpa }).success).toBe(false)
+    // Strict: a key the notice does not name is refused, not dropped.
+    expect(invitationLegalNotice.safeParse({ ...INVITATION_NOTICE, dpa_url: 'x' }).success).toBe(false)
   })
 
   it('an address without an account declines by the link\'s token, with no sign-in', () => {
