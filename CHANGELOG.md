@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [22.5.0] — 2026-12-15
+
 ### Added
 
 - **Fleetless Academic** (fleetless/fleetless#1458): Pro's features with
