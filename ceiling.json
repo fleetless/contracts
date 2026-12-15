@@ -2,7 +2,7 @@
   "pending": {},
   "files": {
     "scripts/export-schemas.ts": {
-      "lines": 2002
+      "lines": 2031
     },
     "scripts/internal-markers.mjs": {
       "lines": 696,
@@ -27,13 +27,13 @@
       "lines": 2441
     },
     "src/errors.ts": {
-      "lines": 1414
+      "lines": 1464
     },
     "src/identity.ts": {
-      "lines": 668
+      "lines": 659
     },
     "src/index.ts": {
-      "lines": 1396
+      "lines": 1408
     },
     "src/plans.ts": {
       "lines": 733
@@ -42,7 +42,7 @@
       "lines": 1139
     },
     "src/realtime.ts": {
-      "lines": 742
+      "lines": 745
     },
     "src/rest.ts": {
       "lines": 2312

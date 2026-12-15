@@ -33,6 +33,9 @@ export const clientAuth = z.object({
 })
 export type ClientAuth = z.infer<typeof clientAuth>
 
+/** Close **4003**, the credential stopped counting, and its reason `org_switched` (documented in `memberships.ts`). */
+export { REALTIME_CLOSE_CREDENTIAL_REVOKED, REALTIME_CLOSE_REASON_ORG_SWITCHED } from './memberships.js'
+
 /**
  * Who the socket turned out to belong to. Carrying the identity here means a
  * client never has to decode a JWT to render its own session — decoding a

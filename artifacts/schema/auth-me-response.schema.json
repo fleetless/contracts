@@ -49,7 +49,7 @@
           "type": "string",
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-          "description": "The organisation this person belongs to. Every developer route is already scoped to the caller's org, so this confirms what a client is looking at, not a filter it applies."
+          "description": "The organisation of this session: the one the request acts in. An account can be a member of several (`GET /api/auth/me`'s `orgs`); every developer route is scoped to this one, so it confirms what a client is looking at, not a filter it applies."
         },
         "email": {
           "type": "string",
@@ -116,11 +116,69 @@
         "created_at"
       ],
       "additionalProperties": false
+    },
+    "orgs": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The organisation."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The organisation's display name."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "developer"
+            ],
+            "description": "The account's tier in this organisation. Tiers are per membership."
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "plus",
+              "pro",
+              "enterprise"
+            ],
+            "description": "The organisation's plan."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "locked",
+              "ended"
+            ],
+            "description": "Whether the organisation can be used now: `active`, `locked` or `ended`."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "plan",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Every organisation the account is a member of, the active one (`org`) included. One entry until an account joins a second organisation. A support session lists one entry, the supported organisation: the operator is not a member, and no switcher shows under support."
     }
   },
   "required": [
     "org",
-    "user"
+    "user",
+    "orgs"
   ],
   "additionalProperties": false
 }

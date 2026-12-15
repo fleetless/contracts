@@ -153,10 +153,12 @@ describe('authMeSupportResponse', () => {
     created_at: '2026-01-01T00:00:00.000Z',
   }
 
+  const orgs = [{ id: org.id, name: org.name, tier: 'owner' as const, plan: 'basic' as const, state: 'active' as const }]
+
   it('extends authMeResponse with an optional support block', () => {
-    expect(authMeSupportResponse.safeParse({ org, user }).success).toBe(true)
-    expect(authMeSupportResponse.safeParse({ org, user, support: session }).success).toBe(true)
-    expect(authMeSupportResponse.safeParse({ org, user, support: { ...session, mode: 'nope' } }).success).toBe(false)
+    expect(authMeSupportResponse.safeParse({ org, user, orgs }).success).toBe(true)
+    expect(authMeSupportResponse.safeParse({ org, user, orgs, support: session }).success).toBe(true)
+    expect(authMeSupportResponse.safeParse({ org, user, orgs, support: { ...session, mode: 'nope' } }).success).toBe(false)
   })
 
   it('keeps support on its own answer; authMeResponse has no such field at all to strip', () => {
@@ -168,7 +170,7 @@ describe('authMeSupportResponse', () => {
     // `authMeSupportResponse` instead, which is the one that actually reads
     // `support` back out.
     expect(Object.keys(authMeResponse.shape)).not.toContain('support')
-    const parsed = authMeSupportResponse.parse({ org, user, support: session })
+    const parsed = authMeSupportResponse.parse({ org, user, orgs, support: session })
     expect(parsed.support).toEqual(session)
   })
 })

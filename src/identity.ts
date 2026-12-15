@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 import { isoDateTime } from './common.js'
+import { accountOrg, teamInviteState } from './memberships.js'
+import { USER_DISPLAY_NAME_MAX, orgAdminTier, type OrgAdminTier } from './tier.js'
 
 /**
  * **Fleetless users: the org's team, and the only people who reach the
@@ -56,26 +58,11 @@ import { isoDateTime } from './common.js'
  */
 export const password = z.string().min(12).max(256)
 
-/** The bound on a Fleetless user's display name; `APP_USER_DISPLAY_NAME_MAX` matches it, so a rename cannot be legal in one space and refused in the other. */
-export const USER_DISPLAY_NAME_MAX = 120
+/** The bound on a Fleetless user's display name (`tier.ts`, so `memberships.ts` reads it without an import cycle). */
+export { USER_DISPLAY_NAME_MAX }
 
-/**
- * **The two tiers a Fleetless user can hold**. Owner-exclusive: delete
- * the org, edit org settings, promote to owner, and later billing. Everything
- * else a Fleetless user may do, a `developer` may do.
- *
- * `member` was renamed to `developer` in the 2026-08-29 redesign and is **not**
- * accepted as an alias anywhere — a wire that took both would leave two names
- * for one tier in every log, every audit detail and every console fixture, and
- * the older one would keep arriving forever.
- *
- * **Every Fleetless user has one.** It used to be optional, because the pool
- * also held people who were not org admins and had no console powers to grade.
- * That pool is gone: a Fleetless user *is* a member of the team, so the field
- * is required and an absent one is a mapper bug rather than a state.
- */
-export const orgAdminTier = z.enum(['owner', 'developer'])
-export type OrgAdminTier = z.infer<typeof orgAdminTier>
+/** The two tiers a Fleetless user can hold, per membership (`tier.ts`). */
+export { orgAdminTier, type OrgAdminTier }
 
 export const org = z.object({
   id: z.uuid().meta({
@@ -107,8 +94,8 @@ export type PatchOrgResponse = z.infer<typeof patchOrgResponse>
  *
  * `email` is **globally unique** — `lower(email)` unique across every org, a
  * constraint the cloud enforces in the database; a schema cannot see two rows
- * at once and this one makes no claim to. One address is one Fleetless user:
- * no two orgs may hold the same one.
+ * at once and this one makes no claim to. One address is one account, which
+ * from fleetless/fleetless#1461's cloud release can hold several memberships.
  *
  * **What this shape lost with the two-space cut**: `group_id` (there are no
  * groups), `mcp_access` (a Fleetless user always has MCP access, at the
@@ -124,7 +111,7 @@ export const fleetlessUser = z.object({
     description: 'The Fleetless user in the API, assigned by the cloud and stable for the life of the account.',
   }),
   org_id: z.uuid().meta({
-    description: 'The organisation this person belongs to. Every developer route is already scoped to the caller\'s org, so this confirms what a client is looking at, not a filter it applies.',
+    description: 'The organisation of this session: the one the request acts in. An account can be a member of several (`GET /api/auth/me`\'s `orgs`); every developer route is scoped to this one, so it confirms what a client is looking at, not a filter it applies.',
   }),
   email: z.email().meta({
     description: 'The address the account is identified by, **globally unique** across every organisation. Immutable after creation: it is what every invitation, reset link and audit line names.',
@@ -299,7 +286,7 @@ export type MailStatus = z.infer<typeof mailStatus>
 export const createTeamInviteRequest = z
   .object({
     email: z.email().meta({
-      description: 'The address to invite. Globally unique across Fleetless users, so an address already on another org\'s team is refused with `email_taken`.',
+      description: 'The address to invite. An address already a member of this organisation answers `409 already_member`. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), an account in another organisation is invited like any address; a cloud without it still refuses an address another organisation holds with `email_taken`.',
     }),
     display_name: z.string().min(1).max(USER_DISPLAY_NAME_MAX).nullable().optional().meta({
       description: 'An optional name to pre-fill the account with; the invitee can change it afterwards.',
@@ -354,12 +341,13 @@ export const pendingTeamInvite = z.object({
   email: z.email().meta({ description: 'The address the invitation was addressed to.' }),
   tier: orgAdminTier.meta({ description: 'The tier the invitee would hold. Visible so an owner can spot an owner-tier invitation they did not authorise.' }),
   expires_at: isoDateTime().meta({ description: 'When the token stops working.' }),
+  state: teamInviteState.meta({ description: '`pending`, or `declined` for 30 days after the invitee declined; a declined one holds no seat.' }),
 })
 export type PendingTeamInvite = z.infer<typeof pendingTeamInvite>
 
 export const pendingTeamInviteListResponse = z.object({
   invitations: z.array(pendingTeamInvite).meta({
-    description: 'Pending invitations only. An accepted invitation is history, not something to revoke.',
+    description: 'Pending invitations, and for 30 days those the invitee declined (`state`). An accepted invitation is history, not something to revoke.',
   }),
 })
 export type PendingTeamInviteListResponse = z.infer<typeof pendingTeamInviteListResponse>
@@ -404,7 +392,7 @@ export type AcceptTeamInviteRequest = z.infer<typeof acceptTeamInviteRequest>
 export const patchFleetlessUserRequest = z
   .object({
     display_name: z.string().min(1).max(USER_DISPLAY_NAME_MAX).nullable().optional().meta({
-      description: 'The member\'s display name. Absent leaves it alone; an explicit `null` clears it.',
+      description: 'The member\'s display name. Absent leaves it alone; an explicit `null` clears it. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), the name is the account\'s: only its holder changes it, through `PATCH /api/auth/me`, and this field is refused for anyone else.',
     }),
   })
   .strict()
@@ -531,7 +519,10 @@ export type IdpIssuer = z.infer<typeof idpIssuer>
  * of gap this file keeps finding. The two-space cut closed it by making the
  * field required on the shape itself.
  */
-export const authMeResponse = z.object({ org, user: fleetlessUser })
+export const authMeResponse = z.object({
+  org, user: fleetlessUser,
+  orgs: z.array(accountOrg).min(1).meta({ description: 'Every organisation the account is a member of, the active one (`org`) included. One entry until an account joins a second organisation. A support session lists one entry, the supported organisation: the operator is not a member, and no switcher shows under support.' }),
+})
 export type AuthMeResponse = z.infer<typeof authMeResponse>
 
 /**

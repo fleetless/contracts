@@ -161,7 +161,7 @@
     "/api/auth/me": {
       "get": {
         "operationId": "get_api_auth_me",
-        "summary": "Answers the calling developer and the org they belong to.",
+        "summary": "Answers the calling developer, the organisation the session acts in, and every organisation of the account.",
         "tags": [
           "developer-auth"
         ],
@@ -218,7 +218,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `validation_error`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `validation_error`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -266,7 +266,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -304,7 +304,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -342,7 +342,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `validation_error`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `validation_error`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -400,7 +400,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `validation_error`, `not_found`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `validation_error`, `not_found`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -448,7 +448,7 @@
             "description": "Success."
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `target_state_conflict`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `target_state_conflict`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -486,7 +486,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -515,7 +515,7 @@
             "description": "Success."
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `not_found`, `target_state_conflict`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `not_found`, `target_state_conflict`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -553,7 +553,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `rate_limited`, `validation_error`, `invalid_code`, `token_spent`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `rate_limited`, `validation_error`, `invalid_code`, `token_spent`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -601,7 +601,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `target_state_conflict`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `target_state_conflict`, `support_forbidden`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4410,7 +4410,7 @@
       },
       "delete": {
         "operationId": "delete_api_org_users_id",
-        "summary": "Removes a team member and ends every session they hold.",
+        "summary": "Removes a team member from the org and ends their sessions in it.",
         "tags": [
           "users"
         ],
@@ -4435,7 +4435,7 @@
             "description": "Success."
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `invalid_uuid`, `not_found`, `last_owner`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `invalid_uuid`, `not_found`, `last_owner`, `last_membership`, `target_state_conflict`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4445,7 +4445,7 @@
             }
           }
         },
-        "description": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`."
+        "description": "Sessions are revoked before the membership ends: a still-existing member with a dead session is recoverable by retrying, a removed member whose old token still works is not. From the cloud release that serves several organisations per account, only the sessions in this org end, and the member's other memberships stay. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and removing a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): it ends your membership here and never deletes the account, and on the account's last membership it answers `409 last_membership`. `409 target_state_conflict` when the member scheduled a pending plan change (rule `pending_plan_change`), or when an ending or an Academic decision still holds the account after the cloud's retries: the membership stays, its sessions ended as above, and the request may be sent again."
       }
     },
     "/api/org/invitations": {
@@ -4473,7 +4473,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `email_taken`, `plan_limit`, `forbidden`, `support_forbidden`, `support_read_only`, `legal_acceptance_required`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `validation_error`, `already_member`, `email_taken`, `plan_limit`, `forbidden`, `support_forbidden`, `support_read_only`, `legal_acceptance_required`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4483,7 +4483,7 @@
             }
           }
         },
-        "description": "**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into a different space. `tier` is required, because \"I did not think about it\" and \"I meant developer\" must not be the same request on the field that decides who can remove whom. **Inviting an Owner is Owner-only** — an invitation carrying `tier: \"owner\"` is a promotion with an extra step, since the response hands back the `accept_url`. `ownerTier` is `false` here because the gate is on that value, not on the route: any team member may invite a developer. **This collection sits beside `/api/org/users`, not under it**: an invitation is not a user yet, and the old spelling put a literal `invitations` where `GET /api/org/users/:id` expects a uuid — reachable only because a router ranks a static segment above a parametric one.",
+        "description": "**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into a different space. `tier` is required, because \"I did not think about it\" and \"I meant developer\" must not be the same request on the field that decides who can remove whom. **Inviting an Owner is Owner-only** — an invitation carrying `tier: \"owner\"` is a promotion with an extra step, since the response hands back the `accept_url`. `ownerTier` is `false` here because the gate is on that value, not on the route: any team member may invite a developer. **This collection sits beside `/api/org/users`, not under it**: an invitation is not a user yet, and the old spelling put a literal `invitations` where `GET /api/org/users/:id` expects a uuid — reachable only because a router ranks a static segment above a parametric one. **An address already a member of this organisation** answers `409 already_member`. From the cloud release that serves several organisations per account, an account in another organisation is invited like any address; `409 email_taken` stays listed because a cloud without `multi_org` still answers it for an address another organisation holds.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4497,7 +4497,7 @@
       },
       "get": {
         "operationId": "get_api_org_invitations",
-        "summary": "Lists the pending team invitations of the org, without their tokens.",
+        "summary": "Lists the org's pending team invitations, and those declined in the last 30 days, without their tokens.",
         "tags": [
           "users"
         ],
@@ -4635,7 +4635,7 @@
             "description": "Success."
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `rate_limited`, `validation_error`, `token_spent`, `email_taken`.",
+            "description": "An error envelope. Codes this route is known to answer: `rate_limited`, `validation_error`, `token_spent`, `contract_ended`, `retrieval_closed`, `email_taken`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4645,13 +4645,50 @@
             }
           }
         },
-        "description": "**`204`, not a session.** The console signs in through its own OAuth portal, so a session minted here would be a second credential door for one account — and every security property would then have to be right in two places. **No password**: the mailed link proves the address, so accepting needs no code either, and the new member signs in by emailed code from then on. When the organisation requires two-factor, the member sets one up at their first sign-in. Unknown, expired and already-accepted tokens collapse into `410 token_spent`. A browser form post gets the rendered \"you're in\" page instead.",
+        "description": "**`204`, not a session.** The console signs in through its own OAuth portal, so a session minted here would be a second credential door for one account — and every security property would then have to be right in two places. **No password**: the mailed link proves the address, so accepting needs no code either, and the new member signs in by emailed code from then on. When the organisation requires two-factor, the member sets one up at their first sign-in. Unknown, expired and already-accepted tokens collapse into `410 token_spent`. An organisation whose contract has ended takes no new member: `403 contract_ended` while its retrieval period runs, `403 retrieval_closed` after it. A browser form post gets the rendered \"you're in\" page instead.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/accept-team-invite-request"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/org/invitations/decline": {
+      "post": {
+        "operationId": "post_api_org_invitations_decline",
+        "summary": "Declines an invitation by its token, for an address without an account.",
+        "tags": [
+          "users"
+        ],
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Success."
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `rate_limited`, `validation_error`, `token_spent`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "The portal's `Decline`: **no sign-in**, because the mailed link's token proves the address, as for accepting. Frees the seat; the invitation shows `declined` on the team's list for 30 days, audited as `user.invitation_declined`. Unknown, expired and spent tokens collapse into `410 token_spent`, as the accept's do. A signed-in account declines with `POST /api/auth/invitations/:id/decline` instead.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/decline-team-invite-request"
               }
             }
           }
@@ -4693,7 +4730,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `invalid_uuid`, `not_found`, `validation_error`, `last_owner`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `invalid_uuid`, `not_found`, `validation_error`, `last_owner`, `target_state_conflict`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4703,7 +4740,7 @@
             }
           }
         },
-        "description": "Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. Setting the tier already held changes nothing and writes no audit event. No session is revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it.",
+        "description": "Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. `409 target_state_conflict` when an ending or an Academic decision still holds the account after the cloud's retries: nothing changed, and the request may be sent again. Setting the tier already held changes nothing and writes no audit event. No session is revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4803,6 +4840,266 @@
             }
           }
         }
+      }
+    },
+    "/api/auth/orgs/{id}/leave-preview": {
+      "get": {
+        "operationId": "get_api_auth_orgs_id_leave_preview",
+        "summary": "Answers what leaving one of the account's organisations would change, for the Leave dialog.",
+        "tags": [
+          "developer-auth"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "An organisation of the calling account, as `GET /api/auth/me` lists it in `orgs`; any other answers `404`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/leave-preview-response"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `support_forbidden`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Facts of that organisation and this account only; nothing about another organisation or member."
+      }
+    },
+    "/api/auth/orgs/notice": {
+      "post": {
+        "operationId": "post_api_auth_orgs_notice",
+        "summary": "Serves the owner declaration for a new organisation and its nonce.",
+        "tags": [
+          "developer-auth"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/new-org-notice-response"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `not_found`, `signup_closed`, `rate_limited`, `support_forbidden`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Refuses before the declaration where `POST /api/auth/orgs` would: `403 signup_closed` while the sign-up gate is closed, `429 rate_limited` after five new organisations in 24 hours. Serving a notice voids the account's earlier unspent one. `404` where the feature is off."
+      }
+    },
+    "/api/auth/invitations": {
+      "get": {
+        "operationId": "get_api_auth_invitations",
+        "summary": "Lists the open invitations to the calling account's address.",
+        "tags": [
+          "developer-auth"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/account-invitation-list-response"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `support_forbidden`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/invitations/{id}": {
+      "get": {
+        "operationId": "get_api_auth_invitations_id",
+        "summary": "Answers one invitation with the legal notice to show before joining and its nonce.",
+        "tags": [
+          "developer-auth"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "An open invitation to the caller's address, as `GET /api/auth/invitations` lists it; any other answers `404`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/account-invitation-detail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `support_forbidden`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Each read records the notice it serves, as the invitation page records its display, and the accept spends that record's nonce. It stays a GET: the record says only what was shown, and a cross-site GET cannot read the answer, so a stray read accepts nothing."
+      }
+    },
+    "/api/auth/invitations/{id}/decline": {
+      "post": {
+        "operationId": "post_api_auth_invitations_id_decline",
+        "summary": "Declines an invitation; the inviting organisation sees it declined.",
+        "tags": [
+          "developer-auth"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "An open invitation to the caller's address, as `GET /api/auth/invitations` lists it; any other answers `404`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success."
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `invalid_uuid`, `not_found`, `support_forbidden`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Frees the seat. The invitation shows `declined` on the team's list for 30 days. Audited as `user.invitation_declined` there."
+      }
+    },
+    "/api/org/users/{id}/academic": {
+      "get": {
+        "operationId": "get_api_org_users_id_academic",
+        "summary": "Answers one member's Fleetless Academic facts in this organisation, for the removal and tier-change lines.",
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "developerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The member's uuid, as listed by `GET /api/org/users`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/member-academic-response"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `tier_required`, `forbidden`, `invalid_uuid`, `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api-error"
+                }
+              }
+            }
+          }
+        },
+        "description": "The owner's read: Owner tier, and a developer answers `403 tier_required`, because it tells who activated the grant and who made the choice. In a support session and on a `single_org` instance it answers as `GET /api/org/academic` does, `403 forbidden` for a synthetic organisation. This organisation's facts only; nothing about the member's other organisations."
       }
     },
     "/.well-known/oauth-protected-resource/mcp": {
@@ -13962,6 +14259,300 @@
         ],
         "additionalProperties": false
       },
+      "account-invitation-detail": {
+        "type": "object",
+        "properties": {
+          "invitation": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "The invitation."
+              },
+              "org": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "The inviting organisation."
+              },
+              "inviter": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "display_name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The inviter's display name, or `null` when they set none."
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 320,
+                        "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+                        "description": "The inviter's address."
+                      }
+                    },
+                    "required": [
+                      "display_name",
+                      "email"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Who invited, or `null` once that account is gone."
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "developer"
+                ],
+                "description": "The tier the membership gets on accepting."
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When the invitation stops working."
+              }
+            },
+            "required": [
+              "id",
+              "org",
+              "inviter",
+              "tier",
+              "expires_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "object",
+            "properties": {
+              "text_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The approved text this notice shows."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The sentence shown directly above the button, naming the button."
+              },
+              "action_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "The label of the one button that accepts the invitation: `Accept invitation`."
+              },
+              "terms": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "version_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https:\\/\\/(?=[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?(?:[/?#]|$))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-5]?[0-9]{1,4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]|$)",
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "version",
+                  "version_date",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "description": "The Terms of Service version the text names."
+              },
+              "privacy": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^https:\\/\\/(?=[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?(?:[/?#]|$))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-5]?[0-9]{1,4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]|$)",
+                "format": "uri",
+                "description": "The Privacy Policy."
+              },
+              "dpa": {
+                "type": "null",
+                "description": "Always `null`: the invitation's notice names no Data Processing Agreement."
+              }
+            },
+            "required": [
+              "text_id",
+              "text",
+              "action_label",
+              "terms",
+              "privacy",
+              "dpa"
+            ],
+            "additionalProperties": false
+          },
+          "legal_nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "expires_at": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "pattern": "Z$"
+              }
+            ],
+            "description": "When the notice's nonce stops working, in UTC. Read the invitation again for a fresh one."
+          }
+        },
+        "required": [
+          "invitation",
+          "notice",
+          "legal_nonce",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "account-invitation-list-response": {
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "The invitation."
+                },
+                "org": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The inviting organisation."
+                },
+                "inviter": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "display_name": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The inviter's display name, or `null` when they set none."
+                        },
+                        "email": {
+                          "type": "string",
+                          "maxLength": 320,
+                          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+                          "description": "The inviter's address."
+                        }
+                      },
+                      "required": [
+                        "display_name",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Who invited, or `null` once that account is gone."
+                },
+                "tier": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "developer"
+                  ],
+                  "description": "The tier the membership gets on accepting."
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                  "description": "When the invitation stops working."
+                }
+              },
+              "required": [
+                "id",
+                "org",
+                "inviter",
+                "tier",
+                "expires_at"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Open invitations only: not accepted, declined, revoked or expired."
+          }
+        },
+        "required": [
+          "invitations"
+        ],
+        "additionalProperties": false
+      },
       "adaptive-pricing-response": {
         "type": "object",
         "properties": {
@@ -16469,7 +17060,7 @@
                 "type": "string",
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                "description": "The organisation this person belongs to. Every developer route is already scoped to the caller's org, so this confirms what a client is looking at, not a filter it applies."
+                "description": "The organisation of this session: the one the request acts in. An account can be a member of several (`GET /api/auth/me`'s `orgs`); every developer route is scoped to this one, so it confirms what a client is looking at, not a filter it applies."
               },
               "email": {
                 "type": "string",
@@ -16536,11 +17127,69 @@
               "created_at"
             ],
             "additionalProperties": false
+          },
+          "orgs": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "The organisation."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "description": "The organisation's display name."
+                },
+                "tier": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "developer"
+                  ],
+                  "description": "The account's tier in this organisation. Tiers are per membership."
+                },
+                "plan": {
+                  "type": "string",
+                  "enum": [
+                    "basic",
+                    "plus",
+                    "pro",
+                    "enterprise"
+                  ],
+                  "description": "The organisation's plan."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "locked",
+                    "ended"
+                  ],
+                  "description": "Whether the organisation can be used now: `active`, `locked` or `ended`."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "tier",
+                "plan",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every organisation the account is a member of, the active one (`org`) included. One entry until an account joins a second organisation. A support session lists one entry, the supported organisation: the operator is not a member, and no switcher shows under support."
           }
         },
         "required": [
           "org",
-          "user"
+          "user",
+          "orgs"
         ],
         "additionalProperties": false
       },
@@ -30174,7 +30823,7 @@
             "type": "string",
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-            "description": "The address to invite. Globally unique across Fleetless users, so an address already on another org's team is refused with `email_taken`."
+            "description": "The address to invite. An address already a member of this organisation answers `409 already_member`. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), an account in another organisation is invited like any address; a cloud without it still refuses an address another organisation holds with `email_taken`."
           },
           "display_name": {
             "description": "An optional name to pre-fill the account with; the invitee can change it afterwards.",
@@ -30289,6 +30938,20 @@
           "slug",
           "value",
           "timestamp_ms"
+        ],
+        "additionalProperties": false
+      },
+      "decline-team-invite-request": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The opaque invitation token from the link. Unknown, expired and already-used all collapse into `410 token_spent`."
+          }
+        },
+        "required": [
+          "token"
         ],
         "additionalProperties": false
       },
@@ -31545,7 +32208,7 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "The organisation this person belongs to. Every developer route is already scoped to the caller's org, so this confirms what a client is looking at, not a filter it applies."
+            "description": "The organisation of this session: the one the request acts in. An account can be a member of several (`GET /api/auth/me`'s `orgs`); every developer route is scoped to this one, so it confirms what a client is looking at, not a filter it applies."
           },
           "email": {
             "type": "string",
@@ -31631,7 +32294,7 @@
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                  "description": "The organisation this person belongs to. Every developer route is already scoped to the caller's org, so this confirms what a client is looking at, not a filter it applies."
+                  "description": "The organisation of this session: the one the request acts in. An account can be a member of several (`GET /api/auth/me`'s `orgs`); every developer route is scoped to this one, so it confirms what a client is looking at, not a filter it applies."
                 },
                 "email": {
                   "type": "string",
@@ -33051,6 +33714,62 @@
         },
         "required": [
           "joint_state_slug"
+        ],
+        "additionalProperties": false
+      },
+      "leave-preview-response": {
+        "type": "object",
+        "properties": {
+          "academic": {
+            "type": "object",
+            "properties": {
+              "activated_grant_ends_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The last day of the organisation's running Academic grant when this account activated it; otherwise `null`."
+              },
+              "pending_application": {
+                "type": "boolean",
+                "description": "Whether the account has a pending Academic application in this organisation."
+              },
+              "made_choice": {
+                "type": "boolean",
+                "description": "Whether the account made the organisation's stored choice of what stays after Academic."
+              },
+              "choice_step_pending": {
+                "type": "boolean",
+                "description": "Whether that choice waits on an ended grant's pending plan step. Only with `made_choice`: then nobody can choose again."
+              }
+            },
+            "required": [
+              "activated_grant_ends_on",
+              "pending_application",
+              "made_choice",
+              "choice_step_pending"
+            ],
+            "additionalProperties": false
+          },
+          "only_owner": {
+            "type": "boolean",
+            "description": "Whether the account is the organisation's only owner."
+          },
+          "only_member": {
+            "type": "boolean",
+            "description": "Whether the account is the organisation's only member."
+          }
+        },
+        "required": [
+          "academic",
+          "only_owner",
+          "only_member"
         ],
         "additionalProperties": false
       },
@@ -35188,6 +35907,174 @@
         ],
         "additionalProperties": false
       },
+      "member-academic-response": {
+        "type": "object",
+        "properties": {
+          "academic": {
+            "type": "object",
+            "properties": {
+              "activated_grant_ends_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The last day of the organisation's running Academic grant when this account activated it; otherwise `null`."
+              },
+              "pending_application": {
+                "type": "boolean",
+                "description": "Whether the account has a pending Academic application in this organisation."
+              },
+              "made_choice": {
+                "type": "boolean",
+                "description": "Whether the account made the organisation's stored choice of what stays after Academic."
+              },
+              "choice_step_pending": {
+                "type": "boolean",
+                "description": "Whether that choice waits on an ended grant's pending plan step. Only with `made_choice`: then nobody can choose again."
+              }
+            },
+            "required": [
+              "activated_grant_ends_on",
+              "pending_application",
+              "made_choice",
+              "choice_step_pending"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "academic"
+        ],
+        "additionalProperties": false
+      },
+      "new-org-notice-response": {
+        "type": "object",
+        "properties": {
+          "notice": {
+            "type": "object",
+            "properties": {
+              "text_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The approved text this notice shows."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The sentence shown directly above the button, naming the button."
+              },
+              "action_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "The label of the one button that confirms the decision."
+              },
+              "terms": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "version_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https:\\/\\/(?=[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?(?:[/?#]|$))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-5]?[0-9]{1,4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]|$)",
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "version",
+                  "version_date",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "description": "The Terms of Service version the text names."
+              },
+              "dpa": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "version_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https:\\/\\/(?=[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?(?:[/?#]|$))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-5]?[0-9]{1,4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]|$)",
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "version",
+                  "version_date",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "description": "The Data Processing Agreement version the text names."
+              },
+              "privacy": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^https:\\/\\/(?=[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?(?:[/?#]|$))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-5]?[0-9]{1,4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]|$)",
+                "format": "uri",
+                "description": "The Privacy Policy."
+              }
+            },
+            "required": [
+              "text_id",
+              "text",
+              "action_label",
+              "terms",
+              "dpa",
+              "privacy"
+            ],
+            "additionalProperties": false
+          },
+          "legal_nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "expires_at": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "pattern": "Z$"
+              }
+            ],
+            "description": "When the nonce stops working, in UTC. Read a fresh notice after it."
+          }
+        },
+        "required": [
+          "notice",
+          "legal_nonce",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
       "oauth-token-request": {
         "oneOf": [
           {
@@ -36707,7 +37594,7 @@
         "type": "object",
         "properties": {
           "display_name": {
-            "description": "The member's display name. Absent leaves it alone; an explicit `null` clears it.",
+            "description": "The member's display name. Absent leaves it alone; an explicit `null` clears it. From the cloud release that serves several organisations per account (fleetless/fleetless#1461), the name is the account's: only its holder changes it, through `PATCH /api/auth/me`, and this field is refused for anyone else.",
             "anyOf": [
               {
                 "type": "string",
@@ -36959,17 +37846,26 @@
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
                   "description": "When the token stops working."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "declined"
+                  ],
+                  "description": "`pending`, or `declined` for 30 days after the invitee declined; a declined one holds no seat."
                 }
               },
               "required": [
                 "id",
                 "email",
                 "tier",
-                "expires_at"
+                "expires_at",
+                "state"
               ],
               "additionalProperties": false
             },
-            "description": "Pending invitations only. An accepted invitation is history, not something to revoke."
+            "description": "Pending invitations, and for 30 days those the invitee declined (`state`). An accepted invitation is history, not something to revoke."
           }
         },
         "required": [

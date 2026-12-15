@@ -336,6 +336,12 @@ export const ERROR_CODES = [
   'forbidden',
   'invalid_credentials',
   'token_expired',
+  /**
+   * `401`: the session's credential no longer counts: its refresh family was
+   * revoked, its `token_version` bumped, or (fleetless/fleetless#1461) the
+   * membership in the token's organisation ended. An access token answers it
+   * too once its membership has ended, not only a refresh. Sign in again.
+   */
   'token_revoked',
   /* `invite_expired` and `invite_used` were removed on 2026-09-05 — same
    * reasoning and evidence as `not_a_member`: a `grep` across contracts, cloud,
@@ -353,8 +359,12 @@ export const ERROR_CODES = [
    * The address is already taken — **globally, across every org**.
    *
    * A Fleetless user's email is globally unique: one address is exactly one
-   * account in exactly one org, and this code means *somebody, somewhere
-   * already has this address*. There is no per-org reading of it.
+   * account, and this code means *somebody, somewhere already has this
+   * address*. There is no per-org reading of it. From the cloud release that
+   * serves several organisations per account (fleetless/fleetless#1461) an
+   * account in another organisation is invited like any address, so a team
+   * invitation no longer answers it; a member of the inviting organisation is
+   * `409 already_member`. A cloud without `multi_org` still answers it there.
    *
    * It stays an answer to a *write* an authenticated caller made — signing up,
    * inviting or creating — never to a login, which may not say whether an
@@ -1357,6 +1367,46 @@ export const ERROR_CODES = [
    * Stripe is called. `details` is `robotsAbovePlanMaxDetails`.
    */
   'robots_above_plan_max',
+
+  // 2026-12-13 — one account in several organisations (fleetless/fleetless#1461). Before the collections.
+  /** `409`: the invited address is already a member of this organisation. No details. */
+  'already_member',
+  /** `409`: leaving or removing yourself would end the account's last membership; delete the account instead. Nothing changed. No details. */
+  'last_membership',
+  /** `409`: the organisations to delete with the account changed since the dialog read them; confirm again. Nothing changed. No details. */
+  'account_deletion_changed',
+  /** `409`: an organisation the account alone owns is under an Enterprise contract and cannot be deleted with it. `details` is `enterpriseBoundDetails`. */
+  'enterprise_bound',
+  /** `409`: the request's `fleetless-org` header (`FLEETLESS_ORG_HEADER`) names another organisation than the session acts in; another tab switched. Reload. No details. */
+  'org_switched',
+  /** Never on the wire: an organisation's deletion found a member whose account has its home there; the retry deletes it. */
+  'erasure_member_left',
+  /** Never on the wire: an organisation's erasure found the organisation's row held while an account's home moved; the retry erases it. */
+  'erasure_org_busy',
+  /** `409`: the console server's session changed under the request (its `fleetless-session` header names another); the cloud was not called. No details. */
+  'session_changed',
+  /**
+   * `403`: the organisation requires two-factor and the account has none yet.
+   * Answered by `POST /api/auth/switch` and the invitation's accept; the
+   * console opens Settings › Profile's two-factor setup, then retries. No
+   * details.
+   */
+  'two_factor_setup_required',
+  /**
+   * `403`: the organisation's contract has ended and its retrieval period
+   * runs: its owner can still retrieve the data export. Answered where a
+   * sign-in would be refused, the switch and the invitation's accept among
+   * them. The cloud answered this string before contracts named it. No
+   * details.
+   */
+  'contract_ended',
+  /**
+   * `403`: the organisation's contract has ended and its retrieval period is
+   * over. Answered where a sign-in would be refused, the switch and the
+   * invitation's accept among them. The cloud answered this string before
+   * contracts named it. No details.
+   */
+  'retrieval_closed',
 
   // 2026-11-04 — app collections.
   /**

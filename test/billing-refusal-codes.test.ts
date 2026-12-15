@@ -26,6 +26,7 @@ describe('the refusals of the billing-details and checkout routes', () => {
 
   it('lists legal_acceptance_required on exactly the routes behind the cloud\'s Terms gate', () => {
     expect(listing('legal_acceptance_required')).toEqual([
+      'POST /api/auth/switch',
       'POST /api/billing/checkout/session',
       'POST /api/billing/plan',
       'POST /api/billing/plan/preview',

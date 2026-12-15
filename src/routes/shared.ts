@@ -49,6 +49,13 @@ const APP_IDENTIFIER: RouteParam = {
  * never sent it; the three above are what the token refusal actually maps to.
  * Said plainly, because a documented refusal a caller cannot receive is worse
  * than an undocumented one: a consumer branches on it and the branch is dead.
+ *
+ * **`409 org_switched` is not here either**, though the guard sends it: only to
+ * a request carrying the `fleetless-org` header (`FLEETLESS_ORG_HEADER`), when
+ * the header names another organisation than the session acts in, because
+ * another tab switched it (fleetless/fleetless#1461). The console's pages send
+ * that header and no other caller does, so listing the code on every row would
+ * document a refusal most callers cannot receive.
  */
 const DEVELOPER_GUARD = ['unauthorized', 'token_expired', 'token_revoked'] as const satisfies readonly ErrorCode[]
 

@@ -22,6 +22,10 @@ import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD } from './shared.js'
 import { developerSignInRoutes } from './developer-sign-in.js'
 
+/**
+ * A support session meets `403 support_forbidden` on every signed-in row here but `GET /api/auth/me` and
+ * `POST /api/auth/support/end`, the two the cloud's support guard lets through. Refresh and logout carry no bearer.
+ */
 export const developerAuthRoutes: readonly RouteEntry[] = [
   /* ----------------------------------------------------- developer auth */
   {
@@ -48,7 +52,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'GET', path: '/api/auth/me', section: 'developer-auth',
-    summary: 'Answers the calling developer and the org they belong to.',
+    summary: 'Answers the calling developer, the organisation the session acts in, and every organisation of the account.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: authMeResponse,
     errors: [...DEVELOPER_GUARD], transport: 'http',
@@ -58,7 +62,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: "Changes the calling developer's own display name and nothing else.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: patchAuthMeRequest, response: authMeResponse,
-    errors: [...DEVELOPER_GUARD, 'validation_error'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'validation_error', 'support_forbidden'], transport: 'http',
     notes:
       'No Owner tier: this can only ever touch the caller\'s own row, so there is nothing for a tier check to gate. Saving the name already ' +
       'held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event ' +
@@ -84,7 +88,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: "Answers the calling developer's passkeys, authenticator, recovery codes left and the org's policy.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: developerTwoFactor,
-    errors: [...DEVELOPER_GUARD], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'support_forbidden'], transport: 'http',
     notes:
       'What Settings › Profile › Security draws. No key material, secret or code travels here — the passkeys are names and dates, the ' +
       'authenticator is a date, the recovery codes are a count.',
@@ -94,7 +98,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: 'Answers the WebAuthn creation options for registering a passkey.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: webauthnOptionsResponse,
-    errors: [...DEVELOPER_GUARD], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'support_forbidden'], transport: 'http',
     notes:
       'Hand `options` to the browser\'s WebAuthn API as it is. The relying party is `fleetless.dev`, so the passkey works on the auth ' +
       'portal and in the console alike; user verification is required and the credential is discoverable, so it can sign the person in ' +
@@ -105,7 +109,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: 'Registers a passkey from the browser\'s answer to the creation options.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 201,
     params: [], query: null, request: createPasskeyRequest, response: createPasskeyResponse,
-    errors: [...DEVELOPER_GUARD, 'validation_error'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'validation_error', 'support_forbidden'], transport: 'http',
     notes:
       'A ceremony that does not verify — a wrong challenge, origin or relying party, no user verification — is `400 validation_error` ' +
       'naming `credential`. When this is the account\'s first second factor, ten recovery codes are issued and answered once; otherwise ' +
@@ -117,7 +121,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [{ name: 'id', description: 'The passkey\'s uuid, as listed by `GET /api/auth/two-factor`; another person\'s passkey answers `404`.' }],
     query: null, request: renamePasskeyRequest, response: developerPasskey,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'validation_error', 'not_found'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'validation_error', 'not_found', 'support_forbidden'], transport: 'http',
   },
   {
     method: 'DELETE', path: '/api/auth/passkeys/:id', section: 'developer-auth',
@@ -125,7 +129,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 204,
     params: [{ name: 'id', description: 'The passkey\'s uuid, as listed by `GET /api/auth/two-factor`; another person\'s passkey answers `404`.' }],
     query: null, request: null, response: null,
-    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'target_state_conflict'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'target_state_conflict', 'support_forbidden'], transport: 'http',
     notes:
       '`409 target_state_conflict` names `two_factor` with rule `required_by_org` when this is the caller\'s last second factor and the ' +
       'organisation requires one. Removing the last one otherwise also voids the recovery codes. Audited as `developer.two_factor_removed` ' +
@@ -136,7 +140,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: 'Starts an authenticator setup and answers its secret and otpauth URL.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: twoFactorSetupResponse,
-    errors: [...DEVELOPER_GUARD], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'support_forbidden'], transport: 'http',
     notes:
       'The secret is pending until `POST /api/auth/totp/confirm` accepts a code from it; a second call replaces a pending secret. A ' +
       'developer who already has an authenticator keeps it until the new one is confirmed, which is how `Replace…` works.',
@@ -146,7 +150,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: 'Confirms the pending authenticator with a code it shows now.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: false, status: 200,
     params: [], query: null, request: totpConfirmRequest, response: totpConfirmResponse,
-    errors: [...DEVELOPER_GUARD, 'rate_limited', 'validation_error', 'invalid_code', 'token_spent'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'rate_limited', 'validation_error', 'invalid_code', 'token_spent', 'support_forbidden'], transport: 'http',
     notes:
       'A code that does not match the pending secret is `400 invalid_code`; no pending setup is `410 token_spent`. On success the new ' +
       'authenticator replaces any earlier one. Ten recovery codes are answered when it is the account\'s first second factor, otherwise ' +
@@ -157,7 +161,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: "Removes the caller's authenticator app.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 204,
     params: [], query: null, request: null, response: null,
-    errors: [...DEVELOPER_GUARD, 'not_found', 'target_state_conflict'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'not_found', 'target_state_conflict', 'support_forbidden'], transport: 'http',
     notes:
       '`404 not_found` when there is no authenticator. `409 target_state_conflict` names `two_factor` with rule `required_by_org` when it ' +
       'is the caller\'s last second factor and the organisation requires one. Audited as `developer.two_factor_removed` with ' +
@@ -168,7 +172,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     summary: 'Issues ten new recovery codes and voids the old ones.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: recoveryCodesResponse,
-    errors: [...DEVELOPER_GUARD, 'target_state_conflict'], transport: 'http',
+    errors: [...DEVELOPER_GUARD, 'target_state_conflict', 'support_forbidden'], transport: 'http',
     notes:
       'The codes are shown this once. `409 target_state_conflict` names `two_factor` with rule `off` when the caller has no second factor: ' +
       'recovery codes only stand in for one. Audited as `developer.recovery_codes_generated`.',

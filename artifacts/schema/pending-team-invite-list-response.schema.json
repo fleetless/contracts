@@ -32,17 +32,26 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
             "description": "When the token stops working."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "declined"
+            ],
+            "description": "`pending`, or `declined` for 30 days after the invitee declined; a declined one holds no seat."
           }
         },
         "required": [
           "id",
           "email",
           "tier",
-          "expires_at"
+          "expires_at",
+          "state"
         ],
         "additionalProperties": false
       },
-      "description": "Pending invitations only. An accepted invitation is history, not something to revoke."
+      "description": "Pending invitations, and for 30 days those the invitee declined (`state`). An accepted invitation is history, not something to revoke."
     }
   },
   "required": [

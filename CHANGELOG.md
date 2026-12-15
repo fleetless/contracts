@@ -9,6 +9,78 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **One account in several organisations** (fleetless/fleetless#1461). The
+  account's own routes under `/api/auth/*`: `POST /api/auth/switch`,
+  `GET /api/auth/invitations` and `GET /api/auth/invitations/:id`,
+  `POST /api/auth/invitations/:id/accept` and `…/decline`,
+  `POST /api/auth/leave`, `GET /api/auth/orgs/:id/leave-preview`,
+  `POST /api/auth/me/deletion`, `POST /api/auth/orgs/notice` and
+  `POST /api/auth/orgs`; `POST /api/org/invitations/decline`, the portal's
+  `Decline` by the link's token for an address without an account
+  (`declineTeamInviteRequest`, `204`, no sign-in); and
+  `GET /api/org/users/:id/academic`, the owner's
+  read (Owner tier: a developer answers `403 tier_required`). The switch,
+  the accept, the leave, the create and the deletion are `internal`: the
+  console's server calls them, its proxy answers `404`. Every new
+  `/api/auth/*` row lists `403 support_forbidden`, the GETs included. Shapes in
+  `memberships.ts`; every address field among them takes sign-up's shape
+  (`userAddress`).
+- Two legal notices: the invitation detail serves `invitationLegalNotice`,
+  B.1/B.2's (the Terms and the Privacy Policy, `dpa: null`, the button
+  `Accept invitation`); the new organisation's `accountLegalNotice` requires
+  its DPA. Each notice's `expires_at` is UTC only, as `c4Display`'s.
+- Error codes `already_member`, `last_membership`, `account_deletion_changed`,
+  `enterprise_bound` (`details`: `enterpriseBoundDetails`), `org_switched`,
+  `erasure_member_left`, `erasure_org_busy` (both never on the wire: the
+  erasure's retryable failures, for the operator) and `session_changed`; and
+  `two_factor_setup_required`, `contract_ended` and `retrieval_closed`, the
+  switch's and the accept's admission refusals (the cloud already answers the
+  last two). `token_revoked` now also answers an access token whose
+  membership ended.
+- `FLEETLESS_ORG_HEADER` (`fleetless-org`), the audit actions
+  `MEMBERSHIP_AUDIT_ACTIONS`, the realtime close `4003` with the reason
+  `org_switched` (re-exported from `realtime.ts`, and named in `/realtime`'s
+  notes), and `userAddress`.
+
+### Changed
+
+- From the cloud release that serves several organisations per account,
+  `POST /api/org/invitations` answers `409 already_member` for a member of
+  this organisation and invites an account in another like any address; it
+  keeps `email_taken` for a cloud without `multi_org`.
+  `DELETE /api/org/users/:id` lists `409 last_membership`: removing yourself
+  is a `Leave`. `POST /api/auth/leave` lists `target_state_conflict`;
+  `POST /api/auth/me/deletion` lists `target_state_conflict` and `last_owner`.
+- `POST /api/org/invitations/accept`, the token's accept, lists
+  `403 contract_ended` and `retrieval_closed`, which the cloud already answers
+  there: an organisation whose contract has ended takes no new member.
+- The older signed-in `/api/auth/*` rows list `403 support_forbidden`, which
+  the cloud's support guard already answers there: `PATCH /api/auth/me`, the
+  two-factor read, the passkey, authenticator and recovery-code rows. Not
+  `GET /api/auth/me` or `POST /api/auth/support/end`, which a support session
+  reaches, nor refresh and logout, which carry no bearer.
+- `DELETE /api/org/users/:id` and `PUT /api/org/users/:id/tier` list
+  `409 target_state_conflict`: an ending or an Academic decision still holds
+  the account after the cloud's retries, and the request may be sent again.
+  The removal already answered it for a member who scheduled a pending plan
+  change (rule `pending_plan_change`).
+- `authMeResponse` carries `orgs`, every organisation of the account, and
+  `pendingTeamInvite` carries `state` (`pending` or `declined`). Both are
+  required: a cloud sends them from the release that pins this version, with
+  one entry and `pending` until an account has a second organisation. A
+  support session lists one entry in `orgs`, the supported organisation.
+- `orgAdminTier` lives in `tier.ts`; `identity.ts` re-exports it. The barrel
+  is unchanged.
+- `fleetlessUser.org_id` is the organisation of the session. The member
+  patch's `display_name` is refused for anyone but the account itself from
+  the cloud release that serves several organisations per account.
+- Descriptions: the team's invitation list includes those declined in the
+  last 30 days; `GET /api/auth/me` answers every organisation of the account;
+  removing a member ends their sessions in this organisation; a membership's
+  `ended` covers a closed retrieval period too.
+
 ## [22.4.0] — 2026-12-15
 
 ### Added

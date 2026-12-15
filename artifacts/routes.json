@@ -132,7 +132,7 @@
       "method": "GET",
       "path": "/api/auth/me",
       "section": "developer-auth",
-      "summary": "Answers the calling developer and the org they belong to.",
+      "summary": "Answers the calling developer, the organisation the session acts in, and every organisation of the account.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -167,7 +167,8 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "validation_error"
+        "validation_error",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "No Owner tier: this can only ever touch the caller's own row, so there is nothing for a tier check to gate. Saving the name already held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event for a no-op would misreport that something changed."
@@ -212,7 +213,8 @@
       "errors": [
         "unauthorized",
         "token_expired",
-        "token_revoked"
+        "token_revoked",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "What Settings › Profile › Security draws. No key material, secret or code travels here — the passkeys are names and dates, the authenticator is a date, the recovery codes are a count."
@@ -234,7 +236,8 @@
       "errors": [
         "unauthorized",
         "token_expired",
-        "token_revoked"
+        "token_revoked",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "Hand `options` to the browser's WebAuthn API as it is. The relying party is `fleetless.dev`, so the passkey works on the auth portal and in the console alike; user verification is required and the credential is discoverable, so it can sign the person in without an address. The passkeys the caller already has are excluded. The challenge is single-use and expires with the ceremony."
@@ -257,7 +260,8 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "validation_error"
+        "validation_error",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "A ceremony that does not verify — a wrong challenge, origin or relying party, no user verification — is `400 validation_error` naming `credential`. When this is the account's first second factor, ten recovery codes are issued and answered once; otherwise `recovery_codes` is `null` and the existing ones stay valid. Audited as `developer.two_factor_added` with `details.kind` `passkey`."
@@ -287,7 +291,8 @@
         "token_revoked",
         "invalid_uuid",
         "validation_error",
-        "not_found"
+        "not_found",
+        "support_forbidden"
       ],
       "transport": "http"
     },
@@ -316,7 +321,8 @@
         "token_revoked",
         "invalid_uuid",
         "not_found",
-        "target_state_conflict"
+        "target_state_conflict",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "`409 target_state_conflict` names `two_factor` with rule `required_by_org` when this is the caller's last second factor and the organisation requires one. Removing the last one otherwise also voids the recovery codes. Audited as `developer.two_factor_removed` with `details.kind` `passkey`."
@@ -338,7 +344,8 @@
       "errors": [
         "unauthorized",
         "token_expired",
-        "token_revoked"
+        "token_revoked",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "The secret is pending until `POST /api/auth/totp/confirm` accepts a code from it; a second call replaces a pending secret. A developer who already has an authenticator keeps it until the new one is confirmed, which is how `Replace…` works."
@@ -364,7 +371,8 @@
         "rate_limited",
         "validation_error",
         "invalid_code",
-        "token_spent"
+        "token_spent",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "A code that does not match the pending secret is `400 invalid_code`; no pending setup is `410 token_spent`. On success the new authenticator replaces any earlier one. Ten recovery codes are answered when it is the account's first second factor, otherwise `null`. Audited as `developer.two_factor_added` with `details.kind` `authenticator`."
@@ -388,7 +396,8 @@
         "token_expired",
         "token_revoked",
         "not_found",
-        "target_state_conflict"
+        "target_state_conflict",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "`404 not_found` when there is no authenticator. `409 target_state_conflict` names `two_factor` with rule `required_by_org` when it is the caller's last second factor and the organisation requires one. Audited as `developer.two_factor_removed` with `details.kind` `authenticator`."
@@ -411,7 +420,8 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "target_state_conflict"
+        "target_state_conflict",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "The codes are shown this once. `409 target_state_conflict` names `two_factor` with rule `off` when the caller has no second factor: recovery codes only stand in for one. Audited as `developer.recovery_codes_generated`."
@@ -2492,6 +2502,7 @@
         "token_revoked",
         "tier_required",
         "validation_error",
+        "already_member",
         "email_taken",
         "plan_limit",
         "forbidden",
@@ -2500,13 +2511,13 @@
         "legal_acceptance_required"
       ],
       "transport": "http",
-      "notes": "**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into a different space. `tier` is required, because \"I did not think about it\" and \"I meant developer\" must not be the same request on the field that decides who can remove whom. **Inviting an Owner is Owner-only** — an invitation carrying `tier: \"owner\"` is a promotion with an extra step, since the response hands back the `accept_url`. `ownerTier` is `false` here because the gate is on that value, not on the route: any team member may invite a developer. **This collection sits beside `/api/org/users`, not under it**: an invitation is not a user yet, and the old spelling put a literal `invitations` where `GET /api/org/users/:id` expects a uuid — reachable only because a router ranks a static segment above a parametric one."
+      "notes": "**A Fleetless user, not an app user.** Inviting somebody into an app is `POST /api/apps/:id/invitations` and is a different link into a different space. `tier` is required, because \"I did not think about it\" and \"I meant developer\" must not be the same request on the field that decides who can remove whom. **Inviting an Owner is Owner-only** — an invitation carrying `tier: \"owner\"` is a promotion with an extra step, since the response hands back the `accept_url`. `ownerTier` is `false` here because the gate is on that value, not on the route: any team member may invite a developer. **This collection sits beside `/api/org/users`, not under it**: an invitation is not a user yet, and the old spelling put a literal `invitations` where `GET /api/org/users/:id` expects a uuid — reachable only because a router ranks a static segment above a parametric one. **An address already a member of this organisation** answers `409 already_member`. From the cloud release that serves several organisations per account, an account in another organisation is invited like any address; `409 email_taken` stays listed because a cloud without `multi_org` still answers it for an address another organisation holds."
     },
     {
       "method": "GET",
       "path": "/api/org/invitations",
       "section": "users",
-      "summary": "Lists the pending team invitations of the org, without their tokens.",
+      "summary": "Lists the org's pending team invitations, and those declined in the last 30 days, without their tokens.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -2602,10 +2613,34 @@
         "rate_limited",
         "validation_error",
         "token_spent",
+        "contract_ended",
+        "retrieval_closed",
         "email_taken"
       ],
       "transport": "http",
-      "notes": "**`204`, not a session.** The console signs in through its own OAuth portal, so a session minted here would be a second credential door for one account — and every security property would then have to be right in two places. **No password**: the mailed link proves the address, so accepting needs no code either, and the new member signs in by emailed code from then on. When the organisation requires two-factor, the member sets one up at their first sign-in. Unknown, expired and already-accepted tokens collapse into `410 token_spent`. A browser form post gets the rendered \"you're in\" page instead."
+      "notes": "**`204`, not a session.** The console signs in through its own OAuth portal, so a session minted here would be a second credential door for one account — and every security property would then have to be right in two places. **No password**: the mailed link proves the address, so accepting needs no code either, and the new member signs in by emailed code from then on. When the organisation requires two-factor, the member sets one up at their first sign-in. Unknown, expired and already-accepted tokens collapse into `410 token_spent`. An organisation whose contract has ended takes no new member: `403 contract_ended` while its retrieval period runs, `403 retrieval_closed` after it. A browser form post gets the rendered \"you're in\" page instead."
+    },
+    {
+      "method": "POST",
+      "path": "/api/org/invitations/decline",
+      "section": "users",
+      "summary": "Declines an invitation by its token, for an address without an account.",
+      "audience": "developer",
+      "auth": "none",
+      "rateLimited": true,
+      "ownerTier": false,
+      "status": 204,
+      "params": [],
+      "query": null,
+      "request": "decline-team-invite-request",
+      "response": null,
+      "errors": [
+        "rate_limited",
+        "validation_error",
+        "token_spent"
+      ],
+      "transport": "http",
+      "notes": "The portal's `Decline`: **no sign-in**, because the mailed link's token proves the address, as for accepting. Frees the seat; the invitation shows `declined` on the team's list for 30 days, audited as `user.invitation_declined`. Unknown, expired and spent tokens collapse into `410 token_spent`, as the accept's do. A signed-in account declines with `POST /api/auth/invitations/:id/decline` instead."
     },
     {
       "method": "GET",
@@ -2664,7 +2699,7 @@
       "method": "DELETE",
       "path": "/api/org/users/:id",
       "section": "users",
-      "summary": "Removes a team member and ends every session they hold.",
+      "summary": "Removes a team member from the org and ends their sessions in it.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -2686,10 +2721,12 @@
         "tier_required",
         "invalid_uuid",
         "not_found",
-        "last_owner"
+        "last_owner",
+        "last_membership",
+        "target_state_conflict"
       ],
       "transport": "http",
-      "notes": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`."
+      "notes": "Sessions are revoked before the membership ends: a still-existing member with a dead session is recoverable by retrying, a removed member whose old token still works is not. From the cloud release that serves several organisations per account, only the sessions in this org end, and the member's other memberships stay. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and removing a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`. **Removing yourself is a `Leave`** (`POST /api/auth/leave`): it ends your membership here and never deletes the account, and on the account's last membership it answers `409 last_membership`. `409 target_state_conflict` when the member scheduled a pending plan change (rule `pending_plan_change`), or when an ending or an Academic decision still holds the account after the cloud's retries: the membership stays, its sessions ended as above, and the request may be sent again."
     },
     {
       "method": "PUT",
@@ -2718,10 +2755,11 @@
         "invalid_uuid",
         "not_found",
         "validation_error",
-        "last_owner"
+        "last_owner",
+        "target_state_conflict"
       ],
       "transport": "http",
-      "notes": "Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. Setting the tier already held changes nothing and writes no audit event. No session is revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it."
+      "notes": "Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. `409 target_state_conflict` when an ending or an Academic decision still holds the account after the cloud's retries: nothing changed, and the request may be sent again. Setting the tier already held changes nothing and writes no audit event. No session is revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it."
     },
     {
       "method": "DELETE",
@@ -2777,6 +2815,325 @@
       ],
       "transport": "http",
       "notes": "Answers `{ \"org\": org }`. Owner tier, and the gate runs before the body is looked at, so a malformed patch and a forbidden one answer the same way — `403 tier_required` for a developer, whichever field they sent. An empty body is `400 validation_error`. Writing the values already held writes nothing and records no audit event. \n\n`require_two_factor` on signs nobody out: each member without a passkey or authenticator sets one up at their next sign-in, before any session exists, on the console and the central MCP endpoint alike. Server keys and robot bridges are not people and are not affected. Audited as `org.two_factor_required_changed`."
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/switch",
+      "section": "developer-auth",
+      "summary": "Moves the calling session into another organisation of the account and mints its new token pair.",
+      "audience": "internal",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": "switch-org-request",
+      "response": "session-tokens",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "validation_error",
+        "not_found",
+        "org_locked",
+        "contract_ended",
+        "retrieval_closed",
+        "two_factor_setup_required",
+        "legal_acceptance_required",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "Answers the same token pair `POST /api/auth/refresh` does, bound to `org_id`; the presented refresh family is revoked, and the old organisation's `/realtime` sockets close with 4003 and the reason `org_switched`. An organisation the account is not a member of answers `404 not_found` whether it exists or not. Admission is checked as at sign-in: a locked organisation answers `403 org_locked`, an ended one `403 contract_ended` or, once its retrieval period is over, `403 retrieval_closed`; a second factor the organisation requires and the account lacks answers `403 two_factor_setup_required` (the console opens the setup, then retries); an owner without the current Terms answers `403 legal_acceptance_required`. No audit entry, as for a sign-in."
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/leave",
+      "section": "developer-auth",
+      "summary": "Ends the calling account's membership in one organisation.",
+      "audience": "internal",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 204,
+      "params": [],
+      "query": null,
+      "request": "leave-org-request",
+      "response": null,
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "validation_error",
+        "not_found",
+        "last_owner",
+        "last_membership",
+        "target_state_conflict",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "Never deletes the account or the organisation. The only owner answers `409 last_owner`; the account's last membership answers `409 last_membership` (delete the account instead). The membership's sessions in that organisation end: their tokens answer `token_revoked`. Audited as `user.left` in the organisation left. `409 target_state_conflict` refuses a member who scheduled a pending plan change, as a removal does, and answers the last of the leave's attempts when concurrent changes keep it from completing (`Try again.`)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/orgs/:id/leave-preview",
+      "section": "developer-auth",
+      "summary": "Answers what leaving one of the account's organisations would change, for the Leave dialog.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 200,
+      "params": [
+        {
+          "name": "id",
+          "description": "An organisation of the calling account, as `GET /api/auth/me` lists it in `orgs`; any other answers `404`."
+        }
+      ],
+      "query": null,
+      "request": null,
+      "response": "leave-preview-response",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "invalid_uuid",
+        "not_found",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "Facts of that organisation and this account only; nothing about another organisation or member."
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/me/deletion",
+      "section": "developer-auth",
+      "summary": "Deletes the calling account, with the organisations it alone owns that the person confirmed.",
+      "audience": "internal",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 204,
+      "params": [],
+      "query": null,
+      "request": "account-deletion-request",
+      "response": null,
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "validation_error",
+        "account_deletion_changed",
+        "enterprise_bound",
+        "target_state_conflict",
+        "last_owner",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "`delete_orgs` must name exactly the organisations the account alone owns now: one missing, or one it no longer owns alone or is no longer a member of, answers `409 account_deletion_changed` and nothing changes. An Enterprise-bound one answers `409 enterprise_bound`, `details` naming it, and nothing changes. `409 target_state_conflict` (`Try again.`) when the re-read after the account is locked finds a new membership, and on the last of the deletion's attempts when concurrent changes keep it from completing. On a `single_org` instance an only owner answers `409 last_owner`. Each confirmed organisation is audited as `organization.deletion_confirmed`."
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/orgs/notice",
+      "section": "developer-auth",
+      "summary": "Serves the owner declaration for a new organisation and its nonce.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": true,
+      "ownerTier": false,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": null,
+      "response": "new-org-notice-response",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "not_found",
+        "signup_closed",
+        "rate_limited",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "Refuses before the declaration where `POST /api/auth/orgs` would: `403 signup_closed` while the sign-up gate is closed, `429 rate_limited` after five new organisations in 24 hours. Serving a notice voids the account's earlier unspent one. `404` where the feature is off."
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/orgs",
+      "section": "developer-auth",
+      "summary": "Creates an organisation with the calling account as its owner, under the notice it was shown.",
+      "audience": "internal",
+      "auth": "developer",
+      "rateLimited": true,
+      "ownerTier": false,
+      "status": 201,
+      "params": [],
+      "query": null,
+      "request": "create-org-request",
+      "response": "joined-org-response",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "validation_error",
+        "not_found",
+        "token_spent",
+        "signup_closed",
+        "rate_limited",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "A missing, spent, expired or stale notice creates nothing and answers `410 token_spent`: read a fresh notice. The acceptance is recorded as a `registration` of the new organisation. Answers no token; the console switches into `org_id`."
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/invitations",
+      "section": "developer-auth",
+      "summary": "Lists the open invitations to the calling account's address.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": null,
+      "response": "account-invitation-list-response",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "support_forbidden"
+      ],
+      "transport": "http"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/invitations/:id",
+      "section": "developer-auth",
+      "summary": "Answers one invitation with the legal notice to show before joining and its nonce.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 200,
+      "params": [
+        {
+          "name": "id",
+          "description": "An open invitation to the caller's address, as `GET /api/auth/invitations` lists it; any other answers `404`."
+        }
+      ],
+      "query": null,
+      "request": null,
+      "response": "account-invitation-detail",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "invalid_uuid",
+        "not_found",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "Each read records the notice it serves, as the invitation page records its display, and the accept spends that record's nonce. It stays a GET: the record says only what was shown, and a cross-site GET cannot read the answer, so a stray read accepts nothing."
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/invitations/:id/accept",
+      "section": "developer-auth",
+      "summary": "Joins the inviting organisation under the notice the person was shown.",
+      "audience": "internal",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 200,
+      "params": [
+        {
+          "name": "id",
+          "description": "An open invitation to the caller's address, as `GET /api/auth/invitations` lists it; any other answers `404`."
+        }
+      ],
+      "query": null,
+      "request": "accept-account-invitation-request",
+      "response": "joined-org-response",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "invalid_uuid",
+        "validation_error",
+        "not_found",
+        "token_spent",
+        "already_member",
+        "contract_ended",
+        "retrieval_closed",
+        "two_factor_setup_required",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "Records the acceptance as an invitation's, creates the membership with the invitation's tier and answers no token; the console switches into `org_id`. A spent, expired or stale notice answers `410 token_spent`. An organisation whose contract ended takes no new member: `403 contract_ended` or `403 retrieval_closed`. An organisation that requires two-factor, joined by an account without one, answers `403 two_factor_setup_required`: set one up, then accept again."
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/invitations/:id/decline",
+      "section": "developer-auth",
+      "summary": "Declines an invitation; the inviting organisation sees it declined.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 204,
+      "params": [
+        {
+          "name": "id",
+          "description": "An open invitation to the caller's address, as `GET /api/auth/invitations` lists it; any other answers `404`."
+        }
+      ],
+      "query": null,
+      "request": null,
+      "response": null,
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "invalid_uuid",
+        "not_found",
+        "support_forbidden"
+      ],
+      "transport": "http",
+      "notes": "Frees the seat. The invitation shows `declined` on the team's list for 30 days. Audited as `user.invitation_declined` there."
+    },
+    {
+      "method": "GET",
+      "path": "/api/org/users/:id/academic",
+      "section": "users",
+      "summary": "Answers one member's Fleetless Academic facts in this organisation, for the removal and tier-change lines.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": true,
+      "status": 200,
+      "params": [
+        {
+          "name": "id",
+          "description": "The member's uuid, as listed by `GET /api/org/users`."
+        }
+      ],
+      "query": null,
+      "request": null,
+      "response": "member-academic-response",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked",
+        "tier_required",
+        "forbidden",
+        "invalid_uuid",
+        "not_found"
+      ],
+      "transport": "http",
+      "notes": "The owner's read: Owner tier, and a developer answers `403 tier_required`, because it tells who activated the grant and who made the choice. In a support session and on a `single_org` instance it answers as `GET /api/org/academic` does, `403 forbidden` for a synthetic organisation. This organisation's facts only; nothing about the member's other organisations."
     },
     {
       "method": "GET",
@@ -8786,7 +9143,7 @@
         "rate_limited"
       ],
       "transport": "websocket",
-      "notes": "Authentication happens in the first frame, not on the upgrade. The frame types are the `realtime` schemas. **Upgrade limit**: 300 upgrades at once, then one every 100 ms, per network. Past it the upgrade is answered with HTTP `429 rate_limited` and `Retry-After`, and no socket opens; a client reconnects after its backoff. \n\n**App collections.** `collection_subscribe` and `collection_unsubscribe` open and close a subscription to the records of one collection; `collection_subscribed` says that an accepted subscription is registered; `collection_event` carries `created`, `updated`, `deleted`, `removed` and `entered` with the whole record; `collection_subscribe_error` refuses a subscribe or ends a running subscription; `collections_schema_published` tells every socket with a subscription of the app that a version is in force. There is no snapshot: subscribe, wait for `collection_subscribed`, then list, and no change can fall between the list and the events. A developer connection names the app in `app_id`. A socket holds at most 50 collection subscriptions. A frame of more than 16,384 bytes closes the socket with 1009, and a socket that falls too far behind (more than 8 MiB in its send buffer, or more than 2,000 collection changes waiting to be delivered, as a bulk import into a big collection causes) is closed with 1013, \"try again later\": the client reconnects, subscribes, waits for `collection_subscribed` and lists again."
+      "notes": "Authentication happens in the first frame, not on the upgrade. The frame types are the `realtime` schemas. A socket whose credential stops counting is closed with 4003, the reason saying why; after a console switch the reason is `org_switched`, and the client fetches its fresh session before it reconnects. **Upgrade limit**: 300 upgrades at once, then one every 100 ms, per network. Past it the upgrade is answered with HTTP `429 rate_limited` and `Retry-After`, and no socket opens; a client reconnects after its backoff. \n\n**App collections.** `collection_subscribe` and `collection_unsubscribe` open and close a subscription to the records of one collection; `collection_subscribed` says that an accepted subscription is registered; `collection_event` carries `created`, `updated`, `deleted`, `removed` and `entered` with the whole record; `collection_subscribe_error` refuses a subscribe or ends a running subscription; `collections_schema_published` tells every socket with a subscription of the app that a version is in force. There is no snapshot: subscribe, wait for `collection_subscribed`, then list, and no change can fall between the list and the events. A developer connection names the app in `app_id`. A socket holds at most 50 collection subscriptions. A frame of more than 16,384 bytes closes the socket with 1009, and a socket that falls too far behind (more than 8 MiB in its send buffer, or more than 2,000 collection changes waiting to be delivered, as a bulk import into a big collection causes) is closed with 1013, \"try again later\": the client reconnects, subscribes, waits for `collection_subscribed` and lists again."
     }
   ]
 }

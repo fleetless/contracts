@@ -12,7 +12,7 @@
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-      "description": "The organisation this person belongs to. Every developer route is already scoped to the caller's org, so this confirms what a client is looking at, not a filter it applies."
+      "description": "The organisation of this session: the one the request acts in. An account can be a member of several (`GET /api/auth/me`'s `orgs`); every developer route is scoped to this one, so it confirms what a client is looking at, not a filter it applies."
     },
     "email": {
       "type": "string",
