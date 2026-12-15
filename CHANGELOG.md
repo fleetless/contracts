@@ -26,8 +26,11 @@ version.
   - `POST /api/org/academic/application` spends it: a recorded institution
     activates Academic at once, any other waits with `institution_text` (at
     most `ACADEMIC_INSTITUTION_TEXT_MAX`, 200 characters, no control
-    characters) and `website` (`academicWebsite`: `https://`, a domain host,
-    no credentials; the JSON Schema says so too).
+    characters and no U+2028 or U+2029, the plain-text rule the shown names
+    follow too; the published pattern names the control characters as
+    ranges, not `\p{Cc}`, for engines that are not Unicode-aware) and
+    `website` (`academicWebsite`: `https://`, a domain host, no credentials;
+    the JSON Schema says so too).
   - `POST /api/org/academic/extend` adds 12 months, from
     `ACADEMIC_ACTION_DAYS` (30) days before the end.
   - `POST /api/org/academic/end` ends it at once and moves the organization
@@ -36,6 +39,9 @@ version.
     stays on Basic after the end date.
   - For the extension, `404 not_found` while Academic does not run, and
     `403 forbidden` for an owner other than the account that activated it.
+  - `academicView`'s `active.may_extend` means the account that activated
+    Academic, still an owner; the window is `actions_from`, which a consumer
+    checks itself.
 - The Academic views' address (`academicView`, `academicCodeResponse.sent_to`)
   takes the shape sign-up accepts (no whitespace, one `@`, a dot in the
   domain, at most 320 characters), not `z.email()`'s ASCII-only one, so an
@@ -72,12 +78,6 @@ version.
   change discard, the move to Basic and its withdrawal, and
   `PATCH /api/admin/orgs/:id/plan` answer `409 target_state_conflict` with
   rule `academic_active`.
-- `academicView`'s `active.may_extend` means the account that activated
-  Academic, still an owner; the window is `actions_from`, which a consumer
-  checks itself. Only the description changed.
-- The plain-text rule (`institution_text`, the shown names) also refuses
-  U+2028 and U+2029, and the published pattern names the control characters
-  as ranges, not `\p{Cc}`, for engines that are not Unicode-aware.
 - `fleetlessUser.email` (`authMeResponse`, the team routes) takes the shape
   sign-up accepts, as the Academic address does: no whitespace, one `@`, a
   dot in the domain, at most 320 characters. An owner such as
