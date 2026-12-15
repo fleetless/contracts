@@ -338,6 +338,18 @@ describe('the routes', () => {
     for (const r of account) expect(r.errors, `${r.method} ${r.path}`).toContain('support_forbidden')
   })
 
+  it('the older account routes refuse a support session too, but its own identity and its own end', () => {
+    const reached = ['GET /api/auth/me', 'POST /api/auth/support/end']
+    const older = routes.filter((r) => r.path.startsWith('/api/auth/') && !membershipRoutes.includes(r))
+    expect(older).toHaveLength(14)
+    for (const r of older) {
+      const key = `${r.method} ${r.path}`
+      const refused = r.auth === 'developer' && !reached.includes(key)
+      expect(r.errors.includes('support_forbidden'), key).toBe(refused)
+    }
+    expect(older.filter((r) => r.errors.includes('support_forbidden'))).toHaveLength(10)
+  })
+
   it('pins ownerTier on every row: only the member\'s Academic read is the owner\'s', () => {
     expect(membershipRoutes).toHaveLength(11)
     for (const r of membershipRoutes) expect(r.ownerTier, `${r.method} ${r.path}`).toBe(r.path === '/api/org/users/:id/academic')

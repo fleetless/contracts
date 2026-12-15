@@ -167,7 +167,8 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "validation_error"
+        "validation_error",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "No Owner tier: this can only ever touch the caller's own row, so there is nothing for a tier check to gate. Saving the name already held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event for a no-op would misreport that something changed."
@@ -212,7 +213,8 @@
       "errors": [
         "unauthorized",
         "token_expired",
-        "token_revoked"
+        "token_revoked",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "What Settings › Profile › Security draws. No key material, secret or code travels here — the passkeys are names and dates, the authenticator is a date, the recovery codes are a count."
@@ -234,7 +236,8 @@
       "errors": [
         "unauthorized",
         "token_expired",
-        "token_revoked"
+        "token_revoked",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "Hand `options` to the browser's WebAuthn API as it is. The relying party is `fleetless.dev`, so the passkey works on the auth portal and in the console alike; user verification is required and the credential is discoverable, so it can sign the person in without an address. The passkeys the caller already has are excluded. The challenge is single-use and expires with the ceremony."
@@ -257,7 +260,8 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "validation_error"
+        "validation_error",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "A ceremony that does not verify — a wrong challenge, origin or relying party, no user verification — is `400 validation_error` naming `credential`. When this is the account's first second factor, ten recovery codes are issued and answered once; otherwise `recovery_codes` is `null` and the existing ones stay valid. Audited as `developer.two_factor_added` with `details.kind` `passkey`."
@@ -287,7 +291,8 @@
         "token_revoked",
         "invalid_uuid",
         "validation_error",
-        "not_found"
+        "not_found",
+        "support_forbidden"
       ],
       "transport": "http"
     },
@@ -316,7 +321,8 @@
         "token_revoked",
         "invalid_uuid",
         "not_found",
-        "target_state_conflict"
+        "target_state_conflict",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "`409 target_state_conflict` names `two_factor` with rule `required_by_org` when this is the caller's last second factor and the organisation requires one. Removing the last one otherwise also voids the recovery codes. Audited as `developer.two_factor_removed` with `details.kind` `passkey`."
@@ -338,7 +344,8 @@
       "errors": [
         "unauthorized",
         "token_expired",
-        "token_revoked"
+        "token_revoked",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "The secret is pending until `POST /api/auth/totp/confirm` accepts a code from it; a second call replaces a pending secret. A developer who already has an authenticator keeps it until the new one is confirmed, which is how `Replace…` works."
@@ -364,7 +371,8 @@
         "rate_limited",
         "validation_error",
         "invalid_code",
-        "token_spent"
+        "token_spent",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "A code that does not match the pending secret is `400 invalid_code`; no pending setup is `410 token_spent`. On success the new authenticator replaces any earlier one. Ten recovery codes are answered when it is the account's first second factor, otherwise `null`. Audited as `developer.two_factor_added` with `details.kind` `authenticator`."
@@ -388,7 +396,8 @@
         "token_expired",
         "token_revoked",
         "not_found",
-        "target_state_conflict"
+        "target_state_conflict",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "`404 not_found` when there is no authenticator. `409 target_state_conflict` names `two_factor` with rule `required_by_org` when it is the caller's last second factor and the organisation requires one. Audited as `developer.two_factor_removed` with `details.kind` `authenticator`."
@@ -411,7 +420,8 @@
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "target_state_conflict"
+        "target_state_conflict",
+        "support_forbidden"
       ],
       "transport": "http",
       "notes": "The codes are shown this once. `409 target_state_conflict` names `two_factor` with rule `off` when the caller has no second factor: recovery codes only stand in for one. Audited as `developer.recovery_codes_generated`."

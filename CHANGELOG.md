@@ -56,6 +56,11 @@ version.
 - `POST /api/org/invitations/accept`, the token's accept, lists
   `403 contract_ended` and `retrieval_closed`, which the cloud already answers
   there: an organisation whose contract has ended takes no new member.
+- The older signed-in `/api/auth/*` rows list `403 support_forbidden`, which
+  the cloud's support guard already answers there: `PATCH /api/auth/me`, the
+  two-factor read, the passkey, authenticator and recovery-code rows. Not
+  `GET /api/auth/me` or `POST /api/auth/support/end`, which a support session
+  reaches, nor refresh and logout, which carry no bearer.
 - `DELETE /api/org/users/:id` and `PUT /api/org/users/:id/tier` list
   `409 target_state_conflict`: an ending or an Academic decision still holds
   the account after the cloud's retries, and the request may be sent again.
