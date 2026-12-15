@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [22.4.0] — 2026-12-15
+
 ### Added
 
 - **`result_omitted.reason: 'not_kept'`** (fleetless/fleetless#1487): the
