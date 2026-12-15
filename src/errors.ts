@@ -1381,6 +1381,8 @@ export const ERROR_CODES = [
   'org_switched',
   /** Never on the wire: an organisation's deletion found a member whose account has its home there; the retry deletes it. */
   'erasure_member_left',
+  /** Never on the wire: an organisation's erasure found the organisation's row held while an account's home moved; the retry erases it. */
+  'erasure_org_busy',
   /** `409`: the console server's session changed under the request (its `fleetless-session` header names another); the cloud was not called. No details. */
   'session_changed',
   /**

@@ -288,10 +288,17 @@ describe('the enumerations', () => {
 
   it('the error codes are registered before the collections', () => {
     const codes: readonly string[] = ERROR_CODES
-    const added = ['already_member', 'last_membership', 'account_deletion_changed', 'enterprise_bound', 'org_switched', 'erasure_member_left', 'session_changed']
+    const added = ['already_member', 'last_membership', 'account_deletion_changed', 'enterprise_bound', 'org_switched', 'erasure_member_left', 'erasure_org_busy', 'session_changed']
     for (const code of added) expect(codes.indexOf(code), code).toBeGreaterThan(-1)
     for (const code of added) expect(codes.indexOf(code), code).toBeLessThan(codes.indexOf('record_referenced'))
     for (const code of ['rate_limited', 'token_revoked', 'token_spent']) expect(codes, code).toContain(code)
+  })
+
+  it('the erasure\'s retryable failures are never on the wire: no route lists them', () => {
+    for (const code of ['erasure_member_left', 'erasure_org_busy']) {
+      expect(ERROR_CODES as readonly string[], code).toContain(code)
+      for (const route of routes) expect(route.errors as readonly string[], `${route.method} ${route.path}`).not.toContain(code)
+    }
   })
 
   it('the switch\'s and the accept\'s admission refusals are shared codes the console can branch on', () => {

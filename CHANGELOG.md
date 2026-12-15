@@ -33,7 +33,9 @@ version.
   its DPA. Each notice's `expires_at` is UTC only, as `c4Display`'s.
 - Error codes `already_member`, `last_membership`, `account_deletion_changed`,
   `enterprise_bound` (`details`: `enterpriseBoundDetails`), `org_switched`,
-  `erasure_member_left` and `session_changed`; and `two_factor_setup_required`,
+  `erasure_member_left`, `erasure_org_busy` (both never on the wire: the
+  erasure's retryable failures, for the operator) and `session_changed`; and
+  `two_factor_setup_required`,
   `contract_ended` and `retrieval_closed`, the switch's and the accept's
   admission refusals, strings the cloud already answers. `token_revoked` now also
   answers an access token whose membership ended.
