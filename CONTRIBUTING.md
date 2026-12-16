@@ -70,6 +70,8 @@ developer machine path or a first-name attribution.
 **Pull requests are welcome on GitHub**, at
 <https://github.com/fleetless/contracts>. Changing an existing shape? Open
 an issue first, so we can say what else has to move with it.
+Maintainers answer issues, discussions, pull requests and mail, each from
+their own account.
 
 CI runs on GitHub Actions, in this repository
 (`.github/workflows/verify.yml`): the suite, on every pull request and
