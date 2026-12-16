@@ -24,7 +24,6 @@ import {
   planRobots,
   pricesFromEurMonth,
   requiredPlanFor,
-  usdCentsFromEurCents,
   yearlyEurCents,
 } from '../src/plans.js'
 import { ERROR_CODES, assetPlanLimitDetails, planLimitDetails } from '../src/errors.js'
@@ -89,11 +88,8 @@ describe('robots per organization', () => {
   })
 })
 
-describe('the USD rule: EUR × 1.15, up to the next whole dollar', () => {
-  it.each([[2900, 3400], [14900, 17200], [900, 1100], [1900, 2200], [1000, 1200], [29580, 34100], [151980, 174800], [2000, 2300], [0, 0]])('%i → %i', (eur, usd) => {
-    expect(usdCentsFromEurCents(eur)).toBe(usd)
-  })
-  it('yearly is 15 % off twelve months', () => {
+describe('the yearly price', () => {
+  it('is twelve months at 15 % off', () => {
     expect(yearlyEurCents(2900)).toBe(29580)
     expect(yearlyEurCents(1900)).toBe(19380)
     expect(pricesFromEurMonth(1000)).toEqual({ eur_month_per_robot: 1000, eur_year_per_robot: 10200 })

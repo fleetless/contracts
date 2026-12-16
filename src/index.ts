@@ -1062,7 +1062,6 @@ export {
   planPrices,
   planSupport,
   planCatalogueEntry,
-  usdCentsFromEurCents,
   yearlyEurCents,
   pricesFromEurMonth,
   PLANS,
