@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [23.0.0] — 2026-12-16
+
 ### Removed
 
 - **Breaking:** `usdCentsFromEurCents`, which converted euro prices to dollars
