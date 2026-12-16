@@ -28,19 +28,20 @@
       "description": "The limit. For `robots`, the robots the org pays for; for `asset_bytes_per_robot`, the org's whole pool: robots × the plan's bytes per robot."
     },
     "plan": {
+      "description": "The plan whose limit refused; absent where a licence sets the limit.",
       "type": "string",
       "enum": [
         "basic",
         "plus",
         "pro",
         "enterprise"
-      ],
-      "description": "The plan whose limit refused."
+      ]
     },
     "lifted_by": {
       "type": "object",
       "properties": {
         "plan": {
+          "description": "The cheapest higher plan that raises this limit, `null` when none does; absent where a licence sets the limit.",
           "anyOf": [
             {
               "type": "string",
@@ -54,13 +55,9 @@
             {
               "type": "null"
             }
-          ],
-          "description": "The cheapest higher plan that raises this limit, or `null` when none does."
+          ]
         }
       },
-      "required": [
-        "plan"
-      ],
       "additionalProperties": false,
       "description": "The plan that would lift the limit."
     },
@@ -71,14 +68,15 @@
           "enum": [
             "add_robot",
             "upgrade_pro",
-            "enterprise"
+            "enterprise",
+            "extension"
           ]
         },
         {
           "type": "null"
         }
       ],
-      "description": "What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 robots; `null` for asset storage and on Enterprise."
+      "description": "What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 robots, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. A client on a version before 24.0.0 refuses details with `extension` or without the plans: send them only once the console is on 24.0.0."
     },
     "store_bytes": {
       "type": "integer",
@@ -103,7 +101,6 @@
     "limit",
     "used",
     "max",
-    "plan",
     "lifted_by",
     "way_out",
     "store_bytes",

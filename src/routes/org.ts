@@ -26,6 +26,7 @@ import {
   planChangeDecisionStatusResponse,
 } from '../plans.js'
 import { planChangePrepareResponse } from '../billing.js'
+import { orgCapabilities } from '../capabilities.js'
 import { orgHealthQuery, orgLatencyQuery, orgLatencyResponse, orgQuotaUsage, orgUsageQuery, orgUsageResponse, resourceHealthListResponse } from '../rest.js'
 import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD, DEPLOY_TOKEN_ID, BILLING_OFF, STRIPE } from './shared.js'
@@ -376,6 +377,17 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
       'effective ceiling: the plan\'s at `robots_paid`, with the operator\'s asset storage override in its place. `usage` is counted ' +
       'fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook last wrote it. ' +
       '`switch` is present only for an organization still on the beta.',
+  },
+  {
+    method: 'GET', path: '/api/org/capabilities', section: 'org',
+    summary: 'Reads what the organization can do on this installation: its edition, tier, modules, features and limits.',
+    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
+    params: [], query: null, request: null, response: orgCapabilities,
+    errors: [...DEVELOPER_GUARD], transport: 'http',
+    notes:
+      'Any signed-in member reads it; `installation_entry` alone depends on who asks. A feature that is off says why: `tier` in the cloud, ' +
+      '`licence_missing` or `licence_ended` self-hosted. Under a licence, seats and robots split their `max` into `base` and ' +
+      '`extension`. A client ignores modules, features and fields it does not know: later versions add some.',
   },
   {
     method: 'GET', path: '/api/limits', section: 'org',

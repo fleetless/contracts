@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 import { assetStoreRefusedDetails } from './assets.js'
+import { featureWayOut } from './capabilities.js'
 import { limitWayOut, orgLockReason, PLAN_ROBOTS_MAX, planFeature, planId, planLimitKey } from './plans.js'
 import { bridgeCancelResultEntry } from './protocol.js'
 export { fileTooLargeDetails } from './file-too-large-details.js'
@@ -87,9 +88,9 @@ export type InvalidCodeDetails = z.infer<typeof invalidCodeDetails>
  * `max` is the effective ceiling the refusal was checked against: the org's
  * own number (for `robots`, the robots it pays for), or — for
  * `asset_bytes_per_robot` — the org's whole pool, `robots × asset_bytes_per_robot`.
- * `plan` is the plan that refused. `lifted_by` is `nextPlanRaising` for
- * `plan` and `limit`; `way_out` is `limitWayOutFor`: what the console offers
- * an owner. Nobody raises a limit by hand.
+ * `plan` is the plan that refused, `lifted_by` is `nextPlanRaising` for it and
+ * `limit`, and `way_out` is `limitWayOutFor`. Where a licence sets the limit,
+ * both plans are absent and `way_out` is `extension`.
  */
 export const planLimitDetails = z.object({
   limit: planLimitKey.exclude(['history_days']).meta({ description: 'The limit the action would exceed.' }),
@@ -97,17 +98,18 @@ export const planLimitDetails = z.object({
   max: z.number().int().nonnegative().meta({
     description: 'The limit. For `robots`, the robots the org pays for; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the plan\'s bytes per robot.',
   }),
-  plan: planId.meta({ description: 'The plan whose limit refused.' }),
+  plan: planId.optional().meta({ description: 'The plan whose limit refused; absent where a licence sets the limit.' }),
   lifted_by: z
     .object({
-      plan: planId.nullable().meta({ description: 'The cheapest higher plan that raises this limit, or `null` when none does.' }),
+      plan: planId.nullable().optional().meta({ description: 'The cheapest higher plan that raises this limit, `null` when none does; absent where a licence sets the limit.' }),
     })
     .strict()
     .meta({ description: 'The plan that would lift the limit.' }),
   way_out: limitWayOut.nullable().meta({
     description:
-      'What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on ' +
-      'Pro and at 100 robots; `null` for asset storage and on Enterprise.',
+      'What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 ' +
+      'robots, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. A client on a version ' +
+      'before 24.0.0 refuses details with `extension` or without the plans: send them only once the console is on 24.0.0.',
   }),
 })
 export type PlanLimitDetails = z.infer<typeof planLimitDetails>
@@ -143,11 +145,15 @@ export const assetPlanLimitDetails = planLimitDetails.extend({
 })
 export type AssetPlanLimitDetails = z.infer<typeof assetPlanLimitDetails>
 
-/** The `details` of a `403 plan_required` refusal: the feature, the org's own plan, and the cheapest plan that has it (`requiredPlanFor`). */
+/** The `details` of a `403 plan_required` refusal: the feature, and the org's plan with the cheapest that has it (`requiredPlanFor`) where plans decide. */
 export const planRequiredDetails = z.object({
   feature: planFeature.meta({ description: 'The feature the action needs.' }),
-  plan: planId.meta({ description: 'The org\'s current plan.' }),
-  required_plan: planId.meta({ description: 'The cheapest plan that has the feature.' }),
+  plan: planId.optional().meta({ description: 'The org\'s current plan; absent where a licence decides.' }),
+  required_plan: planId.optional().meta({ description: 'The cheapest plan that has the feature; absent where a licence decides.' }),
+  way_out: featureWayOut.optional().meta({
+    description: 'What switches the feature on: a higher `tier`, or a `licence` for this installation. A client on a version before 24.0.0 ' +
+      'drops this field and refuses the details without the plans: leave them out only once the console is on 24.0.0.',
+  }),
 })
 export type PlanRequiredDetails = z.infer<typeof planRequiredDetails>
 
@@ -1167,8 +1173,8 @@ export const ERROR_CODES = [
    * refused create or invite never leaves a half-made row behind. `details`
    * is `planLimitDetails` (or `assetPlanLimitDetails` for an asset-storage
    * refusal): which limit, how much is used, the ceiling, the plan that
-   * refused, the plan that would lift it, and the way out the console
-   * offers an owner (`add_robot`, `upgrade_pro`, `enterprise`, or none).
+   * refused and the one that would lift it (neither under a licence), and the
+   * way out (`add_robot`, `upgrade_pro`, `enterprise`, `extension`, or none).
    * The existing `quota_exceeded` protection ceiling is still checked, and
    * only after this one: it exists to stop runaway consumption, not to tell
    * a developer what their plan allows.
@@ -1179,12 +1185,12 @@ export const ERROR_CODES = [
    */
   'plan_limit',
   /**
-   * `403`: the feature the caller reached for is not on the org's plan — an
+   * `403`: the org's plan, or the installation's licence, lacks the feature — an
    * app's MCP endpoint, two-factor for a developer, a two-factor requirement
    * for the org, an app's OIDC federation, a hosted logo, the audit export
    * or deploy tokens. `details` is `planRequiredDetails`:
-   * the feature, the org's own plan, and the cheapest plan that has it, so
-   * the console can offer the upgrade in the same breath as the refusal.
+   * the feature, the org's own plan and the cheapest plan that has it (neither
+   * under a licence), and the way out, so the console can offer it at once.
    */
   'plan_required',
   /**

@@ -341,10 +341,11 @@ export function nextPlanRaising(plan: PlanId, key: PlanLimitKey): PlanId | null 
 /**
  * What the console offers an owner when a limit is reached:
  * `add_robot` at the robot limit of Plus or Pro only, `upgrade_pro` on Basic
- * and Plus, `enterprise` on Pro and at `PLAN_ROBOTS_MAX` robots. Nobody
- * raises a limit by hand, and no text says so.
+ * and Plus, `enterprise` on Pro and at `PLAN_ROBOTS_MAX` robots, `extension`
+ * (of the licence) at a licensed number of seats or robots. Nobody raises a
+ * limit by hand, and no text says so. No client before 24.0.0 parses `extension`.
  */
-export const limitWayOut = z.enum(['add_robot', 'upgrade_pro', 'enterprise'])
+export const limitWayOut = z.enum(['add_robot', 'upgrade_pro', 'enterprise', 'extension'])
 export type LimitWayOut = z.infer<typeof limitWayOut>
 
 /**

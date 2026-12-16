@@ -6986,6 +6986,28 @@
     },
     {
       "method": "GET",
+      "path": "/api/org/capabilities",
+      "section": "org",
+      "summary": "Reads what the organization can do on this installation: its edition, tier, modules, features and limits.",
+      "audience": "developer",
+      "auth": "developer",
+      "rateLimited": false,
+      "ownerTier": false,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": null,
+      "response": "org-capabilities",
+      "errors": [
+        "unauthorized",
+        "token_expired",
+        "token_revoked"
+      ],
+      "transport": "http",
+      "notes": "Any signed-in member reads it; `installation_entry` alone depends on who asks. A feature that is off says why: `tier` in the cloud, `licence_missing` or `licence_ended` self-hosted. Under a licence, seats and robots split their `max` into `base` and `extension`. A client ignores modules, features and fields it does not know: later versions add some."
+    },
+    {
+      "method": "GET",
       "path": "/api/limits",
       "section": "org",
       "summary": "Reads each limit of the org's plan with its usage, the 80 % flag and the way out.",

@@ -10,6 +10,8 @@ import {
 } from '../src/journal-seals.js'
 import { journalIntentV2Body, journalIntentV2 } from '../src/journal-intents.js'
 import { changeDiscardResponse } from '../src/billing-change-discard.js'
+import { capabilityLimits, edition, featureCapability, featureOffReason, featureWayOut, orgCapabilities } from '../src/capabilities.js'
+import { licenceBaseClaims, licenceClaims, licenceExtensionClaims, licenceFileHeader, licenceFileText, licenceRefusalReason, licenceRefusedDetails, licenceTier } from '../src/licence.js'
 import { adaptivePricingResponse } from '../src/billing-adaptive-pricing.js'
 import { journalMirrorAttempt, journalExportItem, journalMixedExport, journalEvidenceRef, journalAccessProof, journalReplayReceiptBody, journalReplayReceipt } from '../src/journal-restore.js'
 import { journalManifestScope, journalManifestRow, journalManifestEntry, journalManifestBatch, journalDeletionManifest, journalManifestIntentProjection, journalManifestBinding } from '../src/journal-manifests.js'
@@ -847,6 +849,11 @@ export const exportedSchemas = {
   'asset-plan-limit-details': assetPlanLimitDetails,
   'plan-required-details': planRequiredDetails,
   'org-locked-details': orgLockedDetails,
+  edition, 'feature-way-out': featureWayOut, 'feature-off-reason': featureOffReason, 'feature-capability': featureCapability,
+  'capability-limits': capabilityLimits, 'org-capabilities': orgCapabilities,
+  'licence-tier': licenceTier, 'licence-base-claims': licenceBaseClaims, 'licence-extension-claims': licenceExtensionClaims,
+  'licence-claims': licenceClaims, 'licence-file-header': licenceFileHeader, 'licence-file-text': licenceFileText,
+  'licence-refusal-reason': licenceRefusalReason, 'licence-refused-details': licenceRefusedDetails,
   'file-too-large-details': fileTooLargeDetails,
   'camera-offline-details': cameraOfflineDetails,
 
@@ -1225,6 +1232,9 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'collection-subscribe', 'collection-subscribed', 'collection-unsubscribe', 'collection-event', 'collection-subscribe-error',
   'collections-schema-published',
 
+  // The licence file (fleetless/fleetless#1494): an installation validates it on arrival.
+  'licence-tier', 'licence-base-claims', 'licence-extension-claims', 'licence-claims', 'licence-file-header', 'licence-file-text',
+
   // --- REST request bodies and queries -------------------------------------
   'create-robot-request', 'waitlist-request',
   'create-app-request',
@@ -1410,6 +1420,9 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // --- The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1) -------
   'plan-id', 'paid-plan-id', 'billing-cycle', 'plan-limits', 'plan-features', 'plan-prices', 'plan-catalogue-entry',
   'limit-way-out', 'metered-limit-key', 'limit-meter', 'limits-response',
+  // What an installation can do (fleetless/fleetless#1494): the read, and why a licence file was refused.
+  'edition', 'feature-way-out', 'feature-off-reason', 'feature-capability', 'capability-limits', 'org-capabilities',
+  'licence-refusal-reason', 'licence-refused-details',
 
   // --- The organization's plan, plan changes, the admin route and plan
   // errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3). Every one of

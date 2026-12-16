@@ -1239,6 +1239,12 @@ export type {
 } from './billing.js'
 export { billingFixtures, BILLING_FIXTURE_CASES, fixtureDisplay, type BillingFixtureCase } from './fixtures/billing/index.js'
 export { changeDiscardResponse, type ChangeDiscardResponse, waitingChangeInvoice } from './billing-change-discard.js'
+export { edition, featureWayOut, featureOffReason, featureCapability, capabilityLimits, orgCapabilities,
+  type Edition, type FeatureWayOut, type FeatureOffReason, type FeatureCapability, type CapabilityLimits, type OrgCapabilities } from './capabilities.js'
+export { LICENCE_FILE_MAX_CHARS, licenceTier, licenceBaseClaims, licenceExtensionClaims, licenceClaims, licenceFileHeader, licenceFileText,
+  licenceRefusalReason, licenceRefusedDetails, type LicenceTier, type LicenceBaseClaims, type LicenceExtensionClaims, type LicenceClaims,
+  type LicenceFileHeader, type LicenceRefusalReason, type LicenceRefusedDetails } from './licence.js'
+export { capabilitiesFixtures, licenceFixtures, CAPABILITIES_FIXTURE_CASES, type CapabilitiesFixtureCase } from './fixtures/capabilities.js'
 export { adaptivePricingResponse, type AdaptivePricingResponse, BUYER_COUNTRY_HEADER } from './billing-adaptive-pricing.js'
 
 export { controllerRegisterAddress, controllerRegisterPrivacyContact, controllerRegisterRepresentative,

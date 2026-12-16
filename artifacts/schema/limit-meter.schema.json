@@ -61,7 +61,8 @@
           "enum": [
             "add_robot",
             "upgrade_pro",
-            "enterprise"
+            "enterprise",
+            "extension"
           ]
         },
         {

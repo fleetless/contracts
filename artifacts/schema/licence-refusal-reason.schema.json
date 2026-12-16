@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "other_installation",
+    "not_a_licence",
+    "bad_signature",
+    "unknown_key",
+    "expired",
+    "not_yet_valid",
+    "base_missing"
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "seats": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "What the organization uses now, counted the way the limit refuses against."
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The limit; `null` for no limit."
+        },
+        "base": {
+          "description": "What the base licence gives. Absent while no licence sets this limit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "extension": {
+          "description": "What the extensions add together, `0` without one. Absent while no licence sets this limit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "open_invitations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The open team invitations among `used`: each one takes a seat."
+        }
+      },
+      "required": [
+        "used",
+        "max",
+        "open_invitations"
+      ],
+      "additionalProperties": false,
+      "description": "Developer seats: developers, owners included, plus open team invitations."
+    },
+    "robots": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "What the organization uses now, counted the way the limit refuses against."
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The limit; `null` for no limit."
+        },
+        "base": {
+          "description": "What the base licence gives. Absent while no licence sets this limit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "extension": {
+          "description": "What the extensions add together, `0` without one. Absent while no licence sets this limit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "used",
+        "max"
+      ],
+      "additionalProperties": false,
+      "description": "Robots in the organization."
+    },
+    "apps": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "What the organization uses now, counted the way the limit refuses against."
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The limit; `null` for no limit."
+        }
+      },
+      "required": [
+        "used",
+        "max"
+      ],
+      "additionalProperties": false,
+      "description": "Apps in the organization."
+    },
+    "app_users": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "What the organization uses now, counted the way the limit refuses against."
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The limit; `null` for no limit."
+        }
+      },
+      "required": [
+        "used",
+        "max"
+      ],
+      "additionalProperties": false,
+      "description": "App users across every app, plus open app-user invitations."
+    }
+  },
+  "required": [
+    "seats",
+    "robots",
+    "apps",
+    "app_users"
+  ],
+  "additionalProperties": false
+}
