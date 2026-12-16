@@ -314,10 +314,7 @@
                   "waitlist",
                   "waitlist_invitations",
                   "waitlist_invitation_proofs",
-                  "waitlist_consents",
-                  "academic_grants",
-                  "academic_applications",
-                  "academic_codes"
+                  "waitlist_consents"
                 ]
               },
               "id": {
@@ -1055,8 +1052,7 @@
                   "console_code.expire",
                   "waitlist.retention",
                   "app_user_token.expire",
-                  "developer_login_code.expire",
-                  "academic.retention"
+                  "developer_login_code.expire"
                 ]
               },
               "cutoff_at": {
@@ -1103,10 +1099,7 @@
                             "waitlist",
                             "waitlist_invitations",
                             "waitlist_invitation_proofs",
-                            "waitlist_consents",
-                            "academic_grants",
-                            "academic_applications",
-                            "academic_codes"
+                            "waitlist_consents"
                           ]
                         },
                         "id": {
@@ -1872,10 +1865,7 @@
                             "waitlist",
                             "waitlist_invitations",
                             "waitlist_invitation_proofs",
-                            "waitlist_consents",
-                            "academic_grants",
-                            "academic_applications",
-                            "academic_codes"
+                            "waitlist_consents"
                           ]
                         },
                         "id": {
