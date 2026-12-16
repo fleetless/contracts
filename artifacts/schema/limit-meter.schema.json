@@ -69,7 +69,7 @@
           "type": "null"
         }
       ],
-      "description": "What lifts the limit for an owner; `null` when nothing is offered."
+      "description": "What lifts the limit for an owner; `null` when nothing is offered. A client on a version before 24.0.0 refuses the whole answer over one meter with `extension`: send it only once the console is on 24.0.0."
     },
     "by_app": {
       "anyOf": [

@@ -5,6 +5,7 @@ import {
   assetPlanLimitDetails,
   featureWayOut,
   licenceFixtures,
+  limitMeter,
   limitWayOut,
   limitWayOutFor,
   nextPlanRaising,
@@ -64,6 +65,12 @@ describe('a refusal between a server and a client on different versions', () => 
   it('loses the way out of plan_required in a 22.4.0 client, and nothing else', () => {
     const [required] = requiredRefusals
     for (const way_out of featureWayOut.options) expect(planRequiredDetails2240.parse({ ...required, way_out })).toEqual(required)
+  })
+})
+
+describe('GET /api/limits for a client on an older version', () => {
+  it('says at the meter what `extension` does to the whole answer', () => {
+    expect(limitMeter.shape.way_out.meta()?.description).toContain('refuses the whole answer')
   })
 })
 

@@ -20,22 +20,28 @@ version.
   - `features` lists every feature the installation can have. One that is off
     says why: `tier` in the cloud, `licence_missing` or `licence_ended` on a
     self-hosted installation.
-  - `limits` has `used` and `max` for seats, robots, apps and app users; `null`
-    means no limit. Under a licence, `base` and `extension` add up to the `max`
-    of seats and robots. Open invitations take a seat, and
-    `seats.open_invitations` counts them.
+  - `limits` has `used` and `max` for the six meters of `GET /api/limits`, under
+    the same names: `seats`, `robots`, `apps`, `app_users`,
+    `live_video_ms_per_month` and `collection_bytes`. A `max` of `null` means no
+    limit. Under a licence, `base` and `extension` add up to the `max` of seats
+    and robots. Open invitations take a seat, and `seats.open_invitations`
+    counts them.
   - `licence` (`ends_at`, and `test` for one issued for testing) stays after
     the licence has ended. `mail` says whether a mail server is set, and
     `installation_entry` whether the organization menu offers the caller the
     Installation area.
   - Later versions add to this answer. Ignore a module, a feature or a field
-    you do not know, and show a tier by its `name`.
+    you do not know, and show a tier by its `name`. A new `edition` or a new
+    `reason` is a breaking change.
 - **The licence file of a self-hosted installation**: `licenceFileText` is the
   signed text, `licenceFileHeader` its header (Ed25519 and a key id), and
   `licenceClaims` what it says. A base gives a tier, seats and robots from
   `starts_at` to `ends_at`. An extension adds seats or robots to the base in
   its `base_id` and ends with it. A file with an unknown field is refused. No
   route takes a licence file yet.
+- **Which day an end names**: `ends_at` is exclusive, in the licence file and in
+  the capabilities. The last valid day is the calendar day of the instant just
+  before it, in Europe/Berlin. A start names the day of `starts_at` there.
 - `licenceRefusedDetails`: the seven reasons a licence file is refused, each
   with the ids or dates a message needs.
 - Fixtures: `capabilitiesFixtures` with an answer per edition and state,
@@ -54,10 +60,12 @@ version.
   meters.
 - `planRequiredDetails.way_out`, optional: `tier` or `licence`, what switches
   the feature on.
-- **Older clients**: 24.0.0 reads every refusal an older server sends. A client
-  on 22.4.0 refuses `extension` and a refusal without the plans, and drops
-  `way_out` from `plan_required`. A server sends refusals of the new kind only
-  to clients on 24.0.0 or later.
+- **Older clients**: 24.0.0 reads every refusal a server on 21.0.0 or later
+  sends. A client before 24.0.0 refuses `extension` and a refusal without the
+  plans. One meter with `extension` makes it refuse the whole answer of
+  `GET /api/limits`. In `plan_required`, its zod schema drops `way_out` and its
+  JSON Schema refuses it. Move a client to 24.0.0 before it talks to a
+  self-hosted installation with a licence.
 
 ### Removed
 

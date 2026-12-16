@@ -22,6 +22,9 @@ export const LICENCE_FILE_MAX_CHARS = 16_384
 export const licenceTier = z.enum(['team', 'enterprise'])
 export type LicenceTier = z.infer<typeof licenceTier>
 
+const START_DAY = 'A message names the calendar day of this instant, in Europe/Berlin.'
+const END_DAY = 'Exclusive: the last valid day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin.'
+
 const id = z.uuid()
 const added = z.number().int().nonnegative()
 const claims = {
@@ -38,8 +41,8 @@ export const licenceBaseClaims = z.object({
   tier: licenceTier.meta({ description: 'The tier it gives.' }),
   seats: z.number().int().positive().meta({ description: 'Developer seats it gives.' }),
   robots: z.number().int().positive().meta({ description: 'Robots it gives.' }),
-  starts_at: isoDateTime().meta({ description: 'From when it is valid.' }),
-  ends_at: isoDateTime().meta({ description: 'When it ends, and every extension of it.' }),
+  starts_at: isoDateTime().meta({ description: `From when it is valid. ${START_DAY}` }),
+  ends_at: isoDateTime().meta({ description: `When it ends, and every extension of it. ${END_DAY}` }),
 }).strict()
 export type LicenceBaseClaims = z.infer<typeof licenceBaseClaims>
 
@@ -102,10 +105,10 @@ export const licenceRefusedDetails = z.discriminatedUnion('reason', [
   z.object(reason('not_a_licence')).strict(),
   z.object(reason('bad_signature')).strict(),
   z.object(reason('unknown_key')).strict(),
-  z.object({ ...reason('expired'), ended_at: isoDateTime().meta({ description: 'When it ended.' }) }).strict(),
+  z.object({ ...reason('expired'), ended_at: isoDateTime().meta({ description: `When it ended; for an extension, when its base ended. ${END_DAY}` }) }).strict(),
   z.object({
     ...reason('not_yet_valid'),
-    starts_at: isoDateTime().meta({ description: 'When it starts.' }),
+    starts_at: isoDateTime().meta({ description: `When it starts; for an extension, when its base starts. ${START_DAY}` }),
     server_time: isoDateTime().meta({ description: 'What the server\'s clock says.' }),
   }).strict(),
   z.object({ ...reason('base_missing'), base_id: id.meta({ description: 'The base the extension names.' }) }).strict(),

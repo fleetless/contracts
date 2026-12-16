@@ -1234,6 +1234,8 @@ const SCHEMA_IO_INPUT: readonly string[] = [
 
   // The licence file (fleetless/fleetless#1494): an installation validates it on arrival.
   'licence-tier', 'licence-base-claims', 'licence-extension-claims', 'licence-claims', 'licence-file-header', 'licence-file-text',
+  // An answer, but one that grows: a reader must accept the fields a later server adds.
+  'feature-capability', 'capability-limits', 'org-capabilities',
 
   // --- REST request bodies and queries -------------------------------------
   'create-robot-request', 'waitlist-request',
@@ -1420,9 +1422,8 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // --- The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1) -------
   'plan-id', 'paid-plan-id', 'billing-cycle', 'plan-limits', 'plan-features', 'plan-prices', 'plan-catalogue-entry',
   'limit-way-out', 'metered-limit-key', 'limit-meter', 'limits-response',
-  // What an installation can do (fleetless/fleetless#1494): the read, and why a licence file was refused.
-  'edition', 'feature-way-out', 'feature-off-reason', 'feature-capability', 'capability-limits', 'org-capabilities',
-  'licence-refusal-reason', 'licence-refused-details',
+  // What an installation can do, and why a licence file was refused (fleetless/fleetless#1494).
+  'edition', 'feature-way-out', 'feature-off-reason', 'licence-refusal-reason', 'licence-refused-details',
 
   // --- The organization's plan, plan changes, the admin route and plan
   // errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3). Every one of

@@ -34873,7 +34873,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What lifts the limit for an owner; `null` when nothing is offered."
+                  "description": "What lifts the limit for an owner; `null` when nothing is offered. A client on a version before 24.0.0 refuses the whole answer over one meter with `extension`: send it only once the console is on 24.0.0."
                 },
                 "by_app": {
                   "anyOf": [
@@ -35379,8 +35379,7 @@
                 "required": [
                   "id",
                   "name"
-                ],
-                "additionalProperties": false
+                ]
               },
               {
                 "type": "null"
@@ -35397,7 +35396,7 @@
                     "type": "string",
                     "format": "date-time",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                    "description": "When the trial ends or ended."
+                    "description": "When the trial ends or ended. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin."
                   },
                   "ended": {
                     "type": "boolean",
@@ -35407,8 +35406,7 @@
                 "required": [
                   "ends_at",
                   "ended"
-                ],
-                "additionalProperties": false
+                ]
               },
               {
                 "type": "null"
@@ -35434,8 +35432,7 @@
               "required": [
                 "name",
                 "on"
-              ],
-              "additionalProperties": false
+              ]
             },
             "description": "The modules this installation holds. One it does not hold is not listed."
           },
@@ -35455,8 +35452,7 @@
                     },
                     "required": [
                       "on"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -35479,8 +35475,7 @@
                     "required": [
                       "on",
                       "reason"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               },
@@ -35497,8 +35492,7 @@
                     },
                     "required": [
                       "on"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -35521,8 +35515,7 @@
                     "required": [
                       "on",
                       "reason"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               },
@@ -35539,8 +35532,7 @@
                     },
                     "required": [
                       "on"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -35563,8 +35555,7 @@
                     "required": [
                       "on",
                       "reason"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               },
@@ -35581,8 +35572,7 @@
                     },
                     "required": [
                       "on"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -35605,8 +35595,7 @@
                     "required": [
                       "on",
                       "reason"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               },
@@ -35623,8 +35612,7 @@
                     },
                     "required": [
                       "on"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -35647,8 +35635,7 @@
                     "required": [
                       "on",
                       "reason"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               },
@@ -35665,8 +35652,7 @@
                     },
                     "required": [
                       "on"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -35689,8 +35675,7 @@
                     "required": [
                       "on",
                       "reason"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               },
@@ -35707,8 +35692,7 @@
                     },
                     "required": [
                       "on"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -35731,13 +35715,11 @@
                     "required": [
                       "on",
                       "reason"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               }
             },
-            "additionalProperties": false,
             "description": "The features this installation can have, each on or off with the reason. One it cannot have, whatever its licence or tier, is not listed."
           },
           "limits": {
@@ -35789,7 +35771,6 @@
                   "max",
                   "open_invitations"
                 ],
-                "additionalProperties": false,
                 "description": "Developer seats: developers, owners included, plus open team invitations."
               },
               "robots": {
@@ -35831,7 +35812,6 @@
                   "used",
                   "max"
                 ],
-                "additionalProperties": false,
                 "description": "Robots in the organization."
               },
               "apps": {
@@ -35861,7 +35841,6 @@
                   "used",
                   "max"
                 ],
-                "additionalProperties": false,
                 "description": "Apps in the organization."
               },
               "app_users": {
@@ -35891,17 +35870,75 @@
                   "used",
                   "max"
                 ],
-                "additionalProperties": false,
                 "description": "App users across every app, plus open app-user invitations."
+              },
+              "live_video_ms_per_month": {
+                "type": "object",
+                "properties": {
+                  "used": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "What the organization uses now, counted the way the limit refuses against."
+                  },
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The limit; `null` for no limit."
+                  }
+                },
+                "required": [
+                  "used",
+                  "max"
+                ],
+                "description": "Live video watched by app users in the current UTC calendar month, in milliseconds. Console sessions do not count."
+              },
+              "collection_bytes": {
+                "type": "object",
+                "properties": {
+                  "used": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "What the organization uses now, counted the way the limit refuses against."
+                  },
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The limit; `null` for no limit."
+                  }
+                },
+                "required": [
+                  "used",
+                  "max"
+                ],
+                "description": "App data: bytes the current records of all app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000)."
               }
             },
             "required": [
               "seats",
               "robots",
               "apps",
-              "app_users"
+              "app_users",
+              "live_video_ms_per_month",
+              "collection_bytes"
             ],
-            "additionalProperties": false,
             "description": "What is counted, and against what."
           },
           "licence": {
@@ -35913,7 +35950,7 @@
                     "type": "string",
                     "format": "date-time",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                    "description": "When the base licence ends or ended."
+                    "description": "When the base licence ends or ended. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin."
                   },
                   "test": {
                     "type": "boolean",
@@ -35923,8 +35960,7 @@
                 "required": [
                   "ends_at",
                   "test"
-                ],
-                "additionalProperties": false
+                ]
               },
               {
                 "type": "null"
@@ -35951,8 +35987,7 @@
           "licence",
           "mail",
           "installation_entry"
-        ],
-        "additionalProperties": false
+        ]
       },
       "org-firing-alerts-response": {
         "type": "object",

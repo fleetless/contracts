@@ -10,7 +10,7 @@ import { planFeature, type PlanFeature } from './plans.js'
  *
  * The shape grows: a client ignores fields, modules and features it does not
  * know, and reads a feature that is not listed as one this installation
- * cannot have.
+ * cannot have. Only a new `edition` or a new `reason` is a breaking change.
  */
 
 /**
@@ -30,7 +30,7 @@ export const featureOffReason = z.enum(['tier', 'licence_missing', 'licence_ende
 export type FeatureOffReason = z.infer<typeof featureOffReason>
 
 export const featureCapability = z.discriminatedUnion('on', [
-  z.object({ on: z.literal(true).meta({ description: 'The organization can use the feature.' }) }).strict(),
+  z.object({ on: z.literal(true).meta({ description: 'The organization can use the feature.' }) }),
   z.object({
     on: z.literal(false).meta({ description: 'The feature is off.' }),
     reason: featureOffReason.meta({
@@ -38,7 +38,7 @@ export const featureCapability = z.discriminatedUnion('on', [
         'Why: `tier`, the organization\'s tier does not have it; `licence_missing`, it needs a licence and none has been in effect; ' +
         '`licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept.',
     }),
-  }).strict(),
+  }),
 ])
 export type FeatureCapability = z.infer<typeof featureCapability>
 
@@ -61,6 +61,7 @@ function checkLicensed(value: { max: number | null; base?: number; extension?: n
   }
 }
 
+/** The six limits a usage page shows, under the keys of `meteredLimitKey`. */
 export const capabilityLimits = z.object({
   seats: z.object({
     ...licensed,
@@ -72,6 +73,12 @@ export const capabilityLimits = z.object({
   robots: z.object(licensed).superRefine(checkLicensed).meta({ description: 'Robots in the organization.' }),
   apps: z.object(usedOfMax).meta({ description: 'Apps in the organization.' }),
   app_users: z.object(usedOfMax).meta({ description: 'App users across every app, plus open app-user invitations.' }),
+  live_video_ms_per_month: z.object(usedOfMax).meta({
+    description: 'Live video watched by app users in the current UTC calendar month, in milliseconds. Console sessions do not count.',
+  }),
+  collection_bytes: z.object(usedOfMax).meta({
+    description: 'App data: bytes the current records of all app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000).',
+  }),
 })
 export type CapabilityLimits = z.infer<typeof capabilityLimits>
 
@@ -79,7 +86,30 @@ const features = z.object(
   Object.fromEntries(planFeature.options.map((f) => [f, featureCapability.optional()])) as Record<PlanFeature, z.ZodOptional<typeof featureCapability>>,
 )
 
-export const orgCapabilities = z.object({
+const END_DAY = 'Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin.'
+
+/** What the fields of one answer have to say together. */
+function checkTogether(value: CapabilitiesShape, ctx: z.RefinementCtx): void {
+  const states = Object.values(value.features)
+  const reasons = states.flatMap((state) => (state === undefined || state.on ? [] : [state.reason]))
+  const cloud = value.edition === 'cloud'
+  const { seats, robots } = value.limits
+  const split = [seats.base, seats.extension, robots.base, robots.extension].some((n) => n !== undefined)
+  const rules: { broken: boolean; path: string; message: string }[] = [
+    { broken: cloud && value.licence !== null, path: 'licence', message: 'The cloud holds no licence.' },
+    { broken: cloud && value.installation_entry, path: 'installation_entry', message: 'The cloud never offers the Installation area here.' },
+    { broken: !cloud && value.trial !== null, path: 'trial', message: 'Only the cloud has a trial.' },
+    { broken: reasons.some((r) => cloud !== (r === 'tier')), path: 'features', message: 'A tier is the reason in the cloud, a licence everywhere else.' },
+    { broken: value.edition === 'community' && reasons.length > 0, path: 'features', message: 'The Community Edition lists no feature that is off.' },
+    { broken: value.edition === 'community' && value.tier !== null, path: 'tier', message: 'The Community Edition has no tier.' },
+    { broken: reasons.includes('licence_ended') && value.licence === null, path: 'licence', message: 'A licence that ended is named with its end.' },
+    { broken: reasons.includes('licence_ended') && value.tier !== null, path: 'tier', message: 'A licence that ended gives no tier.' },
+    { broken: split && (value.edition !== 'licensed' || value.tier === null), path: 'limits', message: 'Only a licence in effect splits a limit into base and extension.' },
+  ]
+  for (const { broken, path, message } of rules) if (broken) ctx.addIssue({ code: 'custom', path: [path], message })
+}
+
+const capabilitiesShape = z.object({
   edition: edition.meta({
     description: 'What the installation runs as: `community`, `licensed` (the build with the Team features, whether or not a licence is in effect) or `cloud`.',
   }),
@@ -88,7 +118,7 @@ export const orgCapabilities = z.object({
     name: z.string().min(1).meta({ description: 'The tier\'s name, as it is shown.' }),
   }).nullable().meta({ description: 'The organization\'s tier in the cloud, or the tier of the licence in effect; `null` without one.' }),
   trial: z.object({
-    ends_at: isoDateTime().meta({ description: 'When the trial ends or ended.' }),
+    ends_at: isoDateTime().meta({ description: `When the trial ends or ended. ${END_DAY}` }),
     ended: z.boolean().meta({ description: 'Whether it has ended, by the server\'s clock.' }),
   }).nullable().meta({ description: 'The organization\'s trial in the cloud; `null` when it is not on one, and self-hosted.' }),
   modules: z.array(z.object({
@@ -100,24 +130,13 @@ export const orgCapabilities = z.object({
   }),
   limits: capabilityLimits.meta({ description: 'What is counted, and against what.' }),
   licence: z.object({
-    ends_at: isoDateTime().meta({ description: 'When the base licence ends or ended.' }),
+    ends_at: isoDateTime().meta({ description: `When the base licence ends or ended. ${END_DAY}` }),
     test: z.boolean().meta({ description: 'Whether it was issued for testing, which marks the installation as a test installation.' }),
   }).nullable().meta({ description: 'The installation\'s base licence, after its end too; `null` when it never had one, and in the cloud.' }),
   mail: z.boolean().meta({ description: 'Whether a mail server is set. Without one, no invitation, sign-in code or other mail goes out.' }),
   installation_entry: z.boolean().meta({ description: 'Whether the organization menu offers this caller the Installation area. Always `false` in the cloud.' }),
-}).superRefine((value, ctx) => {
-  const cloud = value.edition === 'cloud'
-  if (cloud && value.licence !== null) ctx.addIssue({ code: 'custom', path: ['licence'], message: 'The cloud holds no licence.' })
-  if (cloud && value.installation_entry) ctx.addIssue({ code: 'custom', path: ['installation_entry'], message: 'The cloud never offers the Installation area here.' })
-  if (!cloud && value.trial !== null) ctx.addIssue({ code: 'custom', path: ['trial'], message: 'Only the cloud has a trial.' })
-  for (const [name, feature] of Object.entries(value.features)) {
-    if (feature === undefined || feature.on) continue
-    if (cloud !== (feature.reason === 'tier')) {
-      ctx.addIssue({ code: 'custom', path: ['features', name, 'reason'], message: 'A tier is the reason in the cloud, a licence everywhere else.' })
-    }
-    if (feature.reason === 'licence_ended' && value.licence === null) {
-      ctx.addIssue({ code: 'custom', path: ['licence'], message: 'A licence that ended is named with its end.' })
-    }
-  }
 })
+type CapabilitiesShape = z.infer<typeof capabilitiesShape>
+
+export const orgCapabilities = capabilitiesShape.superRefine(checkTogether)
 export type OrgCapabilities = z.infer<typeof orgCapabilities>

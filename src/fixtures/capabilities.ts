@@ -61,8 +61,12 @@ const teamFeatures = (state: FeatureCapability) => ({ app_oidc: state, hosted_lo
 const MODULES = ['core', 'fleet', 'apps', 'video', 'mcp']
 const running = (...names: string[]) => names.map((name) => ({ name, on: true }))
 
+const HOUR_MS = 3_600_000
+const GB = 1_000_000_000
+
 const noLimits: CapabilityLimits = {
   seats: { used: 15, max: null, open_invitations: 2 }, robots: { used: 27, max: null }, apps: { used: 4, max: null }, app_users: { used: 63, max: null },
+  live_video_ms_per_month: { used: 41 * HOUR_MS, max: null }, collection_bytes: { used: 620_000_000, max: null },
 }
 /** 15 of 15 seats, two of them open invitations, and 27 of 35 robots. */
 const licensedLimits: CapabilityLimits = {
@@ -85,6 +89,7 @@ const cloud: OrgCapabilities = {
   features: { ...coreFeatures, ...teamFeatures(ON) },
   limits: {
     seats: { used: 6, max: 10, open_invitations: 1 }, robots: { used: 12, max: 25 }, apps: { used: 3, max: 10 }, app_users: { used: 120, max: 1000 },
+    live_video_ms_per_month: { used: 140 * HOUR_MS, max: 500 * HOUR_MS }, collection_bytes: { used: 3 * GB, max: 25 * GB },
   },
   licence: null, mail: true, installation_entry: false,
 }
@@ -92,6 +97,7 @@ const cloudCore: OrgCapabilities = {
   ...cloud, tier: { id: 'core', name: 'Core' }, features: { ...coreFeatures, ...teamFeatures(off('tier')) },
   limits: {
     seats: { used: 3, max: 3, open_invitations: 1 }, robots: { used: 2, max: 5 }, apps: { used: 1, max: 2 }, app_users: { used: 14, max: 50 },
+    live_video_ms_per_month: { used: 9 * HOUR_MS, max: 100 * HOUR_MS }, collection_bytes: { used: 80_000_000, max: GB },
   },
 }
 

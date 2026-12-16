@@ -64,6 +64,17 @@ describe('what a licence file says', () => {
   })
 })
 
+describe('the day a message names', () => {
+  const berlin = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms)
+
+  it('is the last valid day for an end and the first for a start, so a renewal follows without a gap', () => {
+    expect(berlin(Date.parse(f.base.ends_at) - 1)).toBe('2028-01-14')
+    expect(berlin(Date.parse(f.base.starts_at))).toBe('2027-01-15')
+    expect(berlin(Date.parse(f.refusals.expired.ended_at) - 1)).toBe('2027-01-14')
+    expect(berlin(Date.parse(f.refusals.notYetValid.starts_at))).toBe('2028-01-15')
+  })
+})
+
 describe('the signed text', () => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519')
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')

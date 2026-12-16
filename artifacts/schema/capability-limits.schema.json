@@ -48,7 +48,6 @@
         "max",
         "open_invitations"
       ],
-      "additionalProperties": false,
       "description": "Developer seats: developers, owners included, plus open team invitations."
     },
     "robots": {
@@ -90,7 +89,6 @@
         "used",
         "max"
       ],
-      "additionalProperties": false,
       "description": "Robots in the organization."
     },
     "apps": {
@@ -120,7 +118,6 @@
         "used",
         "max"
       ],
-      "additionalProperties": false,
       "description": "Apps in the organization."
     },
     "app_users": {
@@ -150,15 +147,73 @@
         "used",
         "max"
       ],
-      "additionalProperties": false,
       "description": "App users across every app, plus open app-user invitations."
+    },
+    "live_video_ms_per_month": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "What the organization uses now, counted the way the limit refuses against."
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The limit; `null` for no limit."
+        }
+      },
+      "required": [
+        "used",
+        "max"
+      ],
+      "description": "Live video watched by app users in the current UTC calendar month, in milliseconds. Console sessions do not count."
+    },
+    "collection_bytes": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "What the organization uses now, counted the way the limit refuses against."
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The limit; `null` for no limit."
+        }
+      },
+      "required": [
+        "used",
+        "max"
+      ],
+      "description": "App data: bytes the current records of all app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000)."
     }
   },
   "required": [
     "seats",
     "robots",
     "apps",
-    "app_users"
-  ],
-  "additionalProperties": false
+    "app_users",
+    "live_video_ms_per_month",
+    "collection_bytes"
+  ]
 }

@@ -151,8 +151,8 @@ export const planRequiredDetails = z.object({
   plan: planId.optional().meta({ description: 'The org\'s current plan; absent where a licence decides.' }),
   required_plan: planId.optional().meta({ description: 'The cheapest plan that has the feature; absent where a licence decides.' }),
   way_out: featureWayOut.optional().meta({
-    description: 'What switches the feature on: a higher `tier`, or a `licence` for this installation. A client on a version before 24.0.0 ' +
-      'drops this field and refuses the details without the plans: leave them out only once the console is on 24.0.0.',
+    description: 'What switches the feature on: a higher `tier`, or a `licence` for this installation. Before 24.0.0 the zod schema drops ' +
+      'this field and the JSON Schema refuses it; both refuse the details without the plans. Send the new kind only once the console is on 24.0.0.',
   }),
 })
 export type PlanRequiredDetails = z.infer<typeof planRequiredDetails>

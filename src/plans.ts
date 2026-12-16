@@ -398,7 +398,8 @@ export const limitMeter = z.object({
   percent: z.number().int().nonnegative().nullable().meta({ description: '`used` as a share of `limit`, rounded down; `null` without a limit.' }),
   near: z.boolean().meta({ description: `\`true\` from ${LIMIT_NEAR_PERCENT} % of the limit on: the meter turns amber.` }),
   reached: z.boolean().meta({ description: '`true` at the limit: the action that would pass it is refused `409 plan_limit`.' }),
-  way_out: limitWayOut.nullable().meta({ description: 'What lifts the limit for an owner; `null` when nothing is offered.' }),
+  way_out: limitWayOut.nullable().meta({ description: 'What lifts the limit for an owner; `null` when nothing is offered. A client on a version before 24.0.0 ' +
+    'refuses the whole answer over one meter with `extension`: send it only once the console is on 24.0.0.' }),
   by_app: z
     .array(
       z.object({
