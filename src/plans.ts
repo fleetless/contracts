@@ -147,18 +147,6 @@ export const planCatalogueEntry = z.object({
 })
 export type PlanCatalogueEntry = z.infer<typeof planCatalogueEntry>
 
-/**
- * Historical conversion helper only; the current catalogue and all new quotes are EUR.
- * **No floating-point money, anywhere.** `eurCents * 1.15` would introduce
- * the fraction of a cent that floating point cannot hold exactly, so the
- * conversion is integer arithmetic throughout: scale by 115, add 9_999 to
- * round the result up to the next whole 10_000 (i.e. the next whole dollar)
- * and only then divide back down. Rounds *up*, never to nearest.
- */
-export function usdCentsFromEurCents(eurCents: number): number {
-  return Math.floor((eurCents * 115 + 9_999) / 10_000) * 100
-}
-
 /** Yearly is twelve months at 15 % off, rounded to the nearest cent. */
 export function yearlyEurCents(monthEurCents: number): number {
   return Math.round((monthEurCents * 12 * 85) / 100)

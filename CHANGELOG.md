@@ -9,6 +9,14 @@ version.
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** `usdCentsFromEurCents`, which converted euro prices to dollars
+  for the price list before 21.0.0 (fleetless/fleetless#1355). 21.0.0 removed
+  the dollar prices and the other Mollie exports, so nothing calls it any more.
+  No wire shape, route or artifact changes. `planCurrency` keeps `usd`, because
+  recorded amounts still carry it.
+
 ## [22.5.0] — 2026-12-15
 
 ### Added
