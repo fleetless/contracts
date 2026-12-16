@@ -8,6 +8,7 @@ import {
   capabilitiesFixtures as f,
   capabilityLimits,
   featureOffReason,
+  licenceFixtures,
   meteredLimitKey,
   orgCapabilities,
   planFeature,
@@ -77,6 +78,12 @@ describe('what one answer has to say together', () => {
     expect(refuses({ ...f.licenceEnded, tier: f.licensed.tier })).toBe(true)
   })
 
+  it('names the licence a tier outside the cloud comes from', () => {
+    expect(refuses({ ...f.licensed, licence: null })).toBe(true)
+    expect(refuses({ ...f.unlicensed, tier: f.licensed.tier })).toBe(true)
+    expect(refuses({ ...f.cloudTeam, licence: null }), 'the cloud gives a tier without one').toBe(false)
+  })
+
   it('may miss a licence for one feature while another licence is in effect', () => {
     expect(refuses({ ...f.licensed, features: { ...f.licensed.features, app_oidc: { on: false, reason: 'licence_missing' } } })).toBe(false)
   })
@@ -107,12 +114,13 @@ describe('what one answer has to say together', () => {
   })
 
   it('adds base and extension up to the limit, both or neither', () => {
+    const licensed = f.licensed.limits
     const seats = (over: object) => ({ ...f.licensed, limits: { ...f.licensed.limits, seats: { ...f.licensed.limits.seats, ...over } } })
-    expect(orgCapabilities.safeParse(seats({ used: 18 })).success, 'more in use than licensed is no error').toBe(true)
-    for (const over of [{ max: 10 }, { max: null }, { extension: undefined }, { base: undefined }, { open_invitations: 16 }]) {
+    expect(orgCapabilities.safeParse(seats({ used: licenceFixtures.limitSeats.max + 3 })).success, 'more in use than licensed is no error').toBe(true)
+    for (const over of [{ max: licensed.seats.base }, { max: null }, { extension: undefined }, { base: undefined }, { open_invitations: licensed.seats.used + 1 }]) {
       expect(refuses(seats(over)), JSON.stringify(over)).toBe(true)
     }
-    expect(refuses({ ...f.licensed, limits: { ...f.licensed.limits, robots: { ...f.licensed.limits.robots, max: 25 } } })).toBe(true)
+    expect(refuses({ ...f.licensed, limits: { ...licensed, robots: { ...licensed.robots, max: licensed.robots.base } } })).toBe(true)
   })
 
   it('takes a tier, a module, a feature and a field of a later version', () => {

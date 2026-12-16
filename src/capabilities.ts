@@ -104,6 +104,7 @@ function checkTogether(value: CapabilitiesShape, ctx: z.RefinementCtx): void {
     { broken: value.edition === 'community' && value.tier !== null, path: 'tier', message: 'The Community Edition has no tier.' },
     { broken: reasons.includes('licence_ended') && value.licence === null, path: 'licence', message: 'A licence that ended is named with its end.' },
     { broken: reasons.includes('licence_ended') && value.tier !== null, path: 'tier', message: 'A licence that ended gives no tier.' },
+    { broken: value.edition === 'licensed' && value.tier !== null && value.licence === null, path: 'licence', message: 'A tier outside the cloud comes from a licence.' },
     { broken: split && (value.edition !== 'licensed' || value.tier === null), path: 'limits', message: 'Only a licence in effect splits a limit into base and extension.' },
   ]
   for (const { broken, path, message } of rules) if (broken) ctx.addIssue({ code: 'custom', path: [path], message })

@@ -3,8 +3,9 @@
  * Fixtures of `GET /api/org/capabilities` and of the licence file
  * (fleetless/fleetless#1494): one answer per edition and state, and one claim
  * set per kind of file. All self-hosted answers are about one installation,
- * and the licensed ones hold the two files below. `CAPABILITIES_FIXTURE_CASES`
- * pairs each fixture with the schema it must parse with.
+ * and the licensed ones hold the two files below. Every limit is a made-up
+ * number, not the limit of a tier. `CAPABILITIES_FIXTURE_CASES` pairs each
+ * fixture with the schema it must parse with.
  */
 import type { z } from 'zod'
 import { orgCapabilities, type CapabilityLimits, type FeatureCapability, type OrgCapabilities } from '../capabilities.js'
@@ -25,12 +26,12 @@ const BASE_ID = '5d0b7c34-91ae-4e6f-b2c8-60f3a1d94e27'
 const ENDS_AT = '2028-01-14T23:00:00Z'
 
 const base: LicenceBaseClaims = {
-  kind: 'base', license_id: BASE_ID, instance_id: INSTANCE_ID, licensee: 'Northwind Robotics GmbH', tier: 'team', seats: 10, robots: 25,
+  kind: 'base', license_id: BASE_ID, instance_id: INSTANCE_ID, licensee: 'Northwind Robotics GmbH', tier: 'team', seats: 11, robots: 22,
   issued_at: '2027-01-12T09:30:00Z', starts_at: '2027-01-14T23:00:00Z', ends_at: ENDS_AT,
 }
 const extension: LicenceExtensionClaims = {
   kind: 'extension', license_id: 'c26e48f1-0a7d-4b53-9f1e-d8b35a6c7042', base_id: BASE_ID, instance_id: INSTANCE_ID,
-  licensee: 'Northwind Robotics GmbH', seats: 5, robots: 10, issued_at: '2027-06-03T14:05:00Z',
+  licensee: 'Northwind Robotics GmbH', seats: 4, robots: 11, issued_at: '2027-06-03T14:05:00Z',
 }
 const header: LicenceFileHeader = { alg: 'EdDSA', typ: 'fleetless-license+jwt', kid: 'example-2027' }
 
@@ -68,7 +69,7 @@ const noLimits: CapabilityLimits = {
   seats: { used: 15, max: null, open_invitations: 2 }, robots: { used: 27, max: null }, apps: { used: 4, max: null }, app_users: { used: 63, max: null },
   live_video_ms_per_month: { used: 41 * HOUR_MS, max: null }, collection_bytes: { used: 620_000_000, max: null },
 }
-/** 15 of 15 seats, two of them open invitations, and 27 of 35 robots. */
+/** 15 of 15 seats, two of them open invitations, and 27 of 33 robots. */
 const licensedLimits: CapabilityLimits = {
   ...noLimits,
   seats: { used: 15, max: base.seats + extension.seats, base: base.seats, extension: extension.seats, open_invitations: 2 },
@@ -88,16 +89,16 @@ const cloud: OrgCapabilities = {
   edition: 'cloud', tier: { id: 'team', name: 'Team' }, trial: null, modules: running(...MODULES, 'team', 'billing', 'cloud-administration'),
   features: { ...coreFeatures, ...teamFeatures(ON) },
   limits: {
-    seats: { used: 6, max: 10, open_invitations: 1 }, robots: { used: 12, max: 25 }, apps: { used: 3, max: 10 }, app_users: { used: 120, max: 1000 },
-    live_video_ms_per_month: { used: 140 * HOUR_MS, max: 500 * HOUR_MS }, collection_bytes: { used: 3 * GB, max: 25 * GB },
+    seats: { used: 60, max: 111, open_invitations: 1 }, robots: { used: 120, max: 222 }, apps: { used: 30, max: 333 }, app_users: { used: 120, max: 4444 },
+    live_video_ms_per_month: { used: 140 * HOUR_MS, max: 555 * HOUR_MS }, collection_bytes: { used: 30 * GB, max: 777 * GB },
   },
   licence: null, mail: true, installation_entry: false,
 }
 const cloudCore: OrgCapabilities = {
   ...cloud, tier: { id: 'core', name: 'Core' }, features: { ...coreFeatures, ...teamFeatures(off('tier')) },
   limits: {
-    seats: { used: 3, max: 3, open_invitations: 1 }, robots: { used: 2, max: 5 }, apps: { used: 1, max: 2 }, app_users: { used: 14, max: 50 },
-    live_video_ms_per_month: { used: 9 * HOUR_MS, max: 100 * HOUR_MS }, collection_bytes: { used: 80_000_000, max: GB },
+    seats: { used: 11, max: 11, open_invitations: 1 }, robots: { used: 9, max: 22 }, apps: { used: 4, max: 33 }, app_users: { used: 140, max: 444 },
+    live_video_ms_per_month: { used: 9 * HOUR_MS, max: 55 * HOUR_MS }, collection_bytes: { used: 5 * GB, max: 77 * GB },
   },
 }
 
