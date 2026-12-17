@@ -79,6 +79,14 @@ version.
   `c4CheckoutValues` name `add_ons` (and `current_add_ons`) instead of
   `robots`. `c4Values.cycle` is never `null`. The text ids are `C4-1494-*`.
 - The consent sentences of the `C4-1494-*` ids are provisional until 25.0.0.
+- **Breaking:** the `plan` of a price offer (`legalOfferSummary` of kind
+  `price`, and the display and decision snapshot built from it) is `core`,
+  `team` or `enterprise`; it was `plus` or `pro`. A stored offer that names
+  Plus or Pro no longer parses.
+- **Breaking:** the route notes no longer name Basic, Plus or Pro. Every
+  organization, on the trial or on a tier, gets Terms notices, and every Terms
+  offer uses its published deadline. The app sign-in, OIDC provider and logo
+  notes say "below Team" where they said "below Pro".
 - **Breaking: the fixtures moved to `@fleetless/contracts/fixtures`.**
   `billingFixtures`, `BILLING_FIXTURE_CASES`, `fixtureDisplay`,
   `capabilitiesFixtures`, `licenceFixtures` and `CAPABILITIES_FIXTURE_CASES`
