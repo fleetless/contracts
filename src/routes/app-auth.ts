@@ -55,7 +55,7 @@ export const appAuthRoutes: readonly RouteEntry[] = [
       'no credentials, query or fragment) and that is not the SSRF defence: it cannot tell a loopback dev provider from a loopback database, ' +
       'and the real check refuses loopback, link-local and private ranges at the fetch itself. `409 duplicate_slug` is a slug this app already ' +
       'uses — slugs are unique per app and immutable, since linked identities are keyed by them. `404 not_found` is the app. **The client ' +
-      'secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro.',
+      'secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Team.',
   },
   {
     method: 'GET', path: '/api/apps/:id/oidc-providers/:providerId', section: 'apps',
@@ -84,7 +84,7 @@ export const appAuthRoutes: readonly RouteEntry[] = [
       'same `422 provider_misconfigured` and `502 idp_unavailable` the create does — and identities linked under the old issuer keep their ' +
       '`(provider, subject)` key rather than being re-resolved. `409 duplicate_slug` is absent because the one field that could collide cannot ' +
       'be written here. Turning `enabled` off keeps the row and its linked identities: the provider disappears from ' +
-      '`GET /api/client/providers` and a start answers `provider_disabled`. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro.',
+      '`GET /api/client/providers` and a start answers `provider_disabled`. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Team.',
   },
   {
     method: 'DELETE', path: '/api/apps/:id/oidc-providers/:providerId', section: 'apps',
@@ -209,7 +209,7 @@ export const appAuthRoutes: readonly RouteEntry[] = [
       'also drawn once**, into the small picture the app\'s mails show, and a logo that cannot be drawn is `400 validation_error`. Drawing ' +
       'costs the server, so uploads are limited per organization: five at once, then one a minute, answering `429 rate_limited` with ' +
       '`retry_after_ms`. When too many logos already wait to be drawn on the server, or the drawing itself fails, the answer is ' +
-      '`503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work. `403 plan_required` (`planRequiredDetails`, feature `hosted_logo`) below Pro.',
+      '`503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work. `403 plan_required` (`planRequiredDetails`, feature `hosted_logo`) below Team.',
   },
   {
     method: 'DELETE', path: '/api/apps/:id/auth-config/logo', section: 'apps',

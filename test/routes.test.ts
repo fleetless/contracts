@@ -2328,7 +2328,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     for (const k of ['POST /api/apps/:id/oidc-providers', 'PATCH /api/apps/:id/oidc-providers/:providerId', 'PUT /api/apps/:id/auth-config/logo']) {
       const route = ROUTES.find((x) => key(x) === k)!
       expect(route.errors, k).toContain('plan_required')
-      expect(route.notes, k).toContain('below Pro')
+      expect(route.notes, k).toContain('below Team')
     }
     const tokens = ROUTES.filter((x) => x.path.startsWith('/api/org/deploy-tokens') && x.errors.includes('plan_required'))
     expect(tokens.length).toBeGreaterThan(0)
@@ -2415,9 +2415,9 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
     expect(r('POST /api/billing/stripe/webhook').notes).toMatch(/cloud without Stripe/)
   })
 
-  it('offers no federated sign-in below Pro', () => {
-    expect(r('GET /api/client/providers').notes).toMatch(/below Pro[\s\S]*the array is empty/)
-    expect(r('GET /api/client/oidc/:slug/start').notes).toMatch(/any slug it carries while the org is below Pro/)
+  it('offers no federated sign-in below Team', () => {
+    expect(r('GET /api/client/providers').notes).toMatch(/below Team[\s\S]*the array is empty/)
+    expect(r('GET /api/client/oidc/:slug/start').notes).toMatch(/any slug it carries while the org is below Team/)
   })
 
   it('the admin route sets a tier, Enterprise\'s contract limits and the asset override', () => {
