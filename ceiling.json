@@ -2,7 +2,7 @@
   "pending": {},
   "files": {
     "scripts/export-schemas.ts": {
-      "lines": 2019
+      "lines": 2029
     },
     "scripts/internal-markers.mjs": {
       "lines": 696,
@@ -27,7 +27,7 @@
       "lines": 2441
     },
     "src/errors.ts": {
-      "lines": 1420
+      "lines": 1422
     },
     "src/identity.ts": {
       "lines": 668
@@ -51,7 +51,7 @@
       "codenames": 1
     },
     "test/routes.test.ts": {
-      "lines": 2484
+      "lines": 2485
     }
   },
   "functions": {
@@ -387,7 +387,7 @@
         "lines": 275
       },
       "describe(\"the route artifacts\")": {
-        "lines": 259
+        "lines": 260
       },
       "describe(\"the route manifest\")": {
         "lines": 292
