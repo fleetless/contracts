@@ -6,7 +6,7 @@ import { orgLock } from '../src/org-plan.js'
 const H = 3_600_000
 const GB = 1_000_000_000
 
-/* The catalogue against a table typed from the spec and the pricing page, independently of the code. */
+/* The catalogue against a table typed from the published tiers and prices, independently of the code. */
 describe('the tier catalogue, number by number', () => {
   it('prices in cents, net', () => {
     expect(PLANS.core.prices).toEqual({ eur_month: 9_900, eur_year: 106_800 })
