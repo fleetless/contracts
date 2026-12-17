@@ -467,7 +467,7 @@ describe('the billing view', () => {
   })
 })
 
-describe('the lock and how long the org is kept (P-27)', () => {
+describe('the lock and how long the org is kept', () => {
   it('every banner that ends in a lock says until when everything is kept, after the lock', () => {
     const cases = [
       [f.view.pastDue, 'lock_at'], [f.view.locked, 'locked_at'], [f.view.planEnded, 'ended_at'], [f.view.trialEnded, 'ended_at'],

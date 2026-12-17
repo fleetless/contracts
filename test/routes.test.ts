@@ -2365,7 +2365,7 @@ describe('billing through Stripe', () => {
     ])
   })
 
-  it('lists the synthetic organization\'s 403 forbidden wherever the cloud answers it (Task 16)', () => {
+  it('lists the synthetic organization\'s 403 forbidden wherever the cloud answers it', () => {
     for (const k of ['POST /api/billing/checkout/session', 'POST /api/billing/cancel/preview', 'POST /api/billing/cancel', 'POST /api/billing/resume']) {
       expect(r(k).errors, k).toEqual(expect.arrayContaining(['forbidden', 'support_forbidden']))
     }
@@ -2376,14 +2376,14 @@ describe('billing through Stripe', () => {
     }
   })
 
-  it('changes the add-ons during an end the VAT check set, and never lifts or moves it (Task 16)', () => {
+  it('changes the add-ons during an end the VAT check set, and never lifts or moves it', () => {
     expect(r('POST /api/billing/add-ons/preview').notes).toMatch(/`vat_unconfirmed`\) refuses nothing: the change never lifts or\s+moves it/)
     expect(r('POST /api/billing/add-ons').notes).toMatch(/never lifts or moves that end/)
     // Tier and cycle changes are refused while that end stands.
     expect(r('POST /api/billing/plan/preview').notes).toMatch(/end the VAT check set stands/)
   })
 
-  it('names the conflict rules the cloud answers on the billing routes (Task 16)', () => {
+  it('names the conflict rules the cloud answers on the billing routes', () => {
     const rules: Record<string, readonly string[]> = {
       'POST /api/billing/checkout/session': ['subscription_exists', 'locked'],
       'POST /api/billing/add-ons/preview': ['below_in_use', 'not_sold', 'unchanged', 'no_subscription', 'cancel_scheduled', 'locked', 'one_change_at_a_time'],
