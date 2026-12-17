@@ -31,7 +31,7 @@ version.
     roles are granted from the host only, the route does not exist.
   - `installationModulesResponse` lists the modules with their scope and
     state, and says what the installation runs as: `edition`, the `tier` of
-    the license in effect, and `license` with `ends_at` and `test`, or `null`.
+    the licence in effect, and `license` with `ends_at` and `test`, or `null`.
   - Five codes in `ERROR_CODES`: `passkey_required`, `proof_required`,
     `last_admin`, `passkey_assertion_required` and `passkey_reset_required`.
     `last_admin` also answers `DELETE /api/org/users/:id` and a plan change
