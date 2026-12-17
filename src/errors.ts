@@ -177,6 +177,9 @@ export const orgLockedDetails = z.object({
   if ((value.kept_until === null) !== (value.reason === 'operator')) {
     ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until is null exactly for a lock Fleetless set itself (operator).' })
   }
+  if (value.kept_until !== null && Date.parse(value.kept_until) <= Date.parse(value.since)) {
+    ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until lies after since.' })
+  }
 })
 export type OrgLockedDetails = z.infer<typeof orgLockedDetails>
 
