@@ -391,32 +391,34 @@ import {
 import {
   planId,
   paidPlanId,
-  planRobots,
   billingCycle,
   planLimits,
   planFeatures,
   planPrices,
+  addOnId,
+  addOnQuantities,
+  addOnCatalogueEntry,
   planCatalogueEntry,
+  selfHostedEntry,
   limitWayOut,
   meteredLimitKey,
   limitMeter,
   limitsResponse,
+} from '../src/plans.js'
+import {
   planCurrency,
   orgPlanUsage,
   billingStatus,
   planChangeKeep,
   planChangeReason,
   pendingPlanChange,
+  orgTrial,
   orgLockReason,
   orgLock,
   orgPlan,
-  planChangeRequest,
-  planChangePrepareRequest,
-  planChangeDecisionLookupQuery,
-  planChangeDecisionStatusResponse,
   planOverrides,
   adminPlanChangeRequest,
-} from '../src/plans.js'
+} from '../src/org-plan.js'
 import {
   planLimitDetails,
   assetPlanLimitDetails,
@@ -424,7 +426,6 @@ import {
   orgLockedDetails,
   fileTooLargeDetails,
   paymentProviderUnavailableDetails,
-  robotsAbovePlanMaxDetails,
   cameraOfflineDetails,
 } from '../src/errors.js'
 import {
@@ -434,6 +435,8 @@ import {
   vatIdStatus,
   taxLine,
   billingAmounts,
+  subscriptionItem,
+  pricedSubscriptionItem,
   billingPreviewLine,
   billingDue,
   c4Action,
@@ -445,10 +448,10 @@ import {
   checkoutSessionRequest,
   checkoutSessionResponse,
   vatStatusResponse,
-  robotsPreviewRequest,
-  robotsPreviewResponse,
-  robotsChangeRequest,
-  robotsChangeResponse,
+  addOnsPreviewRequest,
+  addOnsPreviewResponse,
+  addOnsChangeRequest,
+  addOnsChangeResponse,
   planPreviewRequest,
   planTurnsOff,
   planPreviewResponse,
@@ -458,7 +461,6 @@ import {
   cancelPreviewResponse,
   billingCancelRequest,
   billingCancelResponse,
-  planChangePrepareResponse,
   billingResumeRequest,
   scheduledChange,
   billingResumeResponse,
@@ -813,38 +815,39 @@ export const exportedSchemas = {
   'datapoint-display': datapointDisplay,
   'put-datapoint-display-request': putDatapointDisplayRequest,
 
-  // The plan catalogue (2026-10-02; per robot since
-  // Stripe billing). `PLANS` is not registered here — it is
-  // not a schema, and `constants.json` stays unchanged, since the bridge
-  // vendors it.
+  // The tier catalogue (2026-10-02, fleetless/fleetless#103, I-1; tiers and
+  // add-ons since fleetless/fleetless#1494). `PLANS`, `ADD_ONS` and
+  // `SELF_HOSTED` are not registered here — they are not schemas, and
+  // `constants.json` stays unchanged, since the bridge vendors it.
   'plan-id': planId,
   'paid-plan-id': paidPlanId,
-  'plan-robots': planRobots,
   'billing-cycle': billingCycle,
   'plan-limits': planLimits,
   'plan-features': planFeatures,
   'plan-prices': planPrices,
+  'add-on-id': addOnId,
+  'add-on-quantities': addOnQuantities,
+  'add-on-catalogue-entry': addOnCatalogueEntry,
   'plan-catalogue-entry': planCatalogueEntry,
+  'self-hosted-entry': selfHostedEntry,
   'limit-way-out': limitWayOut,
   'metered-limit-key': meteredLimitKey,
   'limit-meter': limitMeter,
   'limits-response': limitsResponse,
 
-  // The organization's plan, the move to Basic, the admin route and plan
-  // errors (2026-10-02).
+  // The organization's plan with its trial and lock, the admin route and
+  // plan errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3; tiers
+  // since fleetless/fleetless#1494).
   'plan-currency': planCurrency,
   'org-plan-usage': orgPlanUsage,
   'billing-status': billingStatus,
   'plan-change-keep': planChangeKeep,
   'plan-change-reason': planChangeReason,
   'pending-plan-change': pendingPlanChange,
+  'org-trial': orgTrial,
   'org-lock-reason': orgLockReason,
   'org-lock': orgLock,
   'org-plan': orgPlan,
-  'plan-change-request': planChangeRequest,
-  'plan-change-prepare-request': planChangePrepareRequest,
-  'plan-change-decision-lookup-query': planChangeDecisionLookupQuery,
-  'plan-change-decision-status-response': planChangeDecisionStatusResponse,
   'plan-overrides': planOverrides,
   'admin-plan-change-request': adminPlanChangeRequest,
   'plan-limit-details': planLimitDetails,
@@ -870,6 +873,8 @@ export const exportedSchemas = {
   'vat-id-status': vatIdStatus,
   'tax-line': taxLine,
   'billing-amounts': billingAmounts,
+  'subscription-item': subscriptionItem,
+  'priced-subscription-item': pricedSubscriptionItem,
   'billing-preview-line': billingPreviewLine,
   'billing-due': billingDue,
   'c4-action': c4Action,
@@ -881,10 +886,10 @@ export const exportedSchemas = {
   'checkout-session-request': checkoutSessionRequest,
   'checkout-session-response': checkoutSessionResponse,
   'vat-status-response': vatStatusResponse,
-  'robots-preview-request': robotsPreviewRequest,
-  'robots-preview-response': robotsPreviewResponse,
-  'robots-change-request': robotsChangeRequest,
-  'robots-change-response': robotsChangeResponse,
+  'add-ons-preview-request': addOnsPreviewRequest,
+  'add-ons-preview-response': addOnsPreviewResponse,
+  'add-ons-change-request': addOnsChangeRequest,
+  'add-ons-change-response': addOnsChangeResponse,
   'plan-preview-request': planPreviewRequest,
   'plan-turns-off': planTurnsOff,
   'plan-preview-response': planPreviewResponse,
@@ -894,7 +899,6 @@ export const exportedSchemas = {
   'cancel-preview-response': cancelPreviewResponse,
   'billing-cancel-request': billingCancelRequest,
   'billing-cancel-response': billingCancelResponse,
-  'plan-change-prepare-response': planChangePrepareResponse,
   'billing-resume-request': billingResumeRequest,
   'scheduled-change': scheduledChange,
   'billing-resume-response': billingResumeResponse,
@@ -911,7 +915,6 @@ export const exportedSchemas = {
   'billing-conflict-rule': billingConflictRule,
   'billing-conflict-details': billingConflictDetails,
   'payment-provider-unavailable-details': paymentProviderUnavailableDetails,
-  'robots-above-plan-max-details': robotsAbovePlanMaxDetails,
 
   // --- The route manifest's referenced shapes (`src/routes.ts`) ------------
   //
@@ -1296,17 +1299,17 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'oauth-authorize-query', 'org-alerts-query',
   'robot-delete-query', 'org-health-query', 'missing-asset-query',
   'feedback-request',
-  // The organization's plan changes (2026-10-02).
-  // `plan-change-keep` travels inside both `PUT /api/org/plan/change`'s
+  // The organization's plan changes (2026-10-02, fleetless/fleetless#103,
+  // I-2). `plan-change-keep` travels inside both `POST /api/billing/plan`'s
   // body and `orgPlan.pending_change`, the same reason `robot-config-doc`
   // below is `input`: it is validated as an incoming document on the `PUT`,
   // and on the read it is only ever a readback of what was already accepted
   // there — never a response shape of its own.
-  'plan-change-request', 'plan-change-prepare-request', 'plan-change-decision-lookup-query', 'admin-plan-change-request', 'plan-overrides', 'plan-change-keep',
+  'admin-plan-change-request', 'plan-overrides', 'plan-change-keep',
 
   // Billing through Stripe: the requests the
   // billing routes validate on arrival.
-  'purchase-operation-key', 'confirmation-proof', 'plan-robots', 'checkout-session-request', 'robots-preview-request', 'robots-change-request',
+  'purchase-operation-key', 'confirmation-proof', 'add-on-quantities', 'checkout-session-request', 'add-ons-preview-request', 'add-ons-change-request',
   'plan-preview-request', 'plan-change-confirm-request', 'cancel-preview-request', 'billing-cancel-request', 'billing-resume-request',
 
   // --- shapes embedded in the above ----------------------------------------
@@ -1429,8 +1432,8 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
 
   // --- The plan catalogue (2026-10-02) -------
   'plan-id', 'paid-plan-id', 'billing-cycle', 'plan-limits', 'plan-features', 'plan-prices', 'plan-catalogue-entry',
-  'limit-way-out', 'metered-limit-key', 'limit-meter', 'limits-response',
-  // What an installation can do, and why a licence file was refused.
+  'add-on-id', 'add-on-catalogue-entry', 'self-hosted-entry', 'limit-way-out', 'metered-limit-key', 'limit-meter', 'limits-response',
+  // What an installation can do, and why a licence file was refused (fleetless/fleetless#1494).
   'edition', 'feature-way-out', 'feature-off-reason', 'licence-refusal-reason', 'licence-refused-details',
 
   // --- The organization's plan, plan changes, the admin route and plan
@@ -1439,7 +1442,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // the server sends — a document somebody receives, never one the server
   // validates on arrival.
   'plan-currency', 'org-plan-usage', 'billing-status', 'plan-change-reason', 'pending-plan-change',
-  'org-lock-reason', 'org-lock', 'org-plan', 'plan-change-decision-status-response', 'plan-limit-details', 'asset-plan-limit-details', 'plan-required-details',
+  'org-trial', 'org-lock-reason', 'org-lock', 'org-plan', 'plan-limit-details', 'asset-plan-limit-details', 'plan-required-details',
   'org-locked-details',
 
   // --- The per-file asset limit (2026-10-03) ------
@@ -1453,14 +1456,14 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // --- Billing through Stripe --------------------
   // The billing routes' answers and the `details` of their refusals —
   // documents the server sends.
-  'vat-treatment', 'vat-id-status', 'tax-line', 'billing-amounts', 'billing-preview-line', 'billing-due',
+  'vat-treatment', 'vat-id-status', 'tax-line', 'billing-amounts', 'subscription-item', 'priced-subscription-item', 'billing-preview-line', 'billing-due',
   'c4-action', 'c4-values', 'c4-checkout-values', 'c4-declaration', 'c4-display', 'stripe-publishable-key',
-  'checkout-session-response', 'vat-status-response', 'robots-preview-response', 'robots-change-response', 'plan-turns-off',
+  'checkout-session-response', 'vat-status-response', 'add-ons-preview-response', 'add-ons-change-response', 'plan-turns-off',
   'plan-preview-response', 'plan-change-confirm-response', 'cancel-preview-response', 'billing-cancel-response',
-  'plan-change-prepare-response', 'billing-portal-response', 'robots-request-response', 'invoice-status', 'invoice-reason', 'billing-invoice', 'card-expiry', 'scheduled-change',
+  'billing-portal-response', 'robots-request-response', 'invoice-status', 'invoice-reason', 'billing-invoice', 'card-expiry', 'scheduled-change',
   'billing-resume-response', 'change-discard-response', 'adaptive-pricing-response',
   'billed-to', 'billing-banner', 'billing-view', 'billing-conflict-rule', 'billing-conflict-details',
-  'payment-provider-unavailable-details', 'robots-above-plan-max-details',
+  'payment-provider-unavailable-details',
 
   // --- Collection records --------------------------------------------------
   // Documents the server sends: a record and the actor inside it, a page of

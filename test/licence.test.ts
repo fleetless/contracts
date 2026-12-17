@@ -6,11 +6,11 @@ import {
   licenceClaims,
   licenceFileHeader,
   licenceFileText,
-  licenceFixtures as f,
   licenceRefusalReason,
   licenceRefusedDetails,
   type LicenceClaims,
 } from '../src/index.js'
+import { licenceFixtures as f } from '../src/fixtures/index.js'
 
 const refuses = (value: unknown) => licenceClaims.safeParse(value).success === false
 const without = (value: object, key: string) => Object.fromEntries(Object.entries(value).filter(([k]) => k !== key))

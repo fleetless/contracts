@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "string",
   "enum": [
-    "add_robot",
-    "upgrade_pro",
+    "tier",
+    "add_on",
     "enterprise",
     "extension"
   ]
