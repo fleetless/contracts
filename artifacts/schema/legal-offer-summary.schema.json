@@ -208,8 +208,8 @@
         "plan": {
           "type": "string",
           "enum": [
-            "plus",
-            "pro"
+            "core",
+            "team"
           ]
         },
         "cycle": {

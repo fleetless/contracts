@@ -16,16 +16,8 @@ import {
   legalOfferDecisionLookupQuery,
   legalOfferDecisionResult,
 } from '../legal-offers.js'
-import {
-  adminPlanChangeRequest,
-  limitsResponse,
-  orgPlan,
-  planChangeRequest,
-  planChangePrepareRequest,
-  planChangeDecisionLookupQuery,
-  planChangeDecisionStatusResponse,
-} from '../plans.js'
-import { planChangePrepareResponse } from '../billing.js'
+import { limitsResponse } from '../plans.js'
+import { adminPlanChangeRequest, orgPlan } from '../org-plan.js'
 import { orgCapabilities } from '../capabilities.js'
 import { orgHealthQuery, orgLatencyQuery, orgLatencyResponse, orgQuotaUsage, orgUsageQuery, orgUsageResponse, resourceHealthListResponse } from '../rest.js'
 import type { RouteEntry } from './types.js'
@@ -41,7 +33,7 @@ export const orgRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'validation_error', 'legal_offer_unavailable'], transport: 'http',
     notes: 'Cache-Control: no-store. Any authenticated org member may read notices; support is read-only. No proof or decision rights are returned. ' +
       'Newest first; default limit 50, maximum 100, canonical decimal strings only. Cursor is canonical unpadded base64url of UTF-8 JSON ' +
-      '{v:1,created_at:UTC,id:UUID} in that key order, scoped by Cloud to the active org. Terms notices expose the published deadline and developer access state for Basic and paid orgs. ' +
+      '{v:1,created_at:UTC,id:UUID} in that key order, scoped by Cloud to the active org. Terms notices expose the published deadline and developer access state for every organization, on the trial or on a tier. ' +
       'The authenticated offer read stays reachable for a Terms-suspended org so an Owner can recover the acceptance path.',
   },
   {
@@ -54,7 +46,7 @@ export const orgRoutes: readonly RouteEntry[] = [
     notes: 'Cache-Control: no-store. Real Owner only; support and synthetic identities cannot receive a proof. Display alone makes no decision. ' +
       'Cloud stores the complete snapshot and a hash of the 32-byte proof for at most ten minutes, bound to Owner, org, offer revision and operation key. ' +
       'Terms-suspended Owners can still read the offer and create an accept-only proof. Pending displays permit decline before the deadline; ' +
-      'at or after the deadline decline_label is null and the changed consequence requires a fresh proof. Both Basic and paid Terms offers use their published deadline. ' +
+      'at or after the deadline decline_label is null and the changed consequence requires a fresh proof. Every Terms offer uses its published deadline, on the trial and on every tier. ' +
       'An expired proof, withdrawn or changed offer requires a fresh display; the deadline alone never expires Terms acceptance. ' +
       'Unknown/foreign offers return 404. target_state_conflict uses legalOfferConflictDetails.',
   },
@@ -136,8 +128,8 @@ export const orgRoutes: readonly RouteEntry[] = [
       'A token reads, saves, validates and publishes the configuration of its robots, and nothing else. `token` is the only moment the ' +
       'value exists outside the caller\'s hands: it is never listed, never logged and never in the audit. Expiry is required: ' +
       '`expires_in_days` or `expires_at`, at most 365 days, 90 when the body names neither. A robot of another organization is `404 ' +
-      'not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Pro and Enterprise; Basic ' +
-      'and Plus `403 plan_required`.',
+      'not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Team and Enterprise; Core ' +
+      'and the trial `403 plan_required`.',
   },
   {
     method: 'PATCH', path: '/api/org/deploy-tokens/:id', section: 'org',
@@ -155,7 +147,7 @@ export const orgRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'plan_required', 'invalid_uuid', 'not_found'], transport: 'http',
     notes:
       'The old value stops working at once, and a new expiry period of the same length starts. An expired token may be rotated; a ' +
-      'revoked one may not. Pro and Enterprise; Basic and Plus `403 plan_required`.',
+      'revoked one may not. Team and Enterprise; Core and the trial `403 plan_required`.',
   },
   {
     method: 'DELETE', path: '/api/org/deploy-tokens/:id', section: 'org',
@@ -269,7 +261,7 @@ export const orgRoutes: readonly RouteEntry[] = [
     notes:
       'Answers `text/csv; charset=utf-8` with a `Content-Disposition` attachment, not JSON — so it has no response schema. `AUDIT_CSV_COLUMNS` names the ' +
       'columns and their order. Takes the same filters as `GET /api/audit` but refuses `before_seq` and `limit` with `400 validation_error`: ' +
-      'an export is not a page, it is everything the filter matches up to a fixed row ceiling. `403 plan_required` (`planRequiredDetails`, feature `audit_export`) below Pro.',
+      'an export is not a page, it is everything the filter matches up to a fixed row ceiling. Every tier has the export, the trial too; `403 plan_required` (`planRequiredDetails`, feature `audit_export`) answers only where a tier lacks it.',
   },
 ]
 
@@ -368,15 +360,16 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
   /* ----------------------------------------------------------- org (plan) */
   {
     method: 'GET', path: '/api/org/plan', section: 'org',
-    summary: "Reads the org's plan: its robots paid for, limits, usage, features and any change already queued.",
+    summary: "Reads the org's tier: its add-ons, limits, usage, features, trial, lock and any change already queued.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: orgPlan,
     errors: [...DEVELOPER_GUARD], transport: 'http',
     notes:
       "The one read every feature gate and upgrade prompt draws from — nothing else computes `limits` on its own. `limits` is already the " +
-      'effective ceiling: the plan\'s at `robots_paid`, with the operator\'s asset storage override in its place. `usage` is counted ' +
-      'fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook last wrote it. ' +
-      '`switch` is present only for an organization still on the beta.',
+      'effective ceiling: the tier\'s with the add-ons on top, Enterprise\'s by contract, with the operator\'s override in its place. ' +
+      '`usage` is counted fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook ' +
+      'last wrote it. `trial` names when the trial ends, and `lock.kept_until` until when a locked org is kept before it is deleted ' +
+      '(`null` for a lock Fleetless set itself): both are instants the server worked out, so no client adds up days.',
   },
   {
     method: 'GET', path: '/api/org/capabilities', section: 'org',
@@ -391,94 +384,31 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'GET', path: '/api/limits', section: 'org',
-    summary: "Reads each limit of the org's plan with its usage, the 80 % flag and the way out.",
+    summary: "Reads each limit of the org's tier with its usage, the 80 % flag and the way out.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: limitsResponse,
     errors: [...DEVELOPER_GUARD], transport: 'http',
     notes:
       'One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, ' +
-      'apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `add_robot` for the robots ' +
-      'only, `upgrade_pro` on Basic and Plus, `enterprise` on Pro (`limitWayOutFor`). `by_app` splits collection storage by app. Owners ' +
-      'and developers read the same answer; nothing here requests or raises a limit.',
-  },
-  {
-    method: 'POST', path: '/api/org/plan/change/prepare', section: 'org',
-    summary: 'Prepares a move to Basic and its C.4 display.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: null, request: planChangePrepareRequest, response: planChangePrepareResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF], transport: 'http',
-    notes:
-      'Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org\'s choice before the switch; the display is ' +
-      '`keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the ' +
-      'plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the ' +
-      'org is already on Basic with no invoice open, and the choice of what stays lifts the lock. A paying org cancels through `POST /api/billing/cancel` ' +
-      'and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. ' +
-      'Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while ' +
-      'undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support ' +
-      'session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for ' +
-      'the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably.',
-  },
-  {
-    method: 'PUT', path: '/api/org/plan/change', section: 'org',
-    summary: 'Confirms a prepared move to Basic with its C.4 proof.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: null, request: planChangeRequest, response: orgPlan,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found', 'plan_limit', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE], transport: 'http',
-    notes:
-      'Owner tier, Basic only: requires the prepare\'s `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands ' +
-      'on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in ' +
-      '`keep` is deleted. A beta org\'s choice takes effect at the switch date. An owner is never named in `keep` and always stays, ' +
-      'but counts against Basic\'s `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at ' +
-      'most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with ' +
-      'the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 ' +
-      'support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 ' +
-      'plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be ' +
-      'verified durably, or while an accepted locked choice is still being applied: retry the same decision.',
-  },
-  {
-    method: 'GET', path: '/api/org/plan/change/decisions', section: 'org',
-    summary: 'Looks up the prepared or accepted owner plan decision by operation key.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: planChangeDecisionLookupQuery, request: null, response: planChangeDecisionStatusResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'not_found'], transport: 'http',
-    notes: 'Scope the operation key to the authenticated real Owner and organization. An unknown or foreign key returns 404 without disclosure. Prepared returns only change_id; accepted returns the stored original orgPlan result. No proof is returned. Console checks this before asking for a fresh display after a lost final response. ' +
-      'A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`.',
-  },
-  {
-    method: 'DELETE', path: '/api/org/plan/change', section: 'org',
-    summary: 'Withdraws a plan change that was queued but has not taken effect yet.',
-    audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 204,
-    params: [], query: null, request: null, response: null,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'not_found', 'target_state_conflict'], transport: 'http',
-    notes:
-      'Owner tier: withdraws a beta org\'s choice before the switch. `404 not_found` when the org has no `pending_change` to withdraw. A ' +
-      'cancellation at the period\'s end (`reason: cancel`) is withdrawn with `POST /api/billing/resume` instead, and here answers ' +
-      '`409 target_state_conflict` with rule `cancel_scheduled`. The choice of what stays that a move from Pro to Plus stored ' +
-      '(`reason: downgrade`) answers `409 target_state_conflict` with rule `downgrade_scheduled`: the way back to Pro is ' +
-      '`POST /api/billing/plan` once the move to Plus has landed (while the choice is pending, the plan routes answer ' +
-      '`one_change_at_a_time`). That is the Stripe-era choice, with `effective_at` `null`; a dated `downgrade` stored before ' +
-      'Stripe is withdrawn here as before while it is neither due nor partly applied; one that is due or partly applied is being ' +
-      'applied and answers `409 ' +
-      'target_state_conflict` with rule `downgrade_scheduled`. The org stays on its current plan, unchanged, as if the choice had never ' +
-      'been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT. A synthetic ' +
-      'organization answers `403 forbidden`, a support session `403 support_forbidden`.',
+      'apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `tier` on Core and on the ' +
+      'trial, `add_on` for Team\'s seats and robots, `enterprise` for Team\'s other limits (`limitWayOutFor`). `by_app` splits ' +
+      'collection storage by app. Owners and developers read the same answer; nothing here requests or raises a limit.',
   },
   {
     method: 'PATCH', path: '/api/admin/orgs/:id/plan', section: 'org',
-    summary: "Changes an org's plan, robots of an operator assignment, asset storage override, currency or billing period as the operator.",
+    summary: "Changes an org's tier, Enterprise's contract limits, the asset storage override, currency or billing period as the operator.",
     audience: 'internal', auth: 'ops', rateLimited: true, ownerTier: false, status: 200,
-    params: [{ name: 'id', description: 'The org\'s uuid, whose plan or override the operator is changing.' }],
+    params: [{ name: 'id', description: 'The org\'s uuid, whose tier or override the operator is changing.' }],
     query: null, request: adminPlanChangeRequest, response: orgPlan,
     errors: ['unauthorized', 'not_found', 'validation_error', 'plan_limit', 'rate_limited', 'target_state_conflict'], transport: 'http',
     notes:
       'Every public host answers `404 not_found` for every `/api/admin/*` path — this route is reachable only on the cloud\'s private ' +
       'address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured. An unknown `:id` is the same ' +
       '`404`. Applies at once, and only when the org\'s current usage fits the result: `409 plan_limit` otherwise; the operator never ' +
-      'deletes an org\'s things. `robots` sets an operator assignment on Plus or Pro without a Stripe subscription (the switch-over ' +
-      'and the open beta\'s overrides), and with any other `plan` is `400 validation_error` with rule `plus_or_pro_only`; ' +
-      '`overrides` holds only `asset_bytes_per_robot`, the goodwill exception. `409 ' +
-      'target_state_conflict` (`billingConflictDetails`) names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe ' +
-      'subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a beta org\'s wait for the ' +
-      'switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor.',
+      'deletes an org\'s things. `overrides` sets Enterprise\'s limits by contract, and on any tier `asset_bytes_per_robot`, the ' +
+      'goodwill exception; another override on Core or Team is `400 validation_error`. `409 target_state_conflict` ' +
+      '(`billingConflictDetails`) names `plan`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe ' +
+      'subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a trial and lifts a lock. ' +
+      'Audited as `org.plan_changed` with the `fleetless` actor.',
   },
 ]

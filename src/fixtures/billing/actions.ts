@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Every billing request and answer of fleetless/fleetless#1355 in the fixtures'
- * world, with amounts as Stripe would preview them: Pro at 29 € and Plus at
- * 19 € per robot and month, 15 of 31 days left, 19 % German VAT unless the
- * fixture says otherwise. Each C.4 display is built with `c4Declaration`, so
- * the words are the ones the console shows.
+ * Every billing request and answer of fleetless/fleetless#1355, on tiers and
+ * add-ons since fleetless/fleetless#1494, in the fixtures' world, with
+ * amounts as Stripe would preview them: Team at 598 € a month, Core at 99 €,
+ * 50 € a seat and 100 € a robot pack, 15 of 31 days left, 19 % German VAT
+ * unless the fixture says otherwise. Each C.4 display is built with
+ * `c4Declaration`, so the words are the ones the console shows.
  */
 import {
   c4Declaration,
+  type AddOnsChangeRequest,
+  type AddOnsChangeResponse,
+  type AddOnsPreviewRequest,
+  type AddOnsPreviewResponse,
   type BillingAmounts,
   type BillingCancelRequest,
   type BillingCancelResponse,
@@ -25,34 +30,33 @@ import {
   type CheckoutSessionResponse,
   type PlanChangeConfirmRequest,
   type PlanChangeConfirmResponse,
-  type PlanChangePrepareResponse,
   type PlanPreviewRequest,
   type PlanPreviewResponse,
-  type RobotsChangeRequest,
-  type RobotsChangeResponse,
-  type RobotsPreviewRequest,
-  type RobotsPreviewResponse,
   type RobotsRequestResponse,
+  type SubscriptionItem,
   type TaxLine,
   type VatStatusResponse,
 } from '../../billing.js'
-import type { PaymentProviderUnavailableDetails, PlanLimitDetails, RobotsAbovePlanMaxDetails } from '../../errors.js'
+import type { PaymentProviderUnavailableDetails, PlanLimitDetails } from '../../errors.js'
 import type { ChangeDiscardResponse } from '../../billing-change-discard.js'
-import { PLANS, type PlanChangeKeep } from '../../plans.js'
+import { NO_ADD_ONS } from '../../plans.js'
+import type { PlanChangeKeep } from '../../org-plan.js'
 import {
+  ADD_ONS_NOW,
   CLIENT_SECRET_CHECKOUT,
   CLIENT_SECRET_PAYMENT,
   DECISION_ID,
   DPA,
   HOSTED_INVOICE_URL,
+  NEXT_PERIOD_END,
   NOW,
   OPERATION_KEY,
   ORG_NAME,
   PAYMENT_METHOD,
   PERIOD_END,
   PERIOD_END_DATE,
+  PLAN_ENDED_KEPT_UNTIL,
   PORTAL_URL,
-  PRO_MONTH,
   PROOF,
   PROOF_EXPIRES_AT,
   PRORATION_DATE,
@@ -81,19 +85,32 @@ export function fixtureDisplay(action: Exclude<C4Action, 'checkout'>, values: Om
   }
 }
 
-const line = (kind: BillingPreviewLine['kind'], plan: 'plus' | 'pro', robots: number, start: string, end: string, net: number): BillingPreviewLine => ({
-  kind, plan, robots, period_start: start, period_end: end, net_cents: net,
+const BASE_TEAM: SubscriptionItem = { kind: 'base', plan: 'team', quantity: 1 }
+const BASE_CORE: SubscriptionItem = { kind: 'base', plan: 'core', quantity: 1 }
+const seats = (quantity: number): SubscriptionItem => ({ kind: 'add_on', add_on: 'seats', quantity })
+const packs = (quantity: number): SubscriptionItem => ({ kind: 'add_on', add_on: 'robot_packs', quantity })
+
+const line = (kind: BillingPreviewLine['kind'], item: SubscriptionItem, start: string, end: string, net: number): BillingPreviewLine => ({
+  kind, item, period_start: start, period_end: end, net_cents: net,
 })
+
+/** Team's three items for the 15 days left, as Stripe prorates them: 289,35 €, 48,39 € for two seats, 48,39 € for a pack. */
+const TEAM_REST = 28935
+const SEATS_2_REST = 4839
+const PACK_REST = 4839
+const SEAT_REST = 2419
+const CORE_REST = 4790
 
 /*
  * --- Buy ------------------------------------------------------------------
  */
 
-export const checkoutSessionRequestPro: CheckoutSessionRequest = { plan: 'pro', cycle: 'monthly', robots: 4, operation_key: OPERATION_KEY }
+export const checkoutSessionRequestTeam: CheckoutSessionRequest = { plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, operation_key: OPERATION_KEY }
+export const checkoutSessionRequestCore: CheckoutSessionRequest = { plan: 'core', cycle: 'yearly', add_ons: { ...NO_ADD_ONS }, operation_key: OPERATION_KEY }
 export const checkoutSessionResponseOk: CheckoutSessionResponse = { client_secret: CLIENT_SECRET_CHECKOUT, publishable_key: PUBLISHABLE_KEY }
 
-/** The terms consent Stripe's Checkout shows for `checkoutSessionRequestPro`; Stripe's button reads `Subscribe with obligation to pay`. */
-export const checkoutConsentPro = c4Declaration('checkout', { org: ORG_NAME, plan: 'pro', robots: 4, cycle: 'monthly' })
+/** The terms consent Stripe's Checkout shows for `checkoutSessionRequestTeam`; Stripe's button reads `Subscribe with obligation to pay`. */
+export const checkoutConsentTeam = c4Declaration('checkout', { org: ORG_NAME, plan: 'team', add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly' })
 
 export const vatStatusNone: VatStatusResponse = { status: 'none' }
 export const vatStatusPending: VatStatusResponse = { status: 'pending' }
@@ -102,71 +119,82 @@ export const vatStatusUnverified: VatStatusResponse = { status: 'unverified', ch
 export const vatStatusUnavailable: VatStatusResponse = { status: 'unavailable' }
 
 /*
- * --- Robots ---------------------------------------------------------------
+ * --- Add-ons --------------------------------------------------------------
  */
 
-export const robotsPreviewRequestAdd: RobotsPreviewRequest = { quantity: 5, operation_key: OPERATION_KEY }
-export const robotsPreviewRequestRemove: RobotsPreviewRequest = { quantity: 3, operation_key: OPERATION_KEY }
+export const addOnsPreviewRequestAdd: AddOnsPreviewRequest = { add_ons: { seats: 2, robot_packs: 2 }, operation_key: OPERATION_KEY }
+export const addOnsPreviewRequestRemove: AddOnsPreviewRequest = { add_ons: { seats: 1, robot_packs: 1 }, operation_key: OPERATION_KEY }
 
-/** 4 → 5 Pro robots: the fifth for the 15 days left, then 5 × 29 € a month. `vat` per tax case. */
-function addOneRobot(tax: TaxLine, vat: { due: number; period: number }): RobotsPreviewResponse {
-  const due = amounts(1403, vat.due)
-  const monthly = amounts(14500, vat.period)
+/** One more robot pack: ten robots for the 15 days left, then 898 € a month. `vat` per tax case. */
+function addOnePack(tax: TaxLine, vat: { due: number; period: number }): AddOnsPreviewResponse {
+  const due = amounts(PACK_REST, vat.due)
+  const monthly = amounts(89800, vat.period)
   return {
-    plan: 'pro',
+    plan: 'team',
     cycle: 'monthly',
-    current_quantity: 4,
-    quantity: 5,
+    current_add_ons: { ...ADD_ONS_NOW },
+    add_ons: { seats: 2, robot_packs: 2 },
     proration_date: PRORATION_DATE,
-    due_today: { ...due, lines: [line('charge', 'pro', 1, NOW, PERIOD_END, 1403)] },
+    due_today: { ...due, lines: [line('charge', packs(1), NOW, PERIOD_END, PACK_REST)] },
     monthly,
-    next_invoice: { ...monthly, at: PERIOD_END, lines: [line('period', 'pro', 5, PERIOD_END, '2027-02-02T00:00:00Z', 14500)] },
+    next_invoice: {
+      ...monthly,
+      at: PERIOD_END,
+      lines: [
+        line('period', BASE_TEAM, PERIOD_END, NEXT_PERIOD_END, 59800), line('period', seats(2), PERIOD_END, NEXT_PERIOD_END, 10000),
+        line('period', packs(2), PERIOD_END, NEXT_PERIOD_END, 20000),
+      ],
+    },
     tax,
     payment_method_label: PAYMENT_METHOD,
-    display: fixtureDisplay('add_robots', {
-      plan: 'pro', robots: 5, current_robots: 4, cycle: 'monthly', due_today_gross_cents: due.gross_cents, period_gross_cents: monthly.gross_cents,
-      from: PERIOD_END_DATE,
+    display: fixtureDisplay('add_add_ons', {
+      plan: 'team', add_ons: { seats: 2, robot_packs: 2 }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',
+      due_today_gross_cents: due.gross_cents, period_gross_cents: monthly.gross_cents, from: PERIOD_END_DATE,
     }),
   }
 }
 
-/** Germany, 19 %: `Add 1 robot and pay 16,70 €`. */
-export const robotsPreviewAddDe = addOneRobot(DE, { due: 267, period: 2755 })
+/** Germany, 19 %: `Add 10 robots and pay 57,58 €`. */
+export const addOnsPreviewAddDe = addOnePack(DE, { due: 919, period: 17062 })
 /** A Belgian company with a VAT ID: reverse charge, no VAT. */
-export const robotsPreviewAddReverseCharge = addOneRobot(REVERSE_CHARGE, { due: 0, period: 0 })
+export const addOnsPreviewAddReverseCharge = addOnePack(REVERSE_CHARGE, { due: 0, period: 0 })
 /** A Swiss company: not taxable in Germany. */
-export const robotsPreviewAddOutsideEu = addOneRobot(OUTSIDE_EU, { due: 0, period: 0 })
+export const addOnsPreviewAddOutsideEu = addOnePack(OUTSIDE_EU, { due: 0, period: 0 })
 
-/** 4 → 3 Pro robots: nothing today, the credit for the 15 days on the next invoice. */
-export const robotsPreviewRemove: RobotsPreviewResponse = {
-  plan: 'pro',
+/** One seat fewer: nothing today, the credit for the 15 days on the next invoice. */
+export const addOnsPreviewRemove: AddOnsPreviewResponse = {
+  plan: 'team',
   cycle: 'monthly',
-  current_quantity: 4,
-  quantity: 3,
+  current_add_ons: { ...ADD_ONS_NOW },
+  add_ons: { seats: 1, robot_packs: 1 },
   proration_date: PRORATION_DATE,
   due_today: { ...amounts(0, 0), lines: [] },
-  monthly: amounts(8700, 1653),
+  monthly: amounts(74800, 14212),
   next_invoice: {
-    ...amounts(7297, 1386),
+    ...amounts(72381, 13752),
     at: PERIOD_END,
-    lines: [line('credit', 'pro', 1, NOW, PERIOD_END, -1403), line('period', 'pro', 3, PERIOD_END, '2027-02-02T00:00:00Z', 8700)],
+    lines: [
+      line('credit', seats(1), NOW, PERIOD_END, -SEAT_REST), line('period', BASE_TEAM, PERIOD_END, NEXT_PERIOD_END, 59800),
+      line('period', seats(1), PERIOD_END, NEXT_PERIOD_END, 5000), line('period', packs(1), PERIOD_END, NEXT_PERIOD_END, 10000),
+    ],
   },
   tax: DE,
   payment_method_label: PAYMENT_METHOD,
-  display: fixtureDisplay('remove_robots', {
-    plan: 'pro', robots: 3, current_robots: 4, cycle: 'monthly', due_today_gross_cents: 0, period_gross_cents: 10353, from: PERIOD_END_DATE,
+  display: fixtureDisplay('remove_add_ons', {
+    plan: 'team', add_ons: { seats: 1, robot_packs: 1 }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',
+    due_today_gross_cents: 0, period_gross_cents: 89012, from: PERIOD_END_DATE,
   }),
 }
 
-export const robotsChangeRequestAdd: RobotsChangeRequest = {
-  quantity: 5, proration_date: PRORATION_DATE, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
+export const addOnsChangeRequestAdd: AddOnsChangeRequest = {
+  add_ons: { seats: 2, robot_packs: 2 }, proration_date: PRORATION_DATE, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
 }
 
-export const robotsChangeApplied: RobotsChangeResponse = { state: 'applied' }
-export const robotsChangeActionRequired: RobotsChangeResponse = {
+export const addOnsChangeApplied: AddOnsChangeResponse = { state: 'applied' }
+export const addOnsChangeActionRequired: AddOnsChangeResponse = {
   state: 'action_required', client_secret: CLIENT_SECRET_PAYMENT, publishable_key: PUBLISHABLE_KEY, hosted_invoice_url: HOSTED_INVOICE_URL,
 }
-export const robotsChangeFailed: RobotsChangeResponse = {
+export const addOnsChangeFailed: AddOnsChangeResponse = {
   state: 'failed', hosted_invoice_url: HOSTED_INVOICE_URL, decline_message: 'The bank declined it.',
 }
 
@@ -174,93 +202,124 @@ export const robotsRequestSent: RobotsRequestResponse = { state: 'sent', next_at
 export const robotsRequestAlreadySent: RobotsRequestResponse = { state: 'already_sent', next_at: '2026-12-19T07:42:00Z' }
 
 /*
- * --- Plan and cycle -------------------------------------------------------
+ * --- Tier and cycle -------------------------------------------------------
  */
 
-const keepPlus: PlanChangeKeep = {
-  robots: [], apps: [], app_users: [],
-  developers: ['2a3b4c5d-6e7f-4801-9a2b-3c4d5e6f7a80', '3b4c5d6e-7f80-4912-ab3c-4d5e6f7a8b91', '4c5d6e7f-8091-4a23-bc4d-5e6f7a8b9ca2'],
+const keepCore: PlanChangeKeep = {
+  robots: ['5c7e0a11-2b3c-4d5e-8f60-718293a4b5c6', '5c7e0a11-2b3c-4d5e-8f60-718293a4b5c7'],
+  apps: ['6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d7', '6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d8'],
+  app_users: [],
+  developers: ['2a3b4c5d-6e7f-4801-9a2b-3c4d5e6f7a80'],
 }
 
-export const planPreviewRequestUpgrade: PlanPreviewRequest = { plan: 'pro', cycle: 'monthly', operation_key: OPERATION_KEY }
-export const planPreviewRequestDowngrade: PlanPreviewRequest = { plan: 'plus', cycle: 'monthly', operation_key: OPERATION_KEY, keep: keepPlus }
+export const planPreviewRequestUpgrade: PlanPreviewRequest = { plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, operation_key: OPERATION_KEY }
+export const planPreviewRequestDowngrade: PlanPreviewRequest = {
+  plan: 'core', cycle: 'monthly', add_ons: { ...NO_ADD_ONS }, operation_key: OPERATION_KEY, keep: keepCore,
+}
 
-const common = { robots: 4, tax: DE, payment_method_label: PAYMENT_METHOD } as const
+const common = { tax: DE, payment_method_label: PAYMENT_METHOD } as const
+const teamMonthLines = (start: string, end: string): BillingPreviewLine[] => [
+  line('period', BASE_TEAM, start, end, 59800), line('period', seats(2), start, end, 10000), line('period', packs(1), start, end, 10000),
+]
 
-/** Plus → Pro, 2 robots (the Plus world): the difference for 15 days now, `Switch to Pro and pay 11,51 €`. */
+/** Core → Team with 2 more seats and 10 more robots (the Core world): the difference for 15 days now, `Switch to Team and pay 402,49 €`. */
 export const planPreviewUpgrade: PlanPreviewResponse = {
   ...common,
-  robots: 2,
-  current_plan: 'plus', current_cycle: 'monthly', plan: 'pro', cycle: 'monthly',
+  current_plan: 'core', current_cycle: 'monthly', current_add_ons: { ...NO_ADD_ONS }, plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW },
   effective: 'now', effective_at: NOW, proration_date: PRORATION_DATE,
-  due_today: { ...amounts(967, 184), lines: [line('credit', 'plus', 2, NOW, PERIOD_END, -1839), line('charge', 'pro', 2, NOW, PERIOD_END, 2806)] },
-  monthly: amounts(5800, 1102),
-  next_invoice: { ...amounts(5800, 1102), at: PERIOD_END, lines: [line('period', 'pro', 2, PERIOD_END, '2027-02-02T00:00:00Z', 5800)] },
+  due_today: {
+    ...amounts(33823, 6426),
+    lines: [
+      line('credit', BASE_CORE, NOW, PERIOD_END, -CORE_REST), line('charge', BASE_TEAM, NOW, PERIOD_END, TEAM_REST),
+      line('charge', seats(2), NOW, PERIOD_END, SEATS_2_REST), line('charge', packs(1), NOW, PERIOD_END, PACK_REST),
+    ],
+  },
+  monthly: amounts(79800, 15162),
+  next_invoice: { ...amounts(79800, 15162), at: PERIOD_END, lines: teamMonthLines(PERIOD_END, NEXT_PERIOD_END) },
   yearly_saving_net_cents: null, turns_off: null, over_limit: [],
   display: fixtureDisplay('change_plan', {
-    plan: 'pro', robots: 2, current_robots: 2, cycle: 'monthly', due_today_gross_cents: 1151, period_gross_cents: 6902, from: PERIOD_END_DATE,
+    plan: 'team', add_ons: { ...ADD_ONS_NOW }, current_add_ons: { ...NO_ADD_ONS }, cycle: 'monthly',
+    due_today_gross_cents: 40249, period_gross_cents: 94962, from: PERIOD_END_DATE,
   }),
 }
 
-/** Pro → Plus, 4 robots: nothing today, the credit on the next invoice; Pro's features go, 6 developers do not fit 5 seats. */
+/** Team → Core: nothing today, the credit on the next invoice; Team's features go, and 8 developers do not fit 3 seats. */
 export const planPreviewDowngrade: PlanPreviewResponse = {
   ...common,
-  current_plan: 'pro', current_cycle: 'monthly', plan: 'plus', cycle: 'monthly',
+  current_plan: 'team', current_cycle: 'monthly', current_add_ons: { ...ADD_ONS_NOW }, plan: 'core', cycle: 'monthly', add_ons: { ...NO_ADD_ONS },
   effective: 'now', effective_at: NOW, proration_date: PRORATION_DATE,
   due_today: { ...amounts(0, 0), lines: [] },
-  monthly: amounts(7600, 1444),
+  monthly: amounts(9900, 1881),
   next_invoice: {
-    ...amounts(5664, 1076),
+    ...amounts(-23923, -4545),
     at: PERIOD_END,
     lines: [
-      line('credit', 'pro', 4, NOW, PERIOD_END, -5613), line('charge', 'plus', 4, NOW, PERIOD_END, 3677),
-      line('period', 'plus', 4, PERIOD_END, '2027-02-02T00:00:00Z', 7600),
+      line('credit', BASE_TEAM, NOW, PERIOD_END, -TEAM_REST), line('credit', seats(2), NOW, PERIOD_END, -SEATS_2_REST),
+      line('credit', packs(1), NOW, PERIOD_END, -PACK_REST), line('charge', BASE_CORE, NOW, PERIOD_END, CORE_REST),
+      line('period', BASE_CORE, PERIOD_END, NEXT_PERIOD_END, 9900),
     ],
   },
   yearly_saving_net_cents: null,
-  turns_off: { deploy_tokens: 2, oidc_apps: 1, logo_apps: 2, require_two_factor: true, audit_export: true, history_days_after: 30 },
-  over_limit: ['seats'],
+  turns_off: { deploy_tokens: 2, oidc_apps: 1, logo_apps: 2, history_days_after: 30 },
+  over_limit: ['seats', 'robots', 'apps', 'app_users'],
   display: fixtureDisplay('change_plan', {
-    plan: 'plus', robots: 4, current_robots: 4, cycle: 'monthly', due_today_gross_cents: 0, period_gross_cents: 9044, from: PERIOD_END_DATE,
+    plan: 'core', add_ons: { ...NO_ADD_ONS }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',
+    due_today_gross_cents: 0, period_gross_cents: 11781, from: PERIOD_END_DATE,
   }),
 }
 
-/** Pro monthly → yearly, 4 robots: the year now, less the credit for the 15 days; 208,80 € a year saved. */
+/** Team monthly → yearly, add-ons kept: the year now, less the credit for the 15 days; 1.320 € a year saved. */
 export const planPreviewYearly: PlanPreviewResponse = {
   ...common,
-  current_plan: 'pro', current_cycle: 'monthly', plan: 'pro', cycle: 'yearly',
+  current_plan: 'team', current_cycle: 'monthly', current_add_ons: { ...ADD_ONS_NOW }, plan: 'team', cycle: 'yearly', add_ons: { ...ADD_ONS_NOW },
   effective: 'now', effective_at: NOW, proration_date: PRORATION_DATE,
-  due_today: { ...amounts(112707, 21414), lines: [line('credit', 'pro', 4, NOW, PERIOD_END, -5613), line('period', 'pro', 4, NOW, YEAR_END, 118320)] },
-  monthly: amounts(118320, 22481),
-  next_invoice: { ...amounts(118320, 22481), at: YEAR_END, lines: [line('period', 'pro', 4, YEAR_END, '2028-12-18T09:00:00Z', 118320)] },
-  yearly_saving_net_cents: 4 * PRO_MONTH * 12 - 118320,
+  due_today: {
+    ...amounts(786987, 149528),
+    lines: [
+      line('credit', BASE_TEAM, NOW, PERIOD_END, -TEAM_REST), line('credit', seats(2), NOW, PERIOD_END, -SEATS_2_REST),
+      line('credit', packs(1), NOW, PERIOD_END, -PACK_REST), line('period', BASE_TEAM, NOW, YEAR_END, 585600),
+      line('period', seats(2), NOW, YEAR_END, 120000), line('period', packs(1), NOW, YEAR_END, 120000),
+    ],
+  },
+  monthly: amounts(825600, 156864),
+  next_invoice: {
+    ...amounts(825600, 156864),
+    at: YEAR_END,
+    lines: [
+      line('period', BASE_TEAM, YEAR_END, '2028-12-18T09:00:00Z', 585600), line('period', seats(2), YEAR_END, '2028-12-18T09:00:00Z', 120000),
+      line('period', packs(1), YEAR_END, '2028-12-18T09:00:00Z', 120000),
+    ],
+  },
+  yearly_saving_net_cents: 12 * 79800 - 825600,
   turns_off: null, over_limit: [],
   display: fixtureDisplay('change_cycle', {
-    plan: 'pro', robots: 4, current_robots: 4, cycle: 'yearly', due_today_gross_cents: 134121, period_gross_cents: 140801, from: YEAR_END_DATE,
+    plan: 'team', add_ons: { ...ADD_ONS_NOW }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'yearly',
+    due_today_gross_cents: 936515, period_gross_cents: 982464, from: YEAR_END_DATE,
   }),
 }
 
 const YEARLY_PERIOD_END = '2027-11-02T00:00:00Z'
 
-/** Pro yearly → monthly, 4 robots: at the paid year's end, nothing today. */
+/** Team yearly → monthly, add-ons kept: at the paid year's end, nothing today. */
 export const planPreviewMonthly: PlanPreviewResponse = {
   ...common,
-  current_plan: 'pro', current_cycle: 'yearly', plan: 'pro', cycle: 'monthly',
+  current_plan: 'team', current_cycle: 'yearly', current_add_ons: { ...ADD_ONS_NOW }, plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW },
   effective: 'period_end', effective_at: YEARLY_PERIOD_END, proration_date: null,
   due_today: { ...amounts(0, 0), lines: [] },
-  monthly: amounts(11600, 2204),
-  next_invoice: { ...amounts(11600, 2204), at: YEARLY_PERIOD_END, lines: [line('period', 'pro', 4, YEARLY_PERIOD_END, '2027-12-02T00:00:00Z', 11600)] },
+  monthly: amounts(79800, 15162),
+  next_invoice: { ...amounts(79800, 15162), at: YEARLY_PERIOD_END, lines: teamMonthLines(YEARLY_PERIOD_END, '2027-12-02T00:00:00Z') },
   yearly_saving_net_cents: null, turns_off: null, over_limit: [],
   display: fixtureDisplay('change_cycle', {
-    plan: 'pro', robots: 4, current_robots: 4, cycle: 'monthly', due_today_gross_cents: 0, period_gross_cents: 13804, from: '2027-11-02',
+    plan: 'team', add_ons: { ...ADD_ONS_NOW }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',
+    due_today_gross_cents: 0, period_gross_cents: 94962, from: '2027-11-02',
   }),
 }
 
 export const planChangeConfirmRequestUpgrade: PlanChangeConfirmRequest = {
-  plan: 'pro', cycle: 'monthly', proration_date: PRORATION_DATE, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
+  plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, proration_date: PRORATION_DATE, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
 }
 export const planChangeConfirmRequestMonthly: PlanChangeConfirmRequest = {
-  plan: 'pro', cycle: 'monthly', proration_date: null, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
+  plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, proration_date: null, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
 }
 
 export const planChangeApplied: PlanChangeConfirmResponse = { state: 'applied' }
@@ -271,39 +330,26 @@ export const planChangeActionRequired: PlanChangeConfirmResponse = {
 export const planChangeFailed: PlanChangeConfirmResponse = { state: 'failed', hosted_invoice_url: null, decline_message: null }
 
 /*
- * --- Cancel, resume, move to Basic ---------------------------------------
+ * --- Cancel and resume ----------------------------------------------------
  */
 
-const keepBasic: PlanChangeKeep = {
-  robots: ['5c7e0a11-2b3c-4d5e-8f60-718293a4b5c6'], apps: ['6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d7'], app_users: [], developers: [],
-}
+export const cancelPreviewRequestTeam: CancelPreviewRequest = { operation_key: OPERATION_KEY }
 
-export const cancelPreviewRequestPro: CancelPreviewRequest = { operation_key: OPERATION_KEY, keep: keepBasic }
-/** An org that fits Basic cancels without a choice of what stays. */
-export const cancelPreviewRequestWithinBasic: CancelPreviewRequest = { operation_key: OPERATION_KEY, keep: null }
-
-/** Pro ends on Jan 2: Basic keeps 1 robot, 1 app, 10 app users and 7 days of history. */
-export const cancelPreviewPro: CancelPreviewResponse = {
-  plan: 'pro',
+/** Team ends on Jan 2: the org is locked then and kept until Feb 1. */
+export const cancelPreviewTeam: CancelPreviewResponse = {
+  plan: 'team',
   ends_at: PERIOD_END,
-  basic_limits: { ...PLANS.basic.limits },
-  turns_off: { deploy_tokens: 2, oidc_apps: 1, logo_apps: 2, require_two_factor: true, audit_export: true, history_days_after: 7 },
-  over_limit: ['seats', 'robots', 'apps', 'app_users'],
+  kept_until: PLAN_ENDED_KEPT_UNTIL,
   display: fixtureDisplay('cancel', {
-    plan: 'pro', robots: 4, current_robots: 4, cycle: 'monthly', due_today_gross_cents: 0, period_gross_cents: 0, from: PERIOD_END_DATE,
+    plan: 'team', add_ons: { ...ADD_ONS_NOW }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',
+    due_today_gross_cents: 0, period_gross_cents: 0, from: PERIOD_END_DATE,
   }),
 }
 
-/** Pro ends on Jan 2 for an org within Basic's limits (1 robot, 1 developer, 1 app in use): nothing to choose. */
-export const cancelPreviewWithinBasic: CancelPreviewResponse = {
-  ...cancelPreviewPro,
-  over_limit: [],
-}
-
-export const billingCancelRequestPro: BillingCancelRequest = { operation_key: OPERATION_KEY, keep: keepBasic, confirmation_proof: PROOF }
-export const billingCancelResponsePro: BillingCancelResponse = { ends_at: PERIOD_END }
-export const billingResumeRequestPro: BillingResumeRequest = { operation_key: OPERATION_KEY }
-/** `Keep Pro`: the scheduled cancellation is released. */
+export const billingCancelRequestTeam: BillingCancelRequest = { operation_key: OPERATION_KEY, confirmation_proof: PROOF }
+export const billingCancelResponseTeam: BillingCancelResponse = { ends_at: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL }
+export const billingResumeRequestTeam: BillingResumeRequest = { operation_key: OPERATION_KEY }
+/** `Keep Team`: the scheduled cancellation is released. */
 export const billingResumeReleasedCancellation: BillingResumeResponse = { released: 'cancellation' }
 /** `Keep yearly`: the scheduled switch to monthly is released. */
 export const billingResumeReleasedSwitch: BillingResumeResponse = { released: 'switch_to_monthly' }
@@ -314,30 +360,22 @@ export const changeDiscarded: ChangeDiscardResponse = { state: 'discarded' }
 /** `POST /api/billing/change/discard`: no change waited (paid, discarded or lapsed meanwhile). */
 export const changeNothingWaiting: ChangeDiscardResponse = { state: 'nothing_waiting' }
 
-const CHANGE_ID = 'd1e2f3a4-1355-4b5c-8d6e-7f8091a2b3c4'
-
-/** Locked, keeping Basic: `Delete the rest and stay on Basic`. */
-export const planChangePrepareKeepBasic: PlanChangePrepareResponse = {
-  change_id: CHANGE_ID,
-  display: fixtureDisplay('keep_basic', {
-    plan: 'basic', robots: 1, current_robots: 4, cycle: null, due_today_gross_cents: 0, period_gross_cents: 0, from: '2027-01-16',
-  }, CHANGE_ID),
-}
-
 export const billingPortalResponseOk: BillingPortalResponse = { url: PORTAL_URL }
 
 /*
  * --- Refusals --------------------------------------------------------------
  */
 
-export const billingConflictBelowRobotsInUse: BillingConflictDetails = { field: 'quantity', rule: 'below_robots_in_use', robots_in_use: 4 }
+/** Two robot packs fewer would leave 15 robots for the 22 in use. */
+export const billingConflictBelowInUse: BillingConflictDetails = { field: 'add_ons', rule: 'below_in_use', limit: 'robots', used: 22 }
 export const billingConflictPreviewStale: BillingConflictDetails = { field: 'confirmation_proof', rule: 'preview_stale' }
-/** Plus yearly → Pro monthly in one request: two changes, refused. */
+/** Team yearly → Core monthly in one request: two changes, refused. */
 export const billingConflictOneChangeAtATime: BillingConflictDetails = { field: 'cycle', rule: 'one_change_at_a_time' }
 /** The portal before the first purchase: no Stripe Customer yet. */
 export const billingConflictNoCustomer: BillingConflictDetails = { field: 'org', rule: 'no_customer' }
-export const robotsAbovePlanMax: RobotsAbovePlanMaxDetails = { max: 100, requested: 101 }
-export const planLimitRobots: PlanLimitDetails = { limit: 'robots', used: 4, max: 4, plan: 'pro', lifted_by: { plan: 'enterprise' }, way_out: 'add_robot' }
-export const planLimitAppUsersPlus: PlanLimitDetails = { limit: 'app_users', used: 50, max: 50, plan: 'plus', lifted_by: { plan: 'pro' }, way_out: 'upgrade_pro' }
-export const planLimitSeatsPro: PlanLimitDetails = { limit: 'seats', used: 25, max: 25, plan: 'pro', lifted_by: { plan: 'enterprise' }, way_out: 'enterprise' }
+/** Add-ons on Core. */
+export const billingConflictNotSold: BillingConflictDetails = { field: 'add_ons', rule: 'not_sold' }
+export const planLimitRobotsTeam: PlanLimitDetails = { limit: 'robots', used: 35, max: 35, plan: 'team', lifted_by: { plan: 'enterprise' }, way_out: 'add_on' }
+export const planLimitAppUsersCore: PlanLimitDetails = { limit: 'app_users', used: 50, max: 50, plan: 'core', lifted_by: { plan: 'team' }, way_out: 'tier' }
+export const planLimitAppsTeam: PlanLimitDetails = { limit: 'apps', used: 10, max: 10, plan: 'team', lifted_by: { plan: 'enterprise' }, way_out: 'enterprise' }
 export const stripeUnavailable: PaymentProviderUnavailableDetails = { provider: 'stripe', status: null }

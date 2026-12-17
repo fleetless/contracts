@@ -477,7 +477,7 @@
         "legal_offer_unavailable"
       ],
       "transport": "http",
-      "notes": "Cache-Control: no-store. Any authenticated org member may read notices; support is read-only. No proof or decision rights are returned. Newest first; default limit 50, maximum 100, canonical decimal strings only. Cursor is canonical unpadded base64url of UTF-8 JSON {v:1,created_at:UTC,id:UUID} in that key order, scoped by Cloud to the active org. Terms notices expose the published deadline and developer access state for Basic and paid orgs. The authenticated offer read stays reachable for a Terms-suspended org so an Owner can recover the acceptance path."
+      "notes": "Cache-Control: no-store. Any authenticated org member may read notices; support is read-only. No proof or decision rights are returned. Newest first; default limit 50, maximum 100, canonical decimal strings only. Cursor is canonical unpadded base64url of UTF-8 JSON {v:1,created_at:UTC,id:UUID} in that key order, scoped by Cloud to the active org. Terms notices expose the published deadline and developer access state for every organization, on the trial or on a tier. The authenticated offer read stays reachable for a Terms-suspended org so an Owner can recover the acceptance path."
     },
     {
       "method": "POST",
@@ -510,7 +510,7 @@
         "legal_offer_unavailable"
       ],
       "transport": "http",
-      "notes": "Cache-Control: no-store. Real Owner only; support and synthetic identities cannot receive a proof. Display alone makes no decision. Cloud stores the complete snapshot and a hash of the 32-byte proof for at most ten minutes, bound to Owner, org, offer revision and operation key. Terms-suspended Owners can still read the offer and create an accept-only proof. Pending displays permit decline before the deadline; at or after the deadline decline_label is null and the changed consequence requires a fresh proof. Both Basic and paid Terms offers use their published deadline. An expired proof, withdrawn or changed offer requires a fresh display; the deadline alone never expires Terms acceptance. Unknown/foreign offers return 404. target_state_conflict uses legalOfferConflictDetails."
+      "notes": "Cache-Control: no-store. Real Owner only; support and synthetic identities cannot receive a proof. Display alone makes no decision. Cloud stores the complete snapshot and a hash of the 32-byte proof for at most ten minutes, bound to Owner, org, offer revision and operation key. Terms-suspended Owners can still read the offer and create an accept-only proof. Pending displays permit decline before the deadline; at or after the deadline decline_label is null and the changed consequence requires a fresh proof. Every Terms offer uses its published deadline, on the trial and on every tier. An expired proof, withdrawn or changed offer requires a fresh display; the deadline alone never expires Terms acceptance. Unknown/foreign offers return 404. target_state_conflict uses legalOfferConflictDetails."
     },
     {
       "method": "POST",
@@ -698,7 +698,7 @@
         "deploy_token_name_taken"
       ],
       "transport": "http",
-      "notes": "A token reads, saves, validates and publishes the configuration of its robots, and nothing else. `token` is the only moment the value exists outside the caller's hands: it is never listed, never logged and never in the audit. Expiry is required: `expires_in_days` or `expires_at`, at most 365 days, 90 when the body names neither. A robot of another organization is `404 not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Pro and Enterprise; Basic and Plus `403 plan_required`."
+      "notes": "A token reads, saves, validates and publishes the configuration of its robots, and nothing else. `token` is the only moment the value exists outside the caller's hands: it is never listed, never logged and never in the audit. Expiry is required: `expires_in_days` or `expires_at`, at most 365 days, 90 when the body names neither. A robot of another organization is `404 not_found`. At most 20 live tokens: the 21st is `409 deploy_token_limit_reached` with `{ limit, count }`. Team and Enterprise; Core and the trial `403 plan_required`."
     },
     {
       "method": "PATCH",
@@ -763,7 +763,7 @@
         "not_found"
       ],
       "transport": "http",
-      "notes": "The old value stops working at once, and a new expiry period of the same length starts. An expired token may be rotated; a revoked one may not. Pro and Enterprise; Basic and Plus `403 plan_required`."
+      "notes": "The old value stops working at once, and a new expiry period of the same length starts. An expired token may be rotated; a revoked one may not. Team and Enterprise; Core and the trial `403 plan_required`."
     },
     {
       "method": "DELETE",
@@ -996,7 +996,7 @@
         "validation_error"
       ],
       "transport": "http",
-      "notes": "Answers `text/csv; charset=utf-8` with a `Content-Disposition` attachment, not JSON — so it has no response schema. `AUDIT_CSV_COLUMNS` names the columns and their order. Takes the same filters as `GET /api/audit` but refuses `before_seq` and `limit` with `400 validation_error`: an export is not a page, it is everything the filter matches up to a fixed row ceiling. `403 plan_required` (`planRequiredDetails`, feature `audit_export`) below Pro."
+      "notes": "Answers `text/csv; charset=utf-8` with a `Content-Disposition` attachment, not JSON — so it has no response schema. `AUDIT_CSV_COLUMNS` names the columns and their order. Takes the same filters as `GET /api/audit` but refuses `before_seq` and `limit` with `400 validation_error`: an export is not a page, it is everything the filter matches up to a fixed row ceiling. Every tier has the export, the trial too; `403 plan_required` (`planRequiredDetails`, feature `audit_export`) answers only where a tier lacks it."
     },
     {
       "method": "POST",
@@ -1869,7 +1869,7 @@
         "idp_unavailable"
       ],
       "transport": "http",
-      "notes": "**Discovery runs before the row is written**, so a provider that cannot work is refused while the developer is looking at the form rather than a week later in an app user's failed sign-in. `502 idp_unavailable` is an issuer that could not be reached and may work on a retry; `422 provider_misconfigured` is one that answered with something unusable — not a discovery document, an `issuer` disagreeing with the configured one, or an `authorization_endpoint`, `token_endpoint` or `jwks_uri` that is not an http(s) URL — and will answer the same until somebody changes the configuration. That is the whole reason the two codes are separate: one says wait, the other says fix it. \n\nThe issuer is **shape-checked** by `idpIssuer` (http(s), no credentials, query or fragment) and that is not the SSRF defence: it cannot tell a loopback dev provider from a loopback database, and the real check refuses loopback, link-local and private ranges at the fetch itself. `409 duplicate_slug` is a slug this app already uses — slugs are unique per app and immutable, since linked identities are keyed by them. `404 not_found` is the app. **The client secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro."
+      "notes": "**Discovery runs before the row is written**, so a provider that cannot work is refused while the developer is looking at the form rather than a week later in an app user's failed sign-in. `502 idp_unavailable` is an issuer that could not be reached and may work on a retry; `422 provider_misconfigured` is one that answered with something unusable — not a discovery document, an `issuer` disagreeing with the configured one, or an `authorization_endpoint`, `token_endpoint` or `jwks_uri` that is not an http(s) URL — and will answer the same until somebody changes the configuration. That is the whole reason the two codes are separate: one says wait, the other says fix it. \n\nThe issuer is **shape-checked** by `idpIssuer` (http(s), no credentials, query or fragment) and that is not the SSRF defence: it cannot tell a loopback dev provider from a loopback database, and the real check refuses loopback, link-local and private ranges at the fetch itself. `409 duplicate_slug` is a slug this app already uses — slugs are unique per app and immutable, since linked identities are keyed by them. `404 not_found` is the app. **The client secret goes in here and comes back out of nothing**: not this answer, not the read, not an audit detail. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Team."
     },
     {
       "method": "GET",
@@ -1939,7 +1939,7 @@
         "idp_unavailable"
       ],
       "transport": "http",
-      "notes": "**`slug` is not in the body and offering it is a `400 validation_error`** naming the field, because the request is strict: the slug is in the path and is what `app_user_identities` rows are keyed by, so a rename would orphan every linked account. An answer that ignored it silently is the failure `updateAppRequest` was made strict to avoid. \n\n**`client_secret` absent means keep the stored one**, so a routine scope edit need not put the secret back on the wire. Changing the issuer re-runs discovery, which is why this route carries the same `422 provider_misconfigured` and `502 idp_unavailable` the create does — and identities linked under the old issuer keep their `(provider, subject)` key rather than being re-resolved. `409 duplicate_slug` is absent because the one field that could collide cannot be written here. Turning `enabled` off keeps the row and its linked identities: the provider disappears from `GET /api/client/providers` and a start answers `provider_disabled`. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Pro."
+      "notes": "**`slug` is not in the body and offering it is a `400 validation_error`** naming the field, because the request is strict: the slug is in the path and is what `app_user_identities` rows are keyed by, so a rename would orphan every linked account. An answer that ignored it silently is the failure `updateAppRequest` was made strict to avoid. \n\n**`client_secret` absent means keep the stored one**, so a routine scope edit need not put the secret back on the wire. Changing the issuer re-runs discovery, which is why this route carries the same `422 provider_misconfigured` and `502 idp_unavailable` the create does — and identities linked under the old issuer keep their `(provider, subject)` key rather than being re-resolved. `409 duplicate_slug` is absent because the one field that could collide cannot be written here. Turning `enabled` off keeps the row and its linked identities: the provider disappears from `GET /api/client/providers` and a start answers `provider_disabled`. `403 plan_required` (`planRequiredDetails`, feature `app_oidc`) below Team."
     },
     {
       "method": "DELETE",
@@ -2185,7 +2185,7 @@
         "logo_draw_unavailable"
       ],
       "transport": "http",
-      "notes": "The body is the **raw image**, not JSON, so it has no request schema: `Content-Type` is one of `HOSTED_LOGO_TYPES` (`image/png`, `image/svg+xml`) and anything else is `415 unsupported_media_type`. At most `HOSTED_LOGO_MAX_BYTES` (512 KB); a larger body, or one that is not the image its type names, is `400 validation_error`. A new logo replaces the stored one. The hosted pages load it from `hosted_logo_url` as an image only, and the cloud serves an SVG sandboxed, so a script inside one never runs. \n\n**Each upload is also drawn once**, into the small picture the app's mails show, and a logo that cannot be drawn is `400 validation_error`. Drawing costs the server, so uploads are limited per organization: five at once, then one a minute, answering `429 rate_limited` with `retry_after_ms`. When too many logos already wait to be drawn on the server, or the drawing itself fails, the answer is `503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work. `403 plan_required` (`planRequiredDetails`, feature `hosted_logo`) below Pro."
+      "notes": "The body is the **raw image**, not JSON, so it has no request schema: `Content-Type` is one of `HOSTED_LOGO_TYPES` (`image/png`, `image/svg+xml`) and anything else is `415 unsupported_media_type`. At most `HOSTED_LOGO_MAX_BYTES` (512 KB); a larger body, or one that is not the image its type names, is `400 validation_error`. A new logo replaces the stored one. The hosted pages load it from `hosted_logo_url` as an image only, and the cloud serves an SVG sandboxed, so a script inside one never runs. \n\n**Each upload is also drawn once**, into the small picture the app's mails show, and a logo that cannot be drawn is `400 validation_error`. Drawing costs the server, so uploads are limited per organization: five at once, then one a minute, answering `429 rate_limited` with `retry_after_ms`. When too many logos already wait to be drawn on the server, or the drawing itself fails, the answer is `503 logo_draw_unavailable`: nothing was stored, the logo in place stays, and retrying shortly may work. `403 plan_required` (`planRequiredDetails`, feature `hosted_logo`) below Team."
     },
     {
       "method": "DELETE",
@@ -3587,7 +3587,7 @@
       "method": "GET",
       "path": "/waitlist-invite/:token",
       "section": "developer-auth",
-      "summary": "Starts invite-bound console sign-up for a new Basic organization.",
+      "summary": "Starts invite-bound console sign-up for a new organization.",
       "audience": "internal",
       "auth": "none",
       "rateLimited": true,
@@ -3606,7 +3606,7 @@
         "rate_limited"
       ],
       "transport": "http",
-      "notes": "Exchanges a valid seven-day invitation for a short-lived browser-proof cookie, then redirects with `303` into console sign-up. The response uses `Cache-Control: no-store` and `Referrer-Policy: no-referrer`; no caller-supplied redirect is accepted. Invalid, expired, used, declined or replaced links render the same `410` page; the per-IP backstop answers `429 rate_limited`. Only the invited normalized email address may register a new Basic organization under `SIGNUP_MODE=closed`, and the signup code still proves control of that address. Every step rechecks the unspent generation, expiry and address; re-inviting immediately invalidates the old link and any signup it started. The GET does not consume the invitation: final organization/Owner creation, waiting-list transition and single-use consumption share one transaction. The interaction binds the invitation id/generation, never the raw token. Tokens, proof values and recipient links stay out of the directory, logs and operator responses. Team invitations through `/accept-invite/:token` still join an existing organization."
+      "notes": "Exchanges a valid seven-day invitation for a short-lived browser-proof cookie, then redirects with `303` into console sign-up. The response uses `Cache-Control: no-store` and `Referrer-Policy: no-referrer`; no caller-supplied redirect is accepted. Invalid, expired, used, declined or replaced links render the same `410` page; the per-IP backstop answers `429 rate_limited`. Only the invited normalized email address may register a new organization under `SIGNUP_MODE=closed`, and the signup code still proves control of that address. Every step rechecks the unspent generation, expiry and address; re-inviting immediately invalidates the old link and any signup it started. The GET does not consume the invitation: final organization/Owner creation, waiting-list transition and single-use consumption share one transaction. The interaction binds the invitation id/generation, never the raw token. Tokens, proof values and recipient links stay out of the directory, logs and operator responses. Team invitations through `/accept-invite/:token` still join an existing organization."
     },
     {
       "method": "GET",
@@ -3629,7 +3629,7 @@
       "response": null,
       "errors": [],
       "transport": "http",
-      "notes": "HTML: the email field and `Email me a code`, the first of three steps — email, code, organization. While the deployment runs in closed beta this renders the \"sign-up is closed\" card at `403` instead, keeping the interaction alive and pointing back at sign-in and the waiting list — the person may well already have an account. Under `SIGNUP_MODE=closed`, only a valid invite-bound interaction may continue for the invited normalized email address and a new Basic organization. Each step rechecks its unspent invitation generation, expiry and address; ordinary public sign-up remains refused."
+      "notes": "HTML: the email field and `Email me a code`, the first of three steps — email, code, organization. While the deployment runs in closed beta this renders the \"sign-up is closed\" card at `403` instead, keeping the interaction alive and pointing back at sign-in and the waiting list — the person may well already have an account. Under `SIGNUP_MODE=closed`, only a valid invite-bound interaction may continue for the invited normalized email address and a new organization. Each step rechecks its unspent invitation generation, expiry and address; ordinary public sign-up remains refused."
     },
     {
       "method": "POST",
@@ -3703,7 +3703,7 @@
         "email_taken"
       ],
       "transport": "http",
-      "notes": "The form carries `org_name` only. The org and its founding Owner are created in one transaction, and only after the code step confirmed the address. Both steps before must have run in **this** browser: a missing or mismatched proof cookie is `401 wrong_browser` and the person is sent back to step one. `409 email_taken` when the address was taken meanwhile. A browser form post gets a `303` to the console callback; a JSON caller gets `redirect_to` at `200`. This is the only way an organisation is created: `POST /api/auth/signup` is gone, because without a password it would hand a session to anybody who names an address. Under `SIGNUP_MODE=closed`, only a valid invite-bound interaction may create a new Basic organization for the invited normalized email address. Rechecking the unspent invitation generation, expiry and address, creating the org/Owner, transitioning the waiting-list entry and consuming the invitation happen in that same transaction. Ordinary public sign-up still answers `403 signup_closed`."
+      "notes": "The form carries `org_name` only. The org and its founding Owner are created in one transaction, and only after the code step confirmed the address. Both steps before must have run in **this** browser: a missing or mismatched proof cookie is `401 wrong_browser` and the person is sent back to step one. `409 email_taken` when the address was taken meanwhile. A browser form post gets a `303` to the console callback; a JSON caller gets `redirect_to` at `200`. This is the only way an organisation is created: `POST /api/auth/signup` is gone, because without a password it would hand a session to anybody who names an address. Under `SIGNUP_MODE=closed`, only a valid invite-bound interaction may create a new organization for the invited normalized email address. Rechecking the unspent invitation generation, expiry and address, creating the org/Owner, transitioning the waiting-list entry and consuming the invitation happen in that same transaction. Ordinary public sign-up still answers `403 signup_closed`."
     },
     {
       "method": "POST",
@@ -4915,7 +4915,7 @@
         "not_found"
       ],
       "transport": "http",
-      "notes": "Answers `{ \"providers\": [{ slug, name }, …] }` and **nothing else**: the issuer, the client id, the scopes and the linking policy are management-side facts, and this route is public. An app with no provider answers an empty array, which is the state of an app that offers password login alone; a **disabled** provider is not a button that refuses, it is a button that is not there, and below Pro (feature `app_oidc`) the array is empty whatever each provider's flag says. \n\n`404 not_found` is the app identifier and can be nothing else — the answer does not vary by person, so there is no address here to be silent about. **Not rate limited**, unlike the rest of the public client family: it reads back two strings of the developer's own public configuration, an app's login page calls it on every render, and there is nothing behind it to enumerate. The limiter on `start` is where the cost of this flow actually is."
+      "notes": "Answers `{ \"providers\": [{ slug, name }, …] }` and **nothing else**: the issuer, the client id, the scopes and the linking policy are management-side facts, and this route is public. An app with no provider answers an empty array, which is the state of an app that offers password login alone; a **disabled** provider is not a button that refuses, it is a button that is not there, and below Team (feature `app_oidc`) the array is empty whatever each provider's flag says. \n\n`404 not_found` is the app identifier and can be nothing else — the answer does not vary by person, so there is no address here to be silent about. **Not rate limited**, unlike the rest of the public client family: it reads back two strings of the developer's own public configuration, an app's login page calls it on every render, and there is nothing behind it to enumerate. The limiter on `start` is where the cost of this flow actually is."
     },
     {
       "method": "GET",
@@ -4946,7 +4946,7 @@
         "idp_unavailable"
       ],
       "transport": "http",
-      "notes": "**Every refusal here is JSON, answered before any redirect** — the `apiError` envelope, not the `?error=` redirect the callback uses. The difference is the open-redirect discipline: the callback knows a `redirect_uri` this route has already confirmed, and this route does not, so sending a browser anywhere on the strength of an unvalidated parameter is the attack rather than the error report. `400 invalid_redirect_uri` is a malformed target or an origin outside the app's `allowed_origins`, and it is checked **first**. \n\n`404 not_found` is an unknown `app_identifier` or a slug this app does not carry; `403 provider_disabled` is a slug it carries with `enabled` off, or any slug it carries while the org is below Pro (feature `app_oidc`), which is a distinction a developer's own page can render as \"temporarily off\" rather than \"gone\". `422 provider_misconfigured` and `502 idp_unavailable` are the provider's discovery failing the two ways the create route already describes. \n\n**The app runs its own PKCE against Fleetless here**, which is a second exchange independent of the one Fleetless runs against the identity provider: `code_challenge` binds the one-time code the callback returns to a verifier only the app's page holds. `state` comes back unchanged on the success redirect and on the error redirect alike. Rate limited per ip, because this is the unauthenticated door that makes Fleetless fetch a remote system."
+      "notes": "**Every refusal here is JSON, answered before any redirect** — the `apiError` envelope, not the `?error=` redirect the callback uses. The difference is the open-redirect discipline: the callback knows a `redirect_uri` this route has already confirmed, and this route does not, so sending a browser anywhere on the strength of an unvalidated parameter is the attack rather than the error report. `400 invalid_redirect_uri` is a malformed target or an origin outside the app's `allowed_origins`, and it is checked **first**. \n\n`404 not_found` is an unknown `app_identifier` or a slug this app does not carry; `403 provider_disabled` is a slug it carries with `enabled` off, or any slug it carries while the org is below Team (feature `app_oidc`), which is a distinction a developer's own page can render as \"temporarily off\" rather than \"gone\". `422 provider_misconfigured` and `502 idp_unavailable` are the provider's discovery failing the two ways the create route already describes. \n\n**The app runs its own PKCE against Fleetless here**, which is a second exchange independent of the one Fleetless runs against the identity provider: `code_challenge` binds the one-time code the callback returns to a verifier only the app's page holds. `state` comes back unchanged on the success redirect and on the error redirect alike. Rate limited per ip, because this is the unauthenticated door that makes Fleetless fetch a remote system."
     },
     {
       "method": "GET",
@@ -6966,7 +6966,7 @@
       "method": "GET",
       "path": "/api/org/plan",
       "section": "org",
-      "summary": "Reads the org's plan: its robots paid for, limits, usage, features and any change already queued.",
+      "summary": "Reads the org's tier: its add-ons, limits, usage, features, trial, lock and any change already queued.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -6982,7 +6982,7 @@
         "token_revoked"
       ],
       "transport": "http",
-      "notes": "The one read every feature gate and upgrade prompt draws from — nothing else computes `limits` on its own. `limits` is already the effective ceiling: the plan's at `robots_paid`, with the operator's asset storage override in its place. `usage` is counted fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook last wrote it. `switch` is present only for an organization still on the beta."
+      "notes": "The one read every feature gate and upgrade prompt draws from — nothing else computes `limits` on its own. `limits` is already the effective ceiling: the tier's with the add-ons on top, Enterprise's by contract, with the operator's override in its place. `usage` is counted fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook last wrote it. `trial` names when the trial ends, and `lock.kept_until` until when a locked org is kept before it is deleted (`null` for a lock Fleetless set itself): both are instants the server worked out, so no client adds up days."
     },
     {
       "method": "GET",
@@ -7010,7 +7010,7 @@
       "method": "GET",
       "path": "/api/limits",
       "section": "org",
-      "summary": "Reads each limit of the org's plan with its usage, the 80 % flag and the way out.",
+      "summary": "Reads each limit of the org's tier with its usage, the 80 % flag and the way out.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7026,131 +7026,13 @@
         "token_revoked"
       ],
       "transport": "http",
-      "notes": "One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `add_robot` for the robots only, `upgrade_pro` on Basic and Plus, `enterprise` on Pro (`limitWayOutFor`). `by_app` splits collection storage by app. Owners and developers read the same answer; nothing here requests or raises a limit."
-    },
-    {
-      "method": "POST",
-      "path": "/api/org/plan/change/prepare",
-      "section": "org",
-      "summary": "Prepares a move to Basic and its C.4 display.",
-      "audience": "developer",
-      "auth": "developer",
-      "rateLimited": false,
-      "ownerTier": true,
-      "status": 200,
-      "params": [],
-      "query": null,
-      "request": "plan-change-prepare-request",
-      "response": "plan-change-prepare-response",
-      "errors": [
-        "unauthorized",
-        "token_expired",
-        "token_revoked",
-        "tier_required",
-        "forbidden",
-        "support_forbidden",
-        "validation_error",
-        "plan_limit",
-        "target_state_conflict",
-        "plan_purchase_closed",
-        "legal_acceptance_required",
-        "billing_unavailable"
-      ],
-      "transport": "http",
-      "notes": "Owner only, and **Basic only**: a locked org that keeps Basic, or a beta org's choice before the switch; the display is `keep_basic`. Locked for `payment`: the open invoice is voided and the subscription cancelled now. Locked for `plan_ended` (the plan ended, by cancellation or at the VAT ID deadline, without a stored choice while the org uses more than Basic allows): the org is already on Basic with no invoice open, and the choice of what stays lifts the lock. A paying org cancels through `POST /api/billing/cancel` and changes plans through `POST /api/billing/plan`; here it answers `409 target_state_conflict` with rule `not_locked`. Persists a prepared change and a short-lived display without changing the plan. A same-key, same-input retry while undecided returns the same `change_id` with a fresh display. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed for the org, before the body is checked. `503 billing_unavailable` when the display cannot be stored durably."
-    },
-    {
-      "method": "PUT",
-      "path": "/api/org/plan/change",
-      "section": "org",
-      "summary": "Confirms a prepared move to Basic with its C.4 proof.",
-      "audience": "developer",
-      "auth": "developer",
-      "rateLimited": false,
-      "ownerTier": true,
-      "status": 200,
-      "params": [],
-      "query": null,
-      "request": "plan-change-request",
-      "response": "org-plan",
-      "errors": [
-        "unauthorized",
-        "token_expired",
-        "token_revoked",
-        "tier_required",
-        "forbidden",
-        "support_forbidden",
-        "validation_error",
-        "not_found",
-        "plan_limit",
-        "target_state_conflict",
-        "plan_purchase_closed",
-        "legal_acceptance_required",
-        "billing_unavailable",
-        "payment_provider_unavailable"
-      ],
-      "transport": "http",
-      "notes": "Owner tier, Basic only: requires the prepare's `confirmation_proof` and the same `operation_key` and `keep`. A locked org lands on Basic at once: the Stripe subscription is cancelled now, its open invoice voided, and everything of a kind not named in `keep` is deleted. A beta org's choice takes effect at the switch date. An owner is never named in `keep` and always stays, but counts against Basic's `seats`; `409 plan_limit` names whichever limit `keep` still exceeds. `cancellation_reason` (at most 500 characters) is idempotency metadata, not evidence. An exact replay returns the original result; a changed reason with the same key conflicts before effect. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. `404 not_found` when no prepared change has the `change_id`. A target other than Basic answers `403 plan_purchase_closed` while paid plans are closed, as the prepare does. `503 billing_unavailable` when the decision cannot be verified durably, or while an accepted locked choice is still being applied: retry the same decision."
-    },
-    {
-      "method": "GET",
-      "path": "/api/org/plan/change/decisions",
-      "section": "org",
-      "summary": "Looks up the prepared or accepted owner plan decision by operation key.",
-      "audience": "developer",
-      "auth": "developer",
-      "rateLimited": false,
-      "ownerTier": true,
-      "status": 200,
-      "params": [],
-      "query": "plan-change-decision-lookup-query",
-      "request": null,
-      "response": "plan-change-decision-status-response",
-      "errors": [
-        "unauthorized",
-        "token_expired",
-        "token_revoked",
-        "tier_required",
-        "forbidden",
-        "support_forbidden",
-        "validation_error",
-        "not_found"
-      ],
-      "transport": "http",
-      "notes": "Scope the operation key to the authenticated real Owner and organization. An unknown or foreign key returns 404 without disclosure. Prepared returns only change_id; accepted returns the stored original orgPlan result. No proof is returned. Console checks this before asking for a fresh display after a lost final response. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/org/plan/change",
-      "section": "org",
-      "summary": "Withdraws a plan change that was queued but has not taken effect yet.",
-      "audience": "developer",
-      "auth": "developer",
-      "rateLimited": false,
-      "ownerTier": true,
-      "status": 204,
-      "params": [],
-      "query": null,
-      "request": null,
-      "response": null,
-      "errors": [
-        "unauthorized",
-        "token_expired",
-        "token_revoked",
-        "tier_required",
-        "forbidden",
-        "support_forbidden",
-        "not_found",
-        "target_state_conflict"
-      ],
-      "transport": "http",
-      "notes": "Owner tier: withdraws a beta org's choice before the switch. `404 not_found` when the org has no `pending_change` to withdraw. A cancellation at the period's end (`reason: cancel`) is withdrawn with `POST /api/billing/resume` instead, and here answers `409 target_state_conflict` with rule `cancel_scheduled`. The choice of what stays that a move from Pro to Plus stored (`reason: downgrade`) answers `409 target_state_conflict` with rule `downgrade_scheduled`: the way back to Pro is `POST /api/billing/plan` once the move to Plus has landed (while the choice is pending, the plan routes answer `one_change_at_a_time`). That is the Stripe-era choice, with `effective_at` `null`; a dated `downgrade` stored before Stripe is withdrawn here as before while it is neither due nor partly applied; one that is due or partly applied is being applied and answers `409 target_state_conflict` with rule `downgrade_scheduled`. The org stays on its current plan, unchanged, as if the choice had never been made; an Owner who wants a different one prepares a new display and confirms it with a final PUT. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`."
+      "notes": "One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `tier` on Core and on the trial, `add_on` for Team's seats and robots, `enterprise` for Team's other limits (`limitWayOutFor`). `by_app` splits collection storage by app. Owners and developers read the same answer; nothing here requests or raises a limit."
     },
     {
       "method": "PATCH",
       "path": "/api/admin/orgs/:id/plan",
       "section": "org",
-      "summary": "Changes an org's plan, robots of an operator assignment, asset storage override, currency or billing period as the operator.",
+      "summary": "Changes an org's tier, Enterprise's contract limits, the asset storage override, currency or billing period as the operator.",
       "audience": "internal",
       "auth": "ops",
       "rateLimited": true,
@@ -7159,7 +7041,7 @@
       "params": [
         {
           "name": "id",
-          "description": "The org's uuid, whose plan or override the operator is changing."
+          "description": "The org's uuid, whose tier or override the operator is changing."
         }
       ],
       "query": null,
@@ -7174,13 +7056,13 @@
         "target_state_conflict"
       ],
       "transport": "http",
-      "notes": "Every public host answers `404 not_found` for every `/api/admin/*` path — this route is reachable only on the cloud's private address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured. An unknown `:id` is the same `404`. Applies at once, and only when the org's current usage fits the result: `409 plan_limit` otherwise; the operator never deletes an org's things. `robots` sets an operator assignment on Plus or Pro without a Stripe subscription (the switch-over and the open beta's overrides), and with any other `plan` is `400 validation_error` with rule `plus_or_pro_only`; `overrides` holds only `asset_bytes_per_robot`, the goodwill exception. `409 target_state_conflict` (`billingConflictDetails`) names `plan`, `robots`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a beta org's wait for the switch and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor."
+      "notes": "Every public host answers `404 not_found` for every `/api/admin/*` path — this route is reachable only on the cloud's private address — and that same address answers `404` here too while `OPS_API_TOKEN` is not configured. An unknown `:id` is the same `404`. Applies at once, and only when the org's current usage fits the result: `409 plan_limit` otherwise; the operator never deletes an org's things. `overrides` sets Enterprise's limits by contract, and on any tier `asset_bytes_per_robot`, the goodwill exception; another override on Core or Team is `400 validation_error`. `409 target_state_conflict` (`billingConflictDetails`) names `plan`, `currency` or `period_ends_at` with rule `billed` when the org has a Stripe subscription: Stripe owns those from then on. On success it withdraws any `pending_change`, ends a trial and lifts a lock. Audited as `org.plan_changed` with the `fleetless` actor."
     },
     {
       "method": "GET",
       "path": "/api/billing",
       "section": "billing",
-      "summary": "Reads the org's plan, robots, next invoice, billed-to details, invoices and banners.",
+      "summary": "Reads the org's tier, add-ons, next invoice, billed-to details, invoices and banners.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7196,13 +7078,13 @@
         "token_revoked"
       ],
       "transport": "http",
-      "notes": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Pro` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice` and `next_invoice_if_kept` `null`; the page shows the tile without an amount. `available: false` when this cloud has no Stripe key. Step 3 of the plan modal polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has made the org Plus or Pro (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`."
+      "notes": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock, and of an end that leads to one, names `kept_until`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`."
     },
     {
       "method": "POST",
       "path": "/api/billing/checkout/session",
       "section": "billing",
-      "summary": "Creates an embedded Stripe Checkout Session for Plus or Pro and returns its client secret.",
+      "summary": "Creates an embedded Stripe Checkout Session for Core or Team, with add-ons, and returns its client secret.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": true,
@@ -7220,7 +7102,6 @@
         "forbidden",
         "support_forbidden",
         "validation_error",
-        "robots_above_plan_max",
         "target_state_conflict",
         "rate_limited",
         "plan_purchase_closed",
@@ -7231,7 +7112,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while paid plans are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by the platform (`migration`); a `plan_ended` lock is no refusal, the purchase lifts it. `400 robots_above_plan_max` above 100 robots. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × `robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, plan, robots and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`."
+      "notes": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by Fleetless (`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial. `400 validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the base item's Price and one item per add-on with its quantity, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, tier, add-ons and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`."
     },
     {
       "method": "GET",
@@ -7282,9 +7163,9 @@
     },
     {
       "method": "POST",
-      "path": "/api/billing/robots/preview",
+      "path": "/api/billing/add-ons/preview",
       "section": "billing",
-      "summary": "Previews a change of the robots paid for: due today, the next invoice and its C.4 display.",
+      "summary": "Previews a change of Team's add-ons, seats or robot packs: due today, the next invoice and its C.4 display.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7292,8 +7173,8 @@
       "status": 200,
       "params": [],
       "query": null,
-      "request": "robots-preview-request",
-      "response": "robots-preview-response",
+      "request": "add-ons-preview-request",
+      "response": "add-ons-preview-response",
       "errors": [
         "unauthorized",
         "token_expired",
@@ -7301,7 +7182,6 @@
         "tier_required",
         "support_forbidden",
         "validation_error",
-        "robots_above_plan_max",
         "target_state_conflict",
         "plan_purchase_closed",
         "legal_acceptance_required",
@@ -7309,13 +7189,13 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Stripe's `invoices.createPreview` with the new quantity and a `proration_date`, `always_invoice` for more robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`. Robots may change while the switch to monthly is scheduled: the cloud sets the new quantity on the subscription schedule's current and monthly phases, so the switch keeps it."
+      "notes": "Stripe's `invoices.createPreview` with the new quantities and a `proration_date`, `always_invoice` for more, `create_prorations` for fewer; more and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current add-ons, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. Add-ons may change while the switch to monthly is scheduled: the cloud sets the new quantities on the subscription schedule's current and monthly phases, so the switch keeps them."
     },
     {
       "method": "POST",
-      "path": "/api/billing/robots",
+      "path": "/api/billing/add-ons",
       "section": "billing",
-      "summary": "Changes the robots paid for, as previewed, and charges the prorated difference at once.",
+      "summary": "Changes Team's add-ons, as previewed, and charges the prorated difference at once.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": true,
@@ -7323,8 +7203,8 @@
       "status": 200,
       "params": [],
       "query": null,
-      "request": "robots-change-request",
-      "response": "robots-change-response",
+      "request": "add-ons-change-request",
+      "response": "add-ons-change-response",
       "errors": [
         "unauthorized",
         "token_expired",
@@ -7332,7 +7212,6 @@
         "tier_required",
         "support_forbidden",
         "validation_error",
-        "robots_above_plan_max",
         "target_state_conflict",
         "rate_limited",
         "plan_purchase_closed",
@@ -7347,7 +7226,7 @@
       "method": "POST",
       "path": "/api/billing/robots/request",
       "section": "billing",
-      "summary": "Lets a developer at the robot limit ask the owners for more robots, by mail, once a day.",
+      "summary": "Lets a developer at a limit ask the owners, by mail, once a day.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7364,13 +7243,13 @@
         "support_forbidden"
       ],
       "transport": "http",
-      "notes": "`Ask the owners`. The owners get one mail per org and day (`robots-requested`); a second request that day answers `already_sent` and sends nothing. It asks; it changes nothing."
+      "notes": "`Ask the owners`, at any limit of the tier. The owners get one mail per org and day (`robots-requested`); a second request that day answers `already_sent` and sends nothing. It asks; it changes nothing."
     },
     {
       "method": "POST",
       "path": "/api/billing/plan/preview",
       "section": "billing",
-      "summary": "Previews a change between Plus and Pro, or of the billing period, with its C.4 display.",
+      "summary": "Previews a change between Core and Team, or of the billing period, with its C.4 display.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7395,13 +7274,13 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the paid year's end (`effective: period_end`, no `proration_date`). One change per request: a plan change together with yearly → monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click), and while a choice of what stays is stored; a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Plus's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`). The robots stay as they are."
+      "notes": "Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Team → Core applies at once with a credit on the next invoice (`create_prorations`), drops the add-ons, and `turns_off` counts what goes; yearly → monthly waits for the paid year's end (`effective: period_end`, no `proration_date`) and keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: a tier change together with yearly → monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click), and while a choice of what stays is stored; a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Core's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), a `keep` where nothing is to be chosen (`not_needed`), and add-ons on Core."
     },
     {
       "method": "POST",
       "path": "/api/billing/plan",
       "section": "billing",
-      "summary": "Changes the plan or the billing period, as previewed.",
+      "summary": "Changes the tier or the billing period, as previewed.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": true,
@@ -7427,13 +7306,13 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Swaps the subscription item's Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the team two-factor rule and the audit export through the plan's apply path when the webhook lands; with `keep`, what was not kept is deleted then. The `keep` is stored first as the org's `pending_change` (`reason: downgrade`, `effective_at: null`): no date applies it, only the webhook that reports the move to Plus. Answers as `POST /api/billing/robots`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included."
+      "notes": "Swaps the base item's Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly creates the subscription schedule (`scheduled`). A move to Core revokes deploy tokens and turns off app OIDC and hosted logos through the plan's apply path when the webhook lands; with `keep`, what was not kept is deleted then. The `keep` is stored first as the org's `pending_change` (`reason: downgrade`, `effective_at: null`): no date applies it, only the webhook that reports the move to Core. Answers as `POST /api/billing/add-ons`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included."
     },
     {
       "method": "POST",
       "path": "/api/billing/cancel/preview",
       "section": "billing",
-      "summary": "Previews cancelling Plus or Pro at the period end: what Basic keeps, and its C.4 display.",
+      "summary": "Previews cancelling Core or Team at the period end: when the org is locked, until when it is kept, and its C.4 display.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7452,17 +7331,16 @@
         "support_forbidden",
         "validation_error",
         "target_state_conflict",
-        "plan_limit",
         "billing_unavailable"
       ],
       "transport": "http",
-      "notes": "Within Basic's limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`, nor by `legal_acceptance_required`: a cancellation never waits on new Terms. A locked org moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` (`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the end of its contract (the plan ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), `cancel_scheduled` when the owner already cancelled, and `keep_required` when the org uses more than Basic allows and `keep` is `null`. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the plan's end (`vat_unconfirmed`), the owner may still cancel: that is the owner's own cancellation, shown as `cancel_scheduled`, and it stands even if the VAT ID is corrected."
+      "notes": "The tier stays until `ends_at`; then the org is locked, nothing is deleted before `kept_until`, and buying a tier lifts the lock. Nothing is chosen and nothing is deleted at the end. Never refused by `plan_purchase_closed`, nor by `legal_acceptance_required`: a cancellation never waits on new Terms. `409 target_state_conflict` (`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the end of its contract (the tier ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), and `cancel_scheduled` when the owner already cancelled. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the tier's end (`vat_unconfirmed`), the owner may still cancel: that is the owner's own cancellation, shown as `cancel_scheduled`, and it stands even if the VAT ID is corrected."
     },
     {
       "method": "POST",
       "path": "/api/billing/cancel",
       "section": "billing",
-      "summary": "Cancels Plus or Pro at the end of the current period, as previewed.",
+      "summary": "Cancels Core or Team at the end of the current period, as previewed.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7481,12 +7359,11 @@
         "support_forbidden",
         "validation_error",
         "target_state_conflict",
-        "plan_limit",
         "billing_unavailable",
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "Sets `cancel_at_period_end` at Stripe and stores the keep choice with the C.4 decision; at the period's end Stripe deletes the subscription and the webhook moves the org to Basic, deleting what was not kept. Nothing is charged or refunded. The `reason` is idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result. Refused as the preview: `one_change_at_a_time` while the switch to monthly is scheduled, `cancel_scheduled` when the owner already cancelled, the synthetic organization's `403 forbidden` among the rest; an expired or foreign proof, or a plan changed since the preview, is `409 target_state_conflict` with rule `preview_stale`. The keep choice is stored as the org's `pending_change` (`reason: cancel`, `effective_at: null`): no date applies it, only the webhook that reports the end. While only the VAT check set the end, the cloud records this as the owner's cancellation (it keeps which of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`."
+      "notes": "Sets `cancel_at_period_end` at Stripe and records the C.4 decision; at the period's end Stripe deletes the subscription and the webhook locks the org (`plan_ended`), kept until `kept_until`. Nothing is charged or refunded. The `reason` is idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result. Refused as the preview; an expired or foreign proof, or a tier changed since the preview, is `409 target_state_conflict` with rule `preview_stale`. While only the VAT check set the end, the cloud records this as the owner's cancellation (it keeps which of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`."
     },
     {
       "method": "POST",
@@ -7515,13 +7392,13 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "One change of the owner's is scheduled at a time, and this releases it. `Keep Pro`: withdraws the owner's cancellation and the stored keep choice, and sets `cancel_at_period_end: false` at Stripe unless the VAT check's end still stands (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly (`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected and verified VAT ID lifts that, not a click; rule `locked` while an operator's contract end is the end in force, and for a cancellation while the org is locked. Releasing the cancellation arms the next end that still stands, the VAT check's or an operator's contract end, whichever comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with the same `operation_key` answers the first result."
+      "notes": "One change of the owner's is scheduled at a time, and this releases it. `Keep Team`: withdraws the owner's cancellation and sets `cancel_at_period_end: false` at Stripe unless the VAT check's end still stands (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly (`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected and verified VAT ID lifts that, not a click; rule `locked` while an operator's contract end is the end in force, and for a cancellation while the org is locked. Releasing the cancellation arms the next end that still stands, the VAT check's or an operator's contract end, whichever comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with the same `operation_key` answers the first result."
     },
     {
       "method": "POST",
       "path": "/api/billing/change/discard",
       "section": "billing",
-      "summary": "Discards the change of robots, plan or billing period that waits for its payment.",
+      "summary": "Discards the change of add-ons, tier or billing period that waits for its payment.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -7542,7 +7419,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "A change counts only when its payment succeeded. A robots or plan change whose charge was declined, or whose 3-D Secure confirmation failed or was cancelled, waits at Stripe with an open invoice (`pending_if_incomplete`); the console calls this when the payment step ends without success or its dialog closes while the change waits. The cloud voids that invoice, which discards Stripe's pending update: the robots, plan and period stay as they were, and nothing is charged or booked. `discarded` when this call voided it, `nothing_waiting` when no change waits (paid, discarded or lapsed meanwhile); a repeat answers `nothing_waiting`. The cloud discards a change still waiting after an hour itself. `409 target_state_conflict` with rule `no_subscription` without one. A support session answers `403 support_forbidden`. Recorded in the audit log (`billing.change_discarded`)."
+      "notes": "A change counts only when its payment succeeded. An add-ons or tier change whose charge was declined, or whose 3-D Secure confirmation failed or was cancelled, waits at Stripe with an open invoice (`pending_if_incomplete`); the console calls this when the payment step ends without success or its dialog closes while the change waits. The cloud voids that invoice, which discards Stripe's pending update: the add-ons, tier and period stay as they were, and nothing is charged or booked. `discarded` when this call voided it, `nothing_waiting` when no change waits (paid, discarded or lapsed meanwhile); a repeat answers `nothing_waiting`. The cloud discards a change still waiting after an hour itself. `409 target_state_conflict` with rule `no_subscription` without one. A support session answers `403 support_forbidden`. Recorded in the audit log (`billing.change_discarded`)."
     },
     {
       "method": "POST",
@@ -7570,7 +7447,7 @@
         "payment_provider_unavailable"
       ],
       "transport": "http",
-      "notes": "`Manage in Stripe`: company name, billing address, invoice email, VAT ID and the payment method change there, never in the console; plan, robots and cancellation are off in the portal. It returns to the billing page. A change fires `customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. Refused only without a Stripe Customer: `409 target_state_conflict` with rule `no_customer` before the first purchase. A Basic org that bought before keeps its Customer and opens the portal for its invoices and details."
+      "notes": "`Manage in Stripe`: company name, billing address, invoice email, VAT ID and the payment method change there, never in the console; tier, add-ons and cancellation are off in the portal. It returns to the billing page. A change fires `customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. Refused only without a Stripe Customer: `409 target_state_conflict` with rule `no_customer` before the first purchase. An org whose tier ended keeps its Customer and opens the portal for its invoices and details, locked too."
     },
     {
       "method": "POST",

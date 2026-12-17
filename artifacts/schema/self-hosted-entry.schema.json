@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "plan": {
+      "type": "string",
+      "enum": [
+        "core",
+        "team",
+        "enterprise"
+      ],
+      "description": "The tier."
+    },
+    "licence": {
+      "type": "boolean",
+      "description": "Whether it needs a licence file."
+    },
+    "prices": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "eur_month": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "One month in euro cents, excluding VAT, billed monthly."
+            },
+            "eur_year": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "One year in euro cents, excluding VAT, billed yearly: twelve times the price per month shown for yearly billing."
+            }
+          },
+          "required": [
+            "eur_month",
+            "eur_year"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Its price; `eur_month` is the figure per month the page shows, `eur_year` what a year costs. `null` by contract."
+    },
+    "billed": {
+      "type": "string",
+      "enum": [
+        "never",
+        "yearly",
+        "contract"
+      ],
+      "description": "`never` for the free Community Edition, `yearly` on request, or by `contract`."
+    },
+    "seats": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Developer seats included; `null` for no limit or by contract."
+    },
+    "robots": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Robots included; `null` for no limit or by contract."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "seats",
+          "robot_packs"
+        ]
+      },
+      "description": "The add-ons it takes; `[]` for none."
+    }
+  },
+  "required": [
+    "plan",
+    "licence",
+    "prices",
+    "billed",
+    "seats",
+    "robots",
+    "add_ons"
+  ],
+  "additionalProperties": false
+}

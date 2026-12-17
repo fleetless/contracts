@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { ERROR_CODES, ROUTES } from '../src/index.js'
 
-// fleetless/fleetless#1291 (André, 2026-11-29: every refusal named; the Terms refusal a new code, the instance's 423 kept
+// fleetless/fleetless#1291 (2026-11-29: every refusal named; the Terms refusal a new code, the instance's 423 kept
 // out of the public codes): the refusals the cloud
 // already answered on the routes that take billing details, named where it answers them.
 const listing = (code: string) => ROUTES
@@ -26,14 +26,12 @@ describe('the refusals of the billing-details and checkout routes', () => {
 
   it('lists legal_acceptance_required on exactly the routes behind the cloud\'s Terms gate', () => {
     expect(listing('legal_acceptance_required')).toEqual([
+      'POST /api/billing/add-ons',
+      'POST /api/billing/add-ons/preview',
       'POST /api/billing/checkout/session',
       'POST /api/billing/plan',
       'POST /api/billing/plan/preview',
-      'POST /api/billing/robots',
-      'POST /api/billing/robots/preview',
       'POST /api/org/invitations',
-      'POST /api/org/plan/change/prepare',
-      'PUT /api/org/plan/change',
     ])
   })
 

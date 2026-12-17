@@ -2,7 +2,9 @@
 import { z } from 'zod'
 import { assetStoreRefusedDetails } from './assets.js'
 import { featureWayOut } from './capabilities.js'
-import { limitWayOut, orgLockReason, PLAN_ROBOTS_MAX, planFeature, planId, planLimitKey } from './plans.js'
+import { isoDateTime } from './common.js'
+import { limitWayOut, planFeature, planId, planLimitKey } from './plans.js'
+import { orgLockReason } from './org-plan.js'
 import { bridgeCancelResultEntry } from './protocol.js'
 export { fileTooLargeDetails } from './file-too-large-details.js'
 export type { FileTooLargeDetails } from './file-too-large-details.js'
@@ -85,28 +87,26 @@ export type InvalidCodeDetails = z.infer<typeof invalidCodeDetails>
  * The `details` of a `409 plan_limit` refusal (2026-10-02, fleetless/fleetless#103; the way out since fleetless/fleetless#1355). `history_days` is
  * excluded from `limit` — it sizes a retention window, not a quota an action can exceed. `max` is the effective ceiling the refusal was checked against:
  * the org's own number (for `robots`, the robots it pays for), or — for `asset_bytes_per_robot` — the org's whole pool, `robots ×
- * asset_bytes_per_robot`. `plan` is the plan that refused, `lifted_by` is `nextPlanRaising` for it and `limit`, and `way_out` is `limitWayOutFor`. Where
- * a licence sets the limit, both plans are absent and `way_out` is `extension`. A client before 24.0.0 refuses details with `extension` or without the
- * plans: send them only once the console is on 24.0.0.
+ * asset_bytes_per_robot`. `plan` is the tier that refused (`core` on the trial), `lifted_by` is `nextPlanRaising` for it and `limit`, and `way_out` is
+ * `limitWayOutFor`. Where a licence sets the limit, both plans are absent and `way_out` is `extension`. The ids are the tiers since 25.0.0.
  */
 export const planLimitDetails = z.object({
   limit: planLimitKey.exclude(['history_days']).meta({ description: 'The limit the action would exceed.' }),
   used: z.number().int().nonnegative().meta({ description: 'How much of the limit the org uses now.' }),
   max: z.number().int().nonnegative().meta({
-    description: 'The limit. For `robots`, the robots the org pays for; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the plan\'s bytes per robot.',
+    description: 'The limit. For `robots` and `seats` on Team, the tier\'s with the add-ons on top; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the tier\'s bytes per robot.',
   }),
-  plan: planId.optional().meta({ description: 'The plan whose limit refused; absent where a licence sets the limit.' }),
+  plan: planId.optional().meta({ description: 'The tier whose limit refused, `core` on the trial; absent where a licence sets the limit.' }),
   lifted_by: z
     .object({
-      plan: planId.nullable().optional().meta({ description: 'The cheapest higher plan that raises this limit, `null` when none does; absent where a licence sets the limit.' }),
+      plan: planId.nullable().optional().meta({ description: 'The cheapest higher tier that raises this limit, `null` when none does; absent where a licence sets the limit.' }),
     })
     .strict()
-    .meta({ description: 'The plan that would lift the limit.' }),
+    .meta({ description: 'The tier that would lift the limit.' }),
   way_out: limitWayOut.nullable().meta({
     description:
-      'What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 ' +
-      'robots, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `extension` and ' +
-      'details without the plans are new in 24.0.0: a client on an earlier version refuses them.',
+      'What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team\'s seats and robots, `enterprise` at Team\'s other ' +
+      'limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise.',
   }),
 })
 export type PlanLimitDetails = z.infer<typeof planLimitDetails>
@@ -143,37 +143,41 @@ export const assetPlanLimitDetails = planLimitDetails.extend({
 export type AssetPlanLimitDetails = z.infer<typeof assetPlanLimitDetails>
 
 /**
- * The `details` of a `403 plan_required` refusal: the feature, and the org's plan with the cheapest that has it (`requiredPlanFor`) where plans decide.
- * A client before 24.0.0 drops or refuses `way_out` and refuses details without the plans: send them only once the console is on 24.0.0.
+ * The `details` of a `403 plan_required` refusal: the feature, and the org's tier with the cheapest that has it (`requiredPlanFor`) where tiers decide.
  */
 export const planRequiredDetails = z.object({
   feature: planFeature.meta({ description: 'The feature the action needs.' }),
-  plan: planId.optional().meta({ description: 'The org\'s current plan; absent where a licence decides.' }),
-  required_plan: planId.optional().meta({ description: 'The cheapest plan that has the feature; absent where a licence decides.' }),
+  plan: planId.optional().meta({ description: 'The org\'s current tier; absent where a licence decides.' }),
+  required_plan: planId.optional().meta({ description: 'The cheapest tier that has the feature; absent where a licence decides.' }),
   way_out: featureWayOut.optional().meta({
-    description: 'What switches the feature on: a higher `tier`, or a `licence` for this installation. New in 24.0.0: an earlier version\'s zod ' +
-      'schema drops this field and its JSON Schema refuses it, and both refuse details without the plans.',
+    description: 'What switches the feature on: a higher `tier`, or a `licence` for this installation.',
   }),
 })
 export type PlanRequiredDetails = z.infer<typeof planRequiredDetails>
 
 /**
- * The `details` of a `400 robots_above_plan_max` refusal (fleetless/fleetless#1355):
- * the most Plus and Pro sell, and what was asked for.
+ * The `details` of a `403 org_locked` refusal: why the org is locked, since when and until when it is kept, matching `orgLock`. The sign-in pages
+ * name the day of `kept_until` from here.
  */
-export const robotsAbovePlanMaxDetails = z.object({
-  max: z.literal(PLAN_ROBOTS_MAX).meta({ description: 'The most robots Plus and Pro sell. More is Enterprise, by contract.' }),
-  requested: z.number().int().meta({ description: 'The robots the request asked for.' }),
-}).strict()
-export type RobotsAbovePlanMaxDetails = z.infer<typeof robotsAbovePlanMaxDetails>
-
-/** The `details` of a `403 org_locked` refusal: why the org is locked, matching `orgLock.reason`. */
 export const orgLockedDetails = z.object({
   reason: orgLockReason.meta({
     description:
-      '`payment`: a payment is missing. `plan_ended`: the plan ended without a choice of what stays, over Basic\'s limits; an owner ' +
-      'chooses what stays. `migration`: the org did not choose what stays when the beta ended.',
+      '`payment`: an invoice is unpaid. `plan_ended`: the tier ended. `trial_ended`: the trial ended without a tier. `operator`: Fleetless ' +
+      'locked the org.',
   }),
+  since: isoDateTime().meta({ description: 'When the org was locked.' }),
+  kept_until: isoDateTime().nullable().meta({
+    description:
+      'Until when everything is kept; then, still locked, the org is deleted. Exclusive: the last day is the calendar day of the instant just ' +
+      'before it, in Europe/Berlin. `null` exactly for `operator`.',
+  }),
+}).superRefine((value, ctx) => {
+  if ((value.kept_until === null) !== (value.reason === 'operator')) {
+    ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until is null exactly for a lock Fleetless set itself (operator).' })
+  }
+  if (value.kept_until !== null && Date.parse(value.kept_until) <= Date.parse(value.since)) {
+    ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until lies after since.' })
+  }
 })
 export type OrgLockedDetails = z.infer<typeof orgLockedDetails>
 
@@ -1167,17 +1171,17 @@ export const ERROR_CODES = [
   'method_not_allowed',
   // 2026-10-02 — plans (#103).
   /**
-   * `409`: the action would push the org past one of its plan's limits —
+   * `409`: the action would push the org past one of its tier's limits —
    * a seat, a robot, an app, an app user, this month's live video, or the
-   * org's asset storage pool (its robots × the plan's bytes per robot). Answered **before anything is written**, so a
+   * org's asset storage pool (its robots × the tier's bytes per robot). Answered **before anything is written**, so a
    * refused create or invite never leaves a half-made row behind. `details`
    * is `planLimitDetails` (or `assetPlanLimitDetails` for an asset-storage
-   * refusal): which limit, how much is used, the ceiling, the plan that
+   * refusal): which limit, how much is used, the ceiling, the tier that
    * refused and the one that would lift it (neither under a licence), and the
-   * way out (`add_robot`, `upgrade_pro`, `enterprise`, `extension`, or none).
+   * way out (`tier`, `add_on`, `enterprise`, `extension`, or none).
    * The existing `quota_exceeded` protection ceiling is still checked, and
    * only after this one: it exists to stop runaway consumption, not to tell
-   * a developer what their plan allows.
+   * a developer what their tier allows.
    *
    * At an OIDC callback the same refusal reaches the app as the
    * `clientOidcErrorCode` of the same name, redirected rather than answered
@@ -1185,11 +1189,11 @@ export const ERROR_CODES = [
    */
   'plan_limit',
   /**
-   * `403`: the org's plan, or the installation's licence, lacks the feature — an
+   * `403`: the org's tier, or the installation's licence, lacks the feature — an
    * app's MCP endpoint, two-factor for a developer, a two-factor requirement
    * for the org, an app's OIDC federation, a hosted logo, the audit export
    * or deploy tokens. `details` is `planRequiredDetails`:
-   * the feature, the org's own plan and the cheapest plan that has it (neither
+   * the feature, the org's own tier and the cheapest tier that has it (neither
    * under a licence), and the way out, so the console can offer it at once.
    */
   'plan_required',
@@ -1197,9 +1201,10 @@ export const ERROR_CODES = [
    * `403`: the org is locked. Every sign-in and every token refresh is
    * refused, except an owner's, so an owner can still sign in and settle
    * it; the sign-in pages render this refusal. A bridge's `hello` is
-   * refused with this code as well. Nothing is deleted while an org is
-   * locked. `details` is `orgLockedDetails`, naming why — a missing
-   * payment, or the platform's own move off the beta.
+   * refused with this code as well. `details` is `orgLockedDetails`, naming
+   * why — an unpaid invoice, a tier or a trial that ended, or Fleetless's own
+   * lock — since when, and until when everything is kept before the org is
+   * deleted.
    */
   'org_locked',
   // 2026-10-03 — the per-file asset limit (#136).
@@ -1285,9 +1290,9 @@ export const ERROR_CODES = [
    * session's own sign-in/account surface, instance licence recovery and
    * system endpoints. Also refused in either mode: the routes whose effect is
    * a customer declaration or reaches Stripe (the checkout session, the
-   * robots and plan previews and changes, cancel and its preview, resume,
-   * the Customer Portal, the developer's robots request, a move to Basic and
-   * its withdrawal, the legal offers' display and decisions, the
+   * add-ons and tier previews and changes, cancel and its preview, resume,
+   * the Customer Portal, the developer's robots request, the legal offers'
+   * display and decisions, the
    * organization's deletion), the Owner-only reads of those declarations,
    * recovering a robot's job, and starting a live camera. Also refused, where
    * the request decides it: an Owner invite and its reissue (every invite while the cloud's Terms gate is on),
@@ -1324,10 +1329,10 @@ export const ERROR_CODES = [
   // 2026-11-17 — open beta (fleetless/fleetless#1163). Before the collections,
   // whose codes a test holds to be the last of the list.
   /**
-   * `403`: this cloud sells paid plans only to organizations Fleetless has
+   * `403`: this cloud sells tiers only to organizations Fleetless has
    * unlocked for them, and this one is not unlocked. Answered by the routes
-   * that start, display or confirm a paid purchase or a paid change, and by a
-   * plan change whose target is not Basic. Not `forbidden`: nothing about the
+   * that start, display or confirm a purchase or a paid change. Not
+   * `forbidden`: nothing about the
    * caller's role is refused, the Owner of this organization gets the same
    * answer. The message names the address to write to. `GET /api/org/plan`
    * says it in advance: `paid_plans` is `closed` exactly when these routes
@@ -1335,8 +1340,8 @@ export const ERROR_CODES = [
    */
   'plan_purchase_closed',
 
-  // 2026-11-29 — a refusal the cloud already answered without a code here (fleetless/fleetless#1291, André's
-  // decision). Before the collections, whose codes a test holds to be the last. An instance's own 423 is not a
+  // 2026-11-29 — a refusal the cloud already answered without a code here (fleetless/fleetless#1291, a
+  // maintainer's decision). Before the collections, whose codes a test holds to be the last. An instance's own 423 is not a
   // public code; public clients tolerate codes they do not know.
   /**
    * `403`: an Owner of this organization must accept the current Terms before
@@ -1353,16 +1358,6 @@ export const ERROR_CODES = [
    * Terms in the console, then send the request again. No details payload.
    */
   'legal_acceptance_required',
-
-  // 2026-12-02 — Stripe billing (fleetless/fleetless#1355). Before the collections, whose codes a test holds to be the last.
-  /**
-   * `400`: a robots field of a billing request (`robots` of the checkout
-   * session, `quantity` of a robots preview or change) asks for more than
-   * `PLAN_ROBOTS_MAX` robots. Plus and Pro stop at 100; more is Enterprise, by
-   * contract. Answered in place of `validation_error` for that field, before
-   * Stripe is called. `details` is `robotsAbovePlanMaxDetails`.
-   */
-  'robots_above_plan_max',
 
   // 2026-11-04 — app collections.
   /**

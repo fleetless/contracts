@@ -9,6 +9,111 @@ version.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: tiers replace the plans** (fleetless/fleetless#1494). `planId`
+  is `core`, `team` or `enterprise`, and `paidPlanId` is `core` or `team`.
+  Basic, Plus and Pro are gone. Field and schema names keep the word `plan`
+  (`plan`, `required_plan`, `PLANS`); their values are tiers now.
+  - `PLANS` gives each tier its limits, features, support and base fee.
+    `planPrices` is `eur_month` and `eur_year`, in cents, per organization
+    instead of per robot: Core costs 99 € a month, or 89 € a month billed
+    yearly; Team costs 598 €, or 488 €. Enterprise is sold by contract, so its
+    `prices` and every limit but asset storage are `null`.
+  - Core has every feature but `app_oidc`, `hosted_logo` and `deploy_tokens`,
+    so `app_mcp`, `require_two_factor` and `audit_export` now come with it.
+    `requiredPlanFor` names Team for those three and Core for the rest.
+    `planSupport` is `community`, `email` or `contract`.
+  - Team takes two add-ons, listed in `ADD_ONS` by their `addOnId`: `seats`
+    (one developer seat each, 50 € a month) and `robot_packs` (ten robots
+    each, 100 € a month), at twelve months a year when billed yearly. A
+    request names them as `add_ons: { seats, robot_packs }`.
+    `planCatalogueEntry.add_ons` lists the ones a tier takes.
+    `addOnQuantities`, `addOnsAllowed`, `planLimitsFor(plan, addOns)` and
+    `periodNetCents` work with them.
+  - `SELF_HOSTED`: Core is free and needs no licence, Team needs a licence
+    and is billed yearly (399 € a month), Enterprise goes by contract.
+  - A new organization starts on a trial of `TRIAL_DAYS` (30) days with
+    Core's limits and features (`TRIAL_PLAN`). `orgPlan.trial` is
+    `{ ends_at, ended }` or `null`.
+- **Breaking: a subscription is a base item and add-on items.**
+  `subscriptionItem` is either `{ kind: 'base', plan, quantity: 1 }` or
+  `{ kind: 'add_on', add_on, quantity }`; `subscriptionItemsOf` lists them in
+  order. A preview line names its `item` instead of `plan` and `robots`.
+  `billingView` lists `items` with their net price per period, `add_ons` and
+  `yearly_saving_net_cents`, and drops `robots_paid` and
+  `price_per_robot_cents`. `orgPlan`, `limitsResponse` and `billingInvoice`
+  carry `add_ons` where they had `robots_paid` or `robots`.
+- **Breaking:** the checkout session, the tier preview and the tier change
+  take `add_ons` (`checkoutSessionRequest` drops `robots`), and the preview
+  answers `add_ons` and `current_add_ons` instead of `robots`. A cycle change
+  keeps the add-ons, and a move from Team to Core drops them. `turns_off` is
+  set for Team to Core only, and `planTurnsOff` drops `require_two_factor`
+  and `audit_export`, which Core keeps.
+- **Breaking:** `POST /api/billing/robots/preview` and `POST /api/billing/robots`
+  are now `POST /api/billing/add-ons/preview` and `POST /api/billing/add-ons`,
+  with `addOnsPreviewRequest`, `addOnsPreviewResponse`, `addOnsChangeRequest`
+  and `addOnsChangeResponse`. One request either adds or removes; both at once
+  is rule `one_change_at_a_time`, and add-ons on Core are rule `not_sold`.
+  `below_in_use` (with `limit` and `used`) replaces `below_robots_in_use` (with
+  `robots_in_use`).
+- **Breaking: a cancellation ends the tier and locks the organization** at the
+  end of the period. Nothing is chosen and nothing is deleted then. The cancel
+  requests lose `keep`, and `cancelPreviewResponse` loses `basic_limits`,
+  `over_limit` and `turns_off`. Both answers name `kept_until`.
+- **Breaking: the lock says how long the organization is kept.** `orgLock`
+  and `orgLockedDetails` carry `reason`, `since` and `kept_until`.
+  `kept_until` is an exclusive instant: the last day kept is the calendar day
+  of the instant just before it, in Europe/Berlin. It is `null` only for the
+  reason `operator`, a lock Fleetless set, which replaces `migration`. The new
+  reason `trial_ended` locks an organization whose trial ended without a tier.
+  The billing banners that end in a lock carry `kept_until` too, and a new
+  banner, `locked_trial_ended`, names the trial's end. `locked_plan_ended`
+  drops `over_limit`, and `vat_unconfirmed` drops `then`.
+- **Breaking:** `limitWayOut` is `tier`, `add_on`, `enterprise` or
+  `extension`; `add_robot` and `upgrade_pro` are gone. Core and the trial
+  point to a tier, Team's seats and robots to an add-on, Team's other limits
+  to Enterprise. `limitWayOutFor` takes the tier and the limit only.
+- **Breaking:** `PATCH /api/admin/orgs/:id/plan` takes Enterprise's limits as
+  `overrides` on every key; Core and Team take only the asset storage
+  override. `robots` is gone from the request.
+- **Breaking:** the C.4 actions `add_add_ons` and `remove_add_ons` replace
+  `add_robots` and `remove_robots`, `keep_basic` is gone, and `c4Values` and
+  `c4CheckoutValues` name `add_ons` (and `current_add_ons`) instead of
+  `robots`. `c4Values.cycle` is never `null`. The text ids are `C4-1494-*`.
+- The consent sentences of the `C4-1494-*` ids are provisional until 25.0.0.
+- **Breaking:** the `plan` of a price offer (`legalOfferSummary` of kind
+  `price`, and the display and decision snapshot built from it) is a tier one
+  can buy, `core` or `team`; it was `plus` or `pro`. A stored offer that names
+  Plus or Pro no longer parses.
+- The route notes no longer name Basic, Plus or Pro. Every organization, on
+  the trial or on a tier, gets Terms notices, and every Terms offer uses its
+  published deadline. The app sign-in, OIDC provider and logo notes say
+  "below Team" where they said "below Pro".
+- **Breaking: the fixtures moved to `@fleetless/contracts/fixtures`.**
+  `billingFixtures`, `BILLING_FIXTURE_CASES`, `fixtureDisplay`,
+  `capabilitiesFixtures`, `licenceFixtures` and `CAPABILITIES_FIXTURE_CASES`
+  are no longer exported from the package root, and the billing fixtures
+  follow the tiers.
+- **Breaking:** `package.json` sets `"sideEffects": false`, so a bundler drops
+  every module a client does not import.
+
+### Removed
+
+- **Breaking: the move to Basic.** Gone are `POST /api/org/plan/change/prepare`,
+  `PUT` and `DELETE /api/org/plan/change`, `GET /api/org/plan/change/decisions`,
+  their shapes (`planChangePrepareRequest`, `planChangePrepareResponse`,
+  `planChangeRequest`, `planChangeDecisionLookupQuery`,
+  `planChangeDecisionStatusResponse`), `orgPlan.switch`, and the rules
+  `not_locked` and `downgrade_scheduled`. `pendingPlanChange.reason` is
+  `downgrade` only.
+- **Breaking:** the code `robots_above_plan_max` with
+  `robotsAbovePlanMaxDetails`, and `PLAN_ROBOTS_MAX`, `planRobots`,
+  `yearlyEurCents` and `pricesFromEurMonth`.
+- **Older clients**: a client before 25.0.0 refuses every answer and refusal
+  that names Core or Team, and 25.0.0 refuses one that names Basic, Plus or
+  Pro. Move the cloud and the console to 25.0.0 together.
+
 ## [24.0.0] — 2026-12-17
 
 ### Added

@@ -6,7 +6,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "Deploy tokens revoked. They do not come back with a later upgrade."
+      "description": "Deploy tokens revoked. They do not come back with a later move to Team."
     },
     "oidc_apps": {
       "type": "integer",
@@ -20,14 +20,6 @@
       "maximum": 9007199254740991,
       "description": "Apps whose logo on hosted pages stops."
     },
-    "require_two_factor": {
-      "type": "boolean",
-      "description": "Whether the team-wide two-factor rule ends."
-    },
-    "audit_export": {
-      "type": "boolean",
-      "description": "Whether the audit export ends (it is on now)."
-    },
     "history_days_after": {
       "type": "integer",
       "exclusiveMinimum": 0,
@@ -39,8 +31,6 @@
     "deploy_tokens",
     "oidc_apps",
     "logo_apps",
-    "require_two_factor",
-    "audit_export",
     "history_days_after"
   ],
   "additionalProperties": false

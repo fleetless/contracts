@@ -9,14 +9,14 @@ import { exportedSchemas, schemaIo, routesArtifact, openApiDocument } from '../s
 const id = '01234567-89ab-4cde-8fab-0123456789ab'
 const at = '2026-11-02T12:00:00.000Z'
 const later = '2026-12-02T12:00:00.000Z'
-const basicDeadline = '2026-11-09T12:00:00.000Z'
-const afterBasicDeadline = '2026-11-10T12:00:00.000Z'
+const earlyDeadline = '2026-11-09T12:00:00.000Z'
+const afterEarlyDeadline = '2026-11-10T12:00:00.000Z'
 const terms = { version: '1.0', version_date: '2026-11-01', url: 'https://fleetless.dev/terms/v1.0/' }
 const proposed = { ...terms, version: '2.0', url: 'https://fleetless.dev/terms/v2.0/' }
 const proof = 'A'.repeat(43)
 const approvedTermsDialog = (deadline: string) => `Review the changes to our Terms: ${proposed.url}. The existing Terms continue until you accept. If you have not accepted by ${deadline}, console access and MCP console tools will be limited to accepting these changes. Robots, apps and app users are unaffected. You can accept at any time, even after that date.`
 const price = {
-  plan: 'plus', cycle: 'monthly', addons: { seats: 0, robots: 0, apps: 0, app_user_packs: 0, live_video_packs: 0 },
+  plan: 'team', cycle: 'monthly', addons: { seats: 0, robots: 0, apps: 0, app_user_packs: 0, live_video_packs: 0 },
   current_net_cents: 2900, offered_net_cents: 3000, offered_period_start_at: later, price_start_at: later, currency: 'eur',
 }
 const commonSummary = { id, revision: id, decision_state: 'open', organization_name: 'Example', announced_at: at }
@@ -24,9 +24,9 @@ const summaries = [
   { ...commonSummary, kind: 'terms', current_terms: terms, proposed_terms: proposed, published_at: at,
     acceptance_deadline_at: later, terms_access: 'pending', summary: 'Changes' },
   { ...commonSummary, kind: 'terms', current_terms: terms, proposed_terms: proposed, published_at: at,
-    acceptance_deadline_at: basicDeadline, terms_access: 'suspended', summary: 'Changes' },
+    acceptance_deadline_at: earlyDeadline, terms_access: 'suspended', summary: 'Changes' },
   { ...commonSummary, kind: 'terms', decision_state: 'accepted', current_terms: terms, proposed_terms: proposed,
-    published_at: at, acceptance_deadline_at: basicDeadline, terms_access: 'unrestricted', summary: 'Changes' },
+    published_at: at, acceptance_deadline_at: earlyDeadline, terms_access: 'unrestricted', summary: 'Changes' },
   { ...commonSummary, kind: 'price', ...price },
 ]
 const commonSnapshot = {
@@ -40,8 +40,8 @@ const snapshots = [
     text: approvedTermsDialog(later), published_at: at, acceptance_deadline_at: later,
     terms_access: 'pending', summary: 'Changes', read_changes_label: 'Read the changes' },
   { ...commonSnapshot, kind: 'terms', text_id: 'DR-3032-2026-11-02-H.3-terms', proposed_terms: proposed,
-    issued_at: afterBasicDeadline, expires_at: '2026-11-10T12:10:00.000Z', published_at: at,
-    text: approvedTermsDialog(basicDeadline), acceptance_deadline_at: basicDeadline,
+    issued_at: afterEarlyDeadline, expires_at: '2026-11-10T12:10:00.000Z', published_at: at,
+    text: approvedTermsDialog(earlyDeadline), acceptance_deadline_at: earlyDeadline,
     terms_access: 'suspended', decline_label: null,
     summary: 'Changes', read_changes_label: 'Read the changes' },
   { ...commonSnapshot, kind: 'price', text_id: 'DR-1374-draft-3-H.3-price', proposed_terms: null,
@@ -50,11 +50,11 @@ const snapshots = [
 const decision = { offer_id: id, decision_id: id, decided_at: at, terms, dpa: null }
 const results = [
   { ...decision, kind: 'terms', decision: 'accept', effective_at: at, price_start_at: null,
-    terms_access: { state: 'unrestricted', acceptance_deadline_at: basicDeadline } },
-  { ...decision, kind: 'terms', decision: 'accept', decided_at: afterBasicDeadline, effective_at: afterBasicDeadline,
-    price_start_at: null, terms_access: { state: 'unrestricted', acceptance_deadline_at: basicDeadline } },
+    terms_access: { state: 'unrestricted', acceptance_deadline_at: earlyDeadline } },
+  { ...decision, kind: 'terms', decision: 'accept', decided_at: afterEarlyDeadline, effective_at: afterEarlyDeadline,
+    price_start_at: null, terms_access: { state: 'unrestricted', acceptance_deadline_at: earlyDeadline } },
   { ...decision, kind: 'terms', decision: 'decline', effective_at: null, price_start_at: null,
-    terms_access: { state: 'pending', acceptance_deadline_at: basicDeadline } },
+    terms_access: { state: 'pending', acceptance_deadline_at: earlyDeadline } },
   { ...decision, kind: 'price', decision: 'accept', effective_at: null, price_start_at: later, terms_access: null },
   { ...decision, kind: 'price', decision: 'decline', effective_at: null, price_start_at: null, terms_access: null },
 ]
@@ -199,5 +199,12 @@ describe('H.3 legal offers', () => {
       expect(validate({ ...row, dpa: terms })).toBe(false)
       expect(validate({ ...row, context: 'decline' })).toBe(false)
     }
+  })
+})
+
+describe('the tier of a price offer', () => {
+  it('names a tier one can buy: Core or Team, never Enterprise or a plan before 25.0.0', () => {
+    for (const plan of ['core', 'team']) expect(contracts.legalOfferSummary.safeParse({ ...commonSummary, kind: 'price', ...price, plan }).success, plan).toBe(true)
+    for (const plan of ['enterprise', 'plus', 'pro']) expect(contracts.legalOfferSummary.safeParse({ ...commonSummary, kind: 'price', ...price, plan }).success, plan).toBe(false)
   })
 })

@@ -967,7 +967,6 @@ export {
   fileTooLargeDetails,
   // 2026-10-04 — billing (#104); Stripe since fleetless/fleetless#1355.
   paymentProviderUnavailableDetails,
-  robotsAbovePlanMaxDetails,
   // 2026-11-04 — app collections.
   confirmationRequiredDetails,
   recordReferencedDetails,
@@ -995,7 +994,6 @@ export type {
   FileTooLargeDetails,
   CameraOfflineDetails,
   PaymentProviderUnavailableDetails,
-  RobotsAbovePlanMaxDetails,
   ConfirmationRequiredDetails,
   RecordReferencedDetails,
   RecordChangedDetails,
@@ -1045,27 +1043,33 @@ export type {
   RouteMethod,
   RouteTransport,
 } from './routes.js'
-// 2026-10-02 — plans (#103); per robot since fleetless/fleetless#1355. `PLANS`
-// is deliberately not a constants export (`constants.json` is vendored by the
-// bridge and must stay unchanged) but an exported value of this barrel.
+// 2026-10-02 — plans (#103); tiers since fleetless/fleetless#1494. `PLANS` is a value of this
+// barrel, not a constants export: the bridge vendors `constants.json`, which stays unchanged.
 export {
   planId,
   paidPlanId,
   PLAN_ORDER,
-  PLAN_ROBOTS_MAX,
-  planRobots,
   billingCycle,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
   planLimitKey,
   planLimits,
   planFeature,
   planFeatures,
   planPrices,
+  addOnId,
+  addOnQuantities,
+  NO_ADD_ONS,
+  addOnCatalogueEntry,
+  ADD_ONS,
   planSupport,
   planCatalogueEntry,
-  yearlyEurCents,
-  pricesFromEurMonth,
   PLANS,
+  selfHostedEntry,
+  SELF_HOSTED,
+  addOnsAllowed,
   planLimitsFor,
+  periodNetCents,
   requiredPlanFor,
   nextPlanRaising,
   limitWayOut,
@@ -1085,14 +1089,18 @@ export type {
   PlanFeature,
   PlanFeatures,
   PlanPrices,
+  AddOnId,
+  AddOnQuantities,
+  AddOnCatalogueEntry,
   PlanSupport,
   PlanCatalogueEntry,
+  SelfHostedEntry,
   LimitWayOut,
   MeteredLimitKey,
   LimitMeter,
   LimitsResponse,
 } from './plans.js'
-// The organization's plan, the move to Basic and the admin request.
+// The organization's plan: its trial and lock, and the admin request.
 export {
   planCurrency,
   orgPlanUsage,
@@ -1100,16 +1108,13 @@ export {
   planChangeKeep,
   planChangeReason,
   pendingPlanChange,
+  orgTrial,
   orgLockReason,
   orgLock,
   orgPlan,
-  planChangeRequest,
-  planChangePrepareRequest,
-  planChangeDecisionLookupQuery,
-  planChangeDecisionStatusResponse,
   planOverrides,
   adminPlanChangeRequest,
-} from './plans.js'
+} from './org-plan.js'
 export type {
   PlanCurrency,
   OrgPlanUsage,
@@ -1117,16 +1122,13 @@ export type {
   PlanChangeKeep,
   PlanChangeReason,
   PendingPlanChange,
+  OrgTrial,
   OrgLockReason,
   OrgLock,
   OrgPlan,
-  PlanChangeRequest,
-  PlanChangePrepareRequest,
-  PlanChangeDecisionLookupQuery,
-  PlanChangeDecisionStatusResponse,
   PlanOverrides,
   AdminPlanChangeRequest,
-} from './plans.js'
+} from './org-plan.js'
 export { ianaTimeZones } from './iana-time-zones.js'
 // Billing through Stripe (fleetless/fleetless#1355).
 export {
@@ -1144,6 +1146,9 @@ export {
   formatEur,
   formatBillingDate,
   billingAmounts,
+  subscriptionItem,
+  subscriptionItemsOf,
+  pricedSubscriptionItem,
   billingPreviewLine,
   billingDue,
   C4_ACTIONS,
@@ -1161,10 +1166,10 @@ export {
   checkoutSessionRequest,
   checkoutSessionResponse,
   vatStatusResponse,
-  robotsPreviewRequest,
-  robotsPreviewResponse,
-  robotsChangeRequest,
-  robotsChangeResponse,
+  addOnsPreviewRequest,
+  addOnsPreviewResponse,
+  addOnsChangeRequest,
+  addOnsChangeResponse,
   planPreviewRequest,
   planTurnsOff,
   planPreviewResponse,
@@ -1174,7 +1179,6 @@ export {
   cancelPreviewResponse,
   billingCancelRequest,
   billingCancelResponse,
-  planChangePrepareResponse,
   billingResumeRequest,
   scheduledChange,
   billingResumeResponse,
@@ -1196,6 +1200,8 @@ export type {
   ExpectedTax,
   TaxLine,
   BillingAmounts,
+  SubscriptionItem,
+  PricedSubscriptionItem,
   BillingPreviewLine,
   BillingDue,
   C4Action,
@@ -1208,10 +1214,10 @@ export type {
   CheckoutSessionRequest,
   CheckoutSessionResponse,
   VatStatusResponse,
-  RobotsPreviewRequest,
-  RobotsPreviewResponse,
-  RobotsChangeRequest,
-  RobotsChangeResponse,
+  AddOnsPreviewRequest,
+  AddOnsPreviewResponse,
+  AddOnsChangeRequest,
+  AddOnsChangeResponse,
   PlanPreviewRequest,
   PlanTurnsOff,
   PlanPreviewResponse,
@@ -1221,7 +1227,6 @@ export type {
   CancelPreviewResponse,
   BillingCancelRequest,
   BillingCancelResponse,
-  PlanChangePrepareResponse,
   BillingResumeRequest,
   ScheduledChange,
   BillingResumeResponse,
@@ -1237,14 +1242,12 @@ export type {
   BillingConflictRule,
   BillingConflictDetails,
 } from './billing.js'
-export { billingFixtures, BILLING_FIXTURE_CASES, fixtureDisplay, type BillingFixtureCase } from './fixtures/billing/index.js'
 export { changeDiscardResponse, type ChangeDiscardResponse, waitingChangeInvoice } from './billing-change-discard.js'
 export { edition, featureWayOut, featureOffReason, featureCapability, capabilityLimits, orgCapabilities,
   type Edition, type FeatureWayOut, type FeatureOffReason, type FeatureCapability, type CapabilityLimits, type OrgCapabilities } from './capabilities.js'
 export { LICENCE_FILE_MAX_CHARS, licenceTier, licenceBaseClaims, licenceExtensionClaims, licenceClaims, licenceFileHeader, licenceFileText,
   licenceRefusalReason, licenceRefusedDetails, type LicenceTier, type LicenceBaseClaims, type LicenceExtensionClaims, type LicenceClaims,
   type LicenceFileHeader, type LicenceRefusalReason, type LicenceRefusedDetails } from './licence.js'
-export { capabilitiesFixtures, licenceFixtures, CAPABILITIES_FIXTURE_CASES, type CapabilitiesFixtureCase } from './fixtures/capabilities.js'
 export { adaptivePricingResponse, type AdaptivePricingResponse, BUYER_COUNTRY_HEADER } from './billing-adaptive-pricing.js'
 
 export { controllerRegisterAddress, controllerRegisterPrivacyContact, controllerRegisterRepresentative,

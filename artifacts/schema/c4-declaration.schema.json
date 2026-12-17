@@ -5,15 +5,14 @@
     "text_id": {
       "type": "string",
       "enum": [
-        "C4-1355-checkout",
-        "C4-1355-add-robots",
-        "C4-1355-remove-robots",
-        "C4-1355-change-plan",
-        "C4-1355-change-cycle",
-        "C4-1355-cancel",
-        "C4-1355-keep-basic"
+        "C4-1494-checkout",
+        "C4-1494-add-add-ons",
+        "C4-1494-remove-add-ons",
+        "C4-1494-change-plan",
+        "C4-1494-change-cycle",
+        "C4-1494-cancel"
       ],
-      "description": "The approved sentence this display shows, one per action."
+      "description": "The sentence this display shows, one per action."
     },
     "text": {
       "type": "string",
