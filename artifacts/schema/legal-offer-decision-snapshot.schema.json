@@ -541,8 +541,9 @@
         "plan": {
           "type": "string",
           "enum": [
-            "plus",
-            "pro"
+            "core",
+            "team",
+            "enterprise"
           ]
         },
         "cycle": {
