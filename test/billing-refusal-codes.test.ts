@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { ERROR_CODES, ROUTES } from '../src/index.js'
 
-// fleetless/fleetless#1291 (André, 2026-11-29: every refusal named; the Terms refusal a new code, the instance's 423 kept
+// fleetless/fleetless#1291 (2026-11-29: every refusal named; the Terms refusal a new code, the instance's 423 kept
 // out of the public codes): the refusals the cloud
 // already answered on the routes that take billing details, named where it answers them.
 const listing = (code: string) => ROUTES

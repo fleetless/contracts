@@ -1337,8 +1337,8 @@ export const ERROR_CODES = [
    */
   'plan_purchase_closed',
 
-  // 2026-11-29 — a refusal the cloud already answered without a code here (fleetless/fleetless#1291, André's
-  // decision). Before the collections, whose codes a test holds to be the last. An instance's own 423 is not a
+  // 2026-11-29 — a refusal the cloud already answered without a code here (fleetless/fleetless#1291, a
+  // maintainer's decision). Before the collections, whose codes a test holds to be the last. An instance's own 423 is not a
   // public code; public clients tolerate codes they do not know.
   /**
    * `403`: an Owner of this organization must accept the current Terms before

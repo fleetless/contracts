@@ -371,7 +371,7 @@ describe('collectionActor', () => {
   it('refuses an unknown kind, a non-uuid id and a missing label', () => {
     expect(collectionActor.safeParse({ ...developer, kind: 'bridge' }).success).toBe(false)
     expect(collectionActor.safeParse({ ...developer, kind: 'end_user' }).success).toBe(false)
-    expect(collectionActor.safeParse({ ...developer, id: 'andre' }).success).toBe(false)
+    expect(collectionActor.safeParse({ ...developer, id: 'jorin' }).success).toBe(false)
     expect(collectionActor.safeParse({ kind: 'developer', id: ID }).success).toBe(false)
   })
 })
