@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [24.0.0] — 2026-12-17
+
 ### Added
 
 - **`GET /api/org/capabilities`** (fleetless/fleetless#1494): what the caller's
