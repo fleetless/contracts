@@ -351,7 +351,7 @@ export const clientAuthRoutes: readonly RouteEntry[] = [
     notes:
       'Answers `{ "providers": [{ slug, name }, …] }` and **nothing else**: the issuer, the client id, the scopes and the linking policy are ' +
       'management-side facts, and this route is public. An app with no provider answers an empty array, which is the state of an app that ' +
-      'offers password login alone; a **disabled** provider is not a button that refuses, it is a button that is not there, and below Pro ' +
+      'offers password login alone; a **disabled** provider is not a button that refuses, it is a button that is not there, and below Team ' +
       '(feature `app_oidc`) the array is empty whatever each provider\'s flag says. \n\n`404 ' +
       'not_found` is the app identifier and can be nothing else — the answer does not vary by person, so there is no address here to be ' +
       'silent about. **Not rate limited**, unlike the rest of the public client family: it reads back two strings of the developer\'s own ' +
@@ -372,7 +372,7 @@ export const clientAuthRoutes: readonly RouteEntry[] = [
       'does not, so sending a browser anywhere on the strength of an unvalidated parameter is the attack rather than the error report. ' +
       '`400 invalid_redirect_uri` is a malformed target or an origin outside the app\'s `allowed_origins`, and it is checked **first**. ' +
       '\n\n`404 not_found` is an unknown `app_identifier` or a slug this app does not carry; `403 provider_disabled` is a slug it carries with ' +
-      '`enabled` off, or any slug it carries while the org is below Pro (feature `app_oidc`), which is a distinction a developer\'s own page can ' +
+      '`enabled` off, or any slug it carries while the org is below Team (feature `app_oidc`), which is a distinction a developer\'s own page can ' +
       'render as "temporarily off" rather than "gone". `422 ' +
       'provider_misconfigured` and `502 idp_unavailable` are the provider\'s discovery failing the two ways the create route already ' +
       'describes. \n\n**The app runs its own PKCE against Fleetless here**, which is a second exchange independent of the one Fleetless runs ' +
