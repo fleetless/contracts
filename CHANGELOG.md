@@ -9,6 +9,37 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **The Installation area** (fleetless/fleetless#1494): the part of the console
+  that belongs to the installation and opens only with a passkey. Its routes
+  take a session of their own, `Authorization: Bearer flis_…`, and are listed
+  in `INSTALLATION_ROUTES`, apart from `ROUTES`.
+  - The session: `installationSessionOptionsResponse` and
+    `openInstallationSessionRequest` open it from the console's session and a
+    passkey, and `openInstallationSessionResponse` carries its secret once.
+    `installationSession` says whose it is, its roles and when each of its
+    limits runs out: 12 hours, 30 minutes without use, and a proof for a
+    change that is at most 10 minutes old (`installationProofOptionsResponse`,
+    `installationProofRequest`).
+  - The administrators: `installationAdministratorsResponse` lists who holds
+    which role, how and by whom it was granted, whether they have a passkey
+    and when they last used the area. `addInstallationAdministratorRequest`
+    grants `admin` by address.
+  - `GET /api/installation/accounts` answers `installationAccountsResponse`,
+    the accounts a role can be granted to, each with `has_passkey`. Where
+    roles are granted from the host only, the route does not exist.
+  - `installationModulesResponse` lists the modules with their scope and
+    state, and says what the installation runs as: `edition`, the `tier` of
+    the license in effect, and `license` with `ends_at` and `test`, or `null`.
+  - Five codes in `ERROR_CODES`: `passkey_required`, `proof_required`,
+    `last_admin`, `passkey_assertion_required` and `passkey_reset_required`.
+    `last_admin` also answers `DELETE /api/org/users/:id` and a plan change
+    that would remove the last `admin`.
+  - An account that holds a role and has a passkey adds or removes a passkey
+    only after signing with one it has: `passkeyAssertionRequired` carries the
+    challenge, and `passkeyEnrolmentProof` is the answer.
+
 ## [24.0.0] — 2026-12-17
 
 ### Added

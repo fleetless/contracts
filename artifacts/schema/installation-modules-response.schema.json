@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The module's name; `core` is the core itself, always on. An open list."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "organisation",
+              "instance"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "scope",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "edition": {
+      "type": "string",
+      "enum": [
+        "community",
+        "licensed",
+        "cloud"
+      ],
+      "description": "What the installation runs as, as `GET /api/org/capabilities` names it."
+    },
+    "tier": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The tier of the license in effect; `null` without one, and always `null` in our cloud, where each organization has its own."
+    },
+    "license": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ends_at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "description": "When the base license ends or ended. Exclusive: the last day is the calendar day of the instant just before it, in Europe/Berlin."
+            },
+            "test": {
+              "type": "boolean",
+              "description": "Whether it was issued for testing."
+            }
+          },
+          "required": [
+            "ends_at",
+            "test"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The installation's base license, after its end too; `null` when it never had one, and always `null` in our cloud."
+    }
+  },
+  "required": [
+    "modules",
+    "edition",
+    "tier",
+    "license"
+  ],
+  "additionalProperties": false
+}

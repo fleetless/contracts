@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "options": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "The `PublicKeyCredentialRequestOptionsJSON` to pass to the browser as it is. User verification is required, and only the account's own passkeys are allowed. Its challenge works once and expires after five minutes."
+    }
+  },
+  "required": [
+    "options"
+  ],
+  "additionalProperties": false
+}

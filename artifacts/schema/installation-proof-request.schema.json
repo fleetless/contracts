@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "credential": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "The browser's `AuthenticationResponseJSON`, as `@simplewebauthn/browser` returns it."
+    }
+  },
+  "required": [
+    "credential"
+  ],
+  "additionalProperties": false
+}
