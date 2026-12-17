@@ -19,7 +19,7 @@ import { rosTypeName } from './common.js'
  * naming the bridge version to install, for a version below the window.
  *
  * **5 (2026-09-29):** a hard cut, not a window — protocols 2, 3 and 4 are
- * unsupported from this release on, with no sunset (André, 2026-09-29: "we
+ * unsupported from this release on, with no sunset (2026-09-29: "we
  * are still building up and need not take care"), so `PROTOCOL_VERSIONS`
  * holds one entry. The bridge tracks every goal on a published action by
  * goal id — its own and anyone else's — and reports them through

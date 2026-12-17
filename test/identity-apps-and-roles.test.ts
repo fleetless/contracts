@@ -255,7 +255,7 @@ describe('audit', () => {
         org_id: UUID2,
         at: NOW,
         seq: 2,
-        actor: { kind: 'developer', id: UUID, label: 'andre@example.com' },
+        actor: { kind: 'developer', id: UUID, label: 'jorin@example.com' },
         action: 'auth.login_failed',
         target: null,
         details: { reason: 'invalid_credentials' },
