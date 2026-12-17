@@ -121,19 +121,19 @@ const capabilitiesShape = z.object({
   trial: z.object({
     ends_at: isoDateTime().meta({ description: `When the trial ends or ended. ${END_DAY}` }),
     ended: z.boolean().meta({ description: 'Whether it has ended, by the server\'s clock.' }),
-  }).nullable().meta({ description: 'The organization\'s trial in the cloud; `null` when it is not on one, and self-hosted.' }),
+  }).nullable().meta({ description: 'The organization\'s trial in the cloud; `null` when it is not on one, and always `null` self-hosted.' }),
   modules: z.array(z.object({
     name: z.string().min(1).meta({ description: 'The module\'s name. An open list: a client ignores a name it does not know.' }),
     on: z.boolean().meta({ description: 'Whether it runs on this installation.' }),
   })).meta({ description: 'The modules this installation holds. One it does not hold is not listed.' }),
   features: features.meta({
-    description: 'The features this installation can have, each on or off with the reason. One it cannot have, whatever its licence or tier, is not listed.',
+    description: 'The features this installation can have, each on, or off with its reason. One it cannot have, whatever its licence or tier, is not listed.',
   }),
   limits: capabilityLimits.meta({ description: 'What is counted, and against what.' }),
   licence: z.object({
     ends_at: isoDateTime().meta({ description: `When the base licence ends or ended. ${END_DAY}` }),
     test: z.boolean().meta({ description: 'Whether it was issued for testing, which marks the installation as a test installation.' }),
-  }).nullable().meta({ description: 'The installation\'s base licence, after its end too; `null` when it never had one, and in the cloud.' }),
+  }).nullable().meta({ description: 'The installation\'s base licence, after its end too; `null` when it never had one, and always `null` in the cloud.' }),
   mail: z.boolean().meta({ description: 'Whether a mail server is set. Without one, no invitation, sign-in code or other mail goes out.' }),
   installation_entry: z.boolean().meta({ description: 'Whether the organization menu offers this caller the Installation area. Always `false` in the cloud.' }),
 })

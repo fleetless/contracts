@@ -387,7 +387,7 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     notes:
       'Any signed-in member reads it; `installation_entry` alone depends on who asks. A feature that is off says why: `tier` in the cloud, ' +
       '`licence_missing` or `licence_ended` self-hosted. Under a licence, seats and robots split their `max` into `base` and ' +
-      '`extension`. A client ignores modules, features and fields it does not know: later versions add some.',
+      '`extension`. A client ignores modules, features and fields it does not know.',
   },
   {
     method: 'GET', path: '/api/limits', section: 'org',

@@ -63,7 +63,7 @@
           "type": "null"
         }
       ],
-      "description": "The organization's trial in the cloud; `null` when it is not on one, and self-hosted."
+      "description": "The organization's trial in the cloud; `null` when it is not on one, and always `null` self-hosted."
     },
     "modules": {
       "type": "array",
@@ -371,7 +371,7 @@
           ]
         }
       },
-      "description": "The features this installation can have, each on or off with the reason. One it cannot have, whatever its licence or tier, is not listed."
+      "description": "The features this installation can have, each on, or off with its reason. One it cannot have, whatever its licence or tier, is not listed."
     },
     "limits": {
       "type": "object",
@@ -617,7 +617,7 @@
           "type": "null"
         }
       ],
-      "description": "The installation's base licence, after its end too; `null` when it never had one, and in the cloud."
+      "description": "The installation's base licence, after its end too; `null` when it never had one, and always `null` in the cloud."
     },
     "mail": {
       "type": "boolean",

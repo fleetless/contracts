@@ -76,7 +76,7 @@
           "type": "null"
         }
       ],
-      "description": "What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 robots, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. A client on a version before 24.0.0 refuses details with `extension` or without the plans: send them only once the console is on 24.0.0."
+      "description": "What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 robots, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `extension` and details without the plans are new in 24.0.0: a client on an earlier version refuses them."
     },
     "store_bytes": {
       "type": "integer",

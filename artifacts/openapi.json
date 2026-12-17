@@ -10659,7 +10659,7 @@
             }
           }
         },
-        "description": "Any signed-in member reads it; `installation_entry` alone depends on who asks. A feature that is off says why: `tier` in the cloud, `licence_missing` or `licence_ended` self-hosted. Under a licence, seats and robots split their `max` into `base` and `extension`. A client ignores modules, features and fields it does not know: later versions add some."
+        "description": "Any signed-in member reads it; `installation_entry` alone depends on who asks. A feature that is off says why: `tier` in the cloud, `licence_missing` or `licence_ended` self-hosted. Under a licence, seats and robots split their `max` into `base` and `extension`. A client ignores modules, features and fields it does not know."
       }
     },
     "/api/limits": {
@@ -34873,7 +34873,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What lifts the limit for an owner; `null` when nothing is offered. A client on a version before 24.0.0 refuses the whole answer over one meter with `extension`: send it only once the console is on 24.0.0."
+                  "description": "What lifts the limit for an owner; `null` when nothing is offered. `extension` (of the licence) is new in 24.0.0: a client on an earlier version refuses the whole answer when any meter carries it."
                 },
                 "by_app": {
                   "anyOf": [
@@ -35412,7 +35412,7 @@
                 "type": "null"
               }
             ],
-            "description": "The organization's trial in the cloud; `null` when it is not on one, and self-hosted."
+            "description": "The organization's trial in the cloud; `null` when it is not on one, and always `null` self-hosted."
           },
           "modules": {
             "type": "array",
@@ -35720,7 +35720,7 @@
                 ]
               }
             },
-            "description": "The features this installation can have, each on or off with the reason. One it cannot have, whatever its licence or tier, is not listed."
+            "description": "The features this installation can have, each on, or off with its reason. One it cannot have, whatever its licence or tier, is not listed."
           },
           "limits": {
             "type": "object",
@@ -35966,7 +35966,7 @@
                 "type": "null"
               }
             ],
-            "description": "The installation's base licence, after its end too; `null` when it never had one, and in the cloud."
+            "description": "The installation's base licence, after its end too; `null` when it never had one, and always `null` in the cloud."
           },
           "mail": {
             "type": "boolean",

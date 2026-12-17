@@ -30,8 +30,8 @@ version.
     the licence has ended. `mail` says whether a mail server is set, and
     `installation_entry` whether the organization menu offers the caller the
     Installation area.
-  - Later versions add to this answer. Ignore a module, a feature or a field
-    you do not know, and show a tier by its `name`. A new `edition` or a new
+  - Ignore a module, a feature or a field you do not know, and show a tier by
+    its `name`. A new `edition` or a new
     `reason` is a breaking change.
 - **The licence file of a self-hosted installation**: `licenceFileText` is the
   signed text, `licenceFileHeader` its header (Ed25519 and a key id), and
@@ -65,7 +65,9 @@ version.
   plans. One meter with `extension` makes it refuse the whole answer of
   `GET /api/limits`. In `plan_required`, its zod schema drops `way_out` and its
   JSON Schema refuses it. Move a client to 24.0.0 before it talks to a
-  self-hosted installation with a licence.
+  self-hosted installation with a licence. A server sends `extension`, a
+  refusal without the plans, or `way_out` in `plan_required` only once the
+  console it serves is on 24.0.0.
 
 ### Removed
 
