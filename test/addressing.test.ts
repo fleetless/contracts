@@ -403,7 +403,7 @@ describe('bounding a queue, and ordering a log', () => {
     // is the one thing an audit log may not have.
     const base = {
       id: UUID, org_id: UUID2, at: NOW,
-      actor: { kind: 'developer', id: UUID, label: 'andre@example.com' },
+      actor: { kind: 'developer', id: UUID, label: 'jorin@example.com' },
       action: 'config.published', target: null, details: null,
     }
     expect(auditEvent.parse({ ...base, seq: 1 }).seq).toBe(1)
