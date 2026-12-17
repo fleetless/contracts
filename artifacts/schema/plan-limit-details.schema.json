@@ -25,15 +25,14 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "The limit. For `robots`, the robots the org pays for; for `asset_bytes_per_robot`, the org's whole pool: robots × the plan's bytes per robot."
+      "description": "The limit. For `robots` and `seats` on Team, the tier's with the add-ons on top; for `asset_bytes_per_robot`, the org's whole pool: robots × the tier's bytes per robot."
     },
     "plan": {
-      "description": "The plan whose limit refused; absent where a licence sets the limit.",
+      "description": "The tier whose limit refused, `core` on the trial; absent where a licence sets the limit.",
       "type": "string",
       "enum": [
-        "basic",
-        "plus",
-        "pro",
+        "core",
+        "team",
         "enterprise"
       ]
     },
@@ -41,14 +40,13 @@
       "type": "object",
       "properties": {
         "plan": {
-          "description": "The cheapest higher plan that raises this limit, `null` when none does; absent where a licence sets the limit.",
+          "description": "The cheapest higher tier that raises this limit, `null` when none does; absent where a licence sets the limit.",
           "anyOf": [
             {
               "type": "string",
               "enum": [
-                "basic",
-                "plus",
-                "pro",
+                "core",
+                "team",
                 "enterprise"
               ]
             },
@@ -59,15 +57,15 @@
         }
       },
       "additionalProperties": false,
-      "description": "The plan that would lift the limit."
+      "description": "The tier that would lift the limit."
     },
     "way_out": {
       "anyOf": [
         {
           "type": "string",
           "enum": [
-            "add_robot",
-            "upgrade_pro",
+            "tier",
+            "add_on",
             "enterprise",
             "extension"
           ]
@@ -76,7 +74,7 @@
           "type": "null"
         }
       ],
-      "description": "What the console offers an owner: `add_robot` at the robot limit of Plus or Pro, `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at 100 robots, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `extension` and details without the plans are new in 24.0.0: a client on an earlier version refuses them."
+      "description": "What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team's seats and robots, `enterprise` at Team's other limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise."
     }
   },
   "required": [

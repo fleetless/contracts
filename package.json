@@ -29,9 +29,11 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.js",
+    "./fixtures": "./dist/fixtures/index.js",
     "./artifacts/*": "./artifacts/*",
     "./package.json": "./package.json"
   },
+  "sideEffects": false,
   "files": [
     "dist",
     "artifacts",

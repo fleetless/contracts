@@ -9,12 +9,11 @@
     "plan": {
       "type": "string",
       "enum": [
-        "basic",
-        "plus",
-        "pro",
+        "core",
+        "team",
         "enterprise"
       ],
-      "description": "The org's plan."
+      "description": "The org's tier; `core` on the trial."
     },
     "cycle": {
       "anyOf": [
@@ -31,19 +30,28 @@
       ],
       "description": "Monthly or yearly; `null` without a subscription."
     },
-    "robots_paid": {
-      "anyOf": [
-        {
+    "add_ons": {
+      "type": "object",
+      "properties": {
+        "seats": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 100,
-          "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
         },
-        {
-          "type": "null"
+        "robot_packs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robot packs added, ten robots each."
         }
+      },
+      "required": [
+        "seats",
+        "robot_packs"
       ],
-      "description": "Robots paid for: 1 on Basic, `null` on Enterprise."
+      "additionalProperties": false,
+      "description": "The add-ons paid for: both `0` on every tier but Team."
     },
     "robots_in_use": {
       "type": "integer",
@@ -51,18 +59,89 @@
       "maximum": 9007199254740991,
       "description": "Robots registered."
     },
-    "price_per_robot_cents": {
-      "anyOf": [
-        {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "base",
+                    "description": "The tier's base fee."
+                  },
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "core",
+                      "team"
+                    ],
+                    "description": "The tier: Core or Team."
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "const": 1,
+                    "description": "Always one."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "plan",
+                  "quantity"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "add_on",
+                    "description": "An add-on, on Team only."
+                  },
+                  "add_on": {
+                    "type": "string",
+                    "enum": [
+                      "seats",
+                      "robot_packs"
+                    ],
+                    "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "How many: seats, or packs of ten robots."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "add_on",
+                  "quantity"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "The item."
+          },
+          "net_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The item per billing period of the subscription, net, in integer cents, as Stripe prices it."
+          }
         },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Net per robot and billing period of the subscription's Price; `null` without a subscription."
+        "required": [
+          "item",
+          "net_cents"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The subscription's items, the base item first, each with its net price per billing period; `[]` without a subscription."
     },
     "status": {
       "type": "string",
@@ -76,7 +155,7 @@
     },
     "cancel_at_period_end": {
       "type": "boolean",
-      "description": "Whether the owner cancelled, so the plan ends at `period_end` (`Keep Pro`). An end the VAT check set is not this: it is `false` then, and the end shows only through the `vat_unconfirmed` banner."
+      "description": "Whether the owner cancelled, so the tier ends at `period_end` (`Keep Team`). An end the VAT check set is not this: it is `false` then, and the end shows only through the `vat_unconfirmed` banner."
     },
     "period_end": {
       "anyOf": [
@@ -197,7 +276,20 @@
           "type": "null"
         }
       ],
-      "description": "The invoice `Keep Pro` would bring, for the resume dialog: Stripe's preview with `cancel_at_period_end: false`. Set only while the owner's cancellation is scheduled; `null` otherwise (an end the VAT check set included), and when Stripe's preview failed."
+      "description": "The invoice `Keep Team` would bring, for the resume dialog: Stripe's preview with `cancel_at_period_end: false`. Set only while the owner's cancellation is scheduled; `null` otherwise (an end the VAT check set included), and when Stripe's preview failed."
+    },
+    "yearly_saving_net_cents": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "On a monthly subscription: what twelve months cost net less the same items billed yearly. `null` on a yearly one, without a subscription, and when Stripe's prices could not be read."
     },
     "payment_method_label": {
       "anyOf": [
@@ -396,36 +488,52 @@
           "description": {
             "type": "string",
             "minLength": 1,
-            "description": "What the invoice is for, as the invoice list shows it after the period: `Pro, 3 robots` for a purchase or renewal, `1 robot added`, `2 robots removed`, `Plus to Pro` or `Monthly to yearly` for a change, the first line's text for a manual or other invoice."
+            "description": "What the invoice is for, as the invoice list shows it: the tier and its add-ons for a purchase or renewal, what changed for a change, the first line's text for a manual or other invoice."
           },
           "plan": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
-                  "plus",
-                  "pro"
+                  "core",
+                  "team"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The plan the invoice bills; `null` for a manual invoice."
+            "description": "The tier the invoice bills; `null` for a manual invoice."
           },
-          "robots": {
+          "add_ons": {
             "anyOf": [
               {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100,
-                "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
+                "type": "object",
+                "properties": {
+                  "seats": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Developer seats added, one each."
+                  },
+                  "robot_packs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Robot packs added, ten robots each."
+                  }
+                },
+                "required": [
+                  "seats",
+                  "robot_packs"
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Robots on the subscription it bills; `null` for a manual invoice."
+            "description": "The add-ons on the subscription it bills; `null` for a manual invoice."
           },
           "total_cents": {
             "type": "integer",
@@ -474,7 +582,7 @@
           "reason",
           "description",
           "plan",
-          "robots",
+          "add_ons",
           "total_cents",
           "tax_cents",
           "invoice_pdf",
@@ -544,6 +652,12 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
                 "description": "When the org is locked if the invoice is still open."
               },
+              "kept_until": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "Until when everything is kept if the org is locked at `lock_at`; exclusive, as `orgLock.kept_until`."
+              },
               "hosted_invoice_url": {
                 "anyOf": [
                   {
@@ -564,6 +678,7 @@
               "failed_at",
               "next_retry_at",
               "lock_at",
+              "kept_until",
               "hosted_invoice_url"
             ],
             "additionalProperties": false
@@ -612,6 +727,12 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
                 "description": "When the org was locked; Stripe's retries ended then."
               },
+              "kept_until": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "Until when everything is kept; exclusive, as `orgLock.kept_until`."
+              },
               "hosted_invoice_url": {
                 "anyOf": [
                   {
@@ -632,6 +753,7 @@
               "open_since",
               "retried_from",
               "locked_at",
+              "kept_until",
               "hosted_invoice_url"
             ],
             "additionalProperties": false
@@ -642,15 +764,16 @@
               "kind": {
                 "type": "string",
                 "const": "locked_plan_ended",
-                "description": "The org is locked because its plan ended without a stored choice of what stays while it uses more than Basic allows (`lock.reason: plan_ended`), the VAT ID deadline among the causes. No invoice is open. Owners choose what stays on Basic (`POST /api/org/plan/change/prepare`), which lifts the lock."
+                "description": "The org is locked because its tier ended (`lock.reason: plan_ended`): a cancellation, the VAT ID deadline or a contract's end. No invoice is open. Buying a tier lifts it."
               },
               "plan": {
                 "type": "string",
                 "enum": [
-                  "plus",
-                  "pro"
+                  "core",
+                  "team",
+                  "enterprise"
                 ],
-                "description": "The plan that ended."
+                "description": "The tier that ended."
               },
               "ended_at": {
                 "type": "string",
@@ -658,27 +781,46 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
                 "description": "When it ended and the org was locked."
               },
-              "over_limit": {
-                "minItems": 1,
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "seats",
-                    "robots",
-                    "apps",
-                    "app_users",
-                    "collection_bytes"
-                  ]
-                },
-                "description": "Basic's limits the org uses more of: what the owners choose from."
+              "kept_until": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "Until when everything is kept; exclusive, as `orgLock.kept_until`."
               }
             },
             "required": [
               "kind",
               "plan",
               "ended_at",
-              "over_limit"
+              "kept_until"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "locked_trial_ended",
+                "description": "The org is locked because its trial ended without a tier (`lock.reason: trial_ended`). Buying a tier lifts it."
+              },
+              "ended_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When the trial ended and the org was locked."
+              },
+              "kept_until": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "Until when everything is kept; exclusive, as `orgLock.kept_until`."
+              }
+            },
+            "required": [
+              "kind",
+              "ended_at",
+              "kept_until"
             ],
             "additionalProperties": false
           },
@@ -688,7 +830,7 @@
               "kind": {
                 "type": "string",
                 "const": "vat_unconfirmed",
-                "description": "VIES does not confirm the VAT ID, and the VAT check set the plan's end. This banner alone shows that end: it is not the owner's cancellation, so no `cancel_scheduled` and no `Keep Pro`. A corrected and verified ID lifts it, not a click."
+                "description": "VIES does not confirm the VAT ID, and the VAT check set the tier's end. This banner alone shows that end: it is not the owner's cancellation, so no `cancel_scheduled` and no `Keep Team`. A corrected and verified ID lifts it, not a click."
               },
               "vat_id": {
                 "type": "string",
@@ -698,24 +840,22 @@
               "plan": {
                 "type": "string",
                 "enum": [
-                  "plus",
-                  "pro"
+                  "core",
+                  "team"
                 ],
-                "description": "The plan that ends unless the ID is corrected."
+                "description": "The tier that ends unless the ID is corrected."
               },
               "ends_at": {
                 "type": "string",
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                "description": "Correct it before this instant, or the plan ends then."
+                "description": "Correct it before this instant, or the tier ends then and the org is locked."
               },
-              "then": {
+              "kept_until": {
                 "type": "string",
-                "enum": [
-                  "basic",
-                  "locked"
-                ],
-                "description": "What follows at `ends_at` as the org stands now: `basic` within Basic's limits, `locked` over them until an owner chooses what stays."
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "Until when everything is kept once the org is locked; then, without a tier bought, it is deleted. Exclusive: the last day is the calendar day of the instant just before it, in Europe/Berlin."
               }
             },
             "required": [
@@ -723,7 +863,7 @@
               "vat_id",
               "plan",
               "ends_at",
-              "then"
+              "kept_until"
             ],
             "additionalProperties": false
           },
@@ -733,27 +873,34 @@
               "kind": {
                 "type": "string",
                 "const": "cancel_scheduled",
-                "description": "The owner cancelled; the plan ends at the period's end (`Keep Pro`). Never for an end the VAT check set."
+                "description": "The owner cancelled; the tier ends at the period's end and the org is locked (`Keep Team`). Never for an end the VAT check set."
               },
               "plan": {
                 "type": "string",
                 "enum": [
-                  "plus",
-                  "pro"
+                  "core",
+                  "team"
                 ],
-                "description": "The plan that ends."
+                "description": "The tier that ends."
               },
               "ends_at": {
                 "type": "string",
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
                 "description": "When it ends."
+              },
+              "kept_until": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "Until when everything is kept once the org is locked; then, without a tier bought, it is deleted. Exclusive: the last day is the calendar day of the instant just before it, in Europe/Berlin."
               }
             },
             "required": [
               "kind",
               "plan",
-              "ends_at"
+              "ends_at",
+              "kept_until"
             ],
             "additionalProperties": false
           },
@@ -793,14 +940,15 @@
     "available",
     "plan",
     "cycle",
-    "robots_paid",
+    "add_ons",
     "robots_in_use",
-    "price_per_robot_cents",
+    "items",
     "status",
     "cancel_at_period_end",
     "period_end",
     "next_invoice",
     "next_invoice_if_kept",
+    "yearly_saving_net_cents",
     "payment_method_label",
     "payment_method_expiry",
     "billed_to",

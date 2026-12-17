@@ -5,17 +5,16 @@
     "id": {
       "type": "string",
       "enum": [
-        "basic",
-        "plus",
-        "pro",
+        "core",
+        "team",
         "enterprise"
       ],
-      "description": "The plan."
+      "description": "The tier."
     },
     "name": {
       "type": "string",
       "minLength": 1,
-      "description": "The plan's display name: Basic, Plus, Pro or Enterprise."
+      "description": "The tier's display name: Core, Team or Enterprise."
     },
     "limits": {
       "type": "object",
@@ -44,7 +43,7 @@
               "type": "null"
             }
           ],
-          "description": "Robots in the org. The catalogue names the most a plan sells (100 on Plus and Pro); an org's own limit is the number it pays for."
+          "description": "Robots in the org. On Team, the tier's robots plus ten for each robot pack added."
         },
         "apps": {
           "anyOf": [
@@ -57,7 +56,7 @@
               "type": "null"
             }
           ],
-          "description": "Apps in the org. `null` on Pro: no limit."
+          "description": "Apps in the org. `null` on Enterprise: no limit."
         },
         "app_users": {
           "anyOf": [
@@ -136,7 +135,7 @@
         "collection_bytes"
       ],
       "additionalProperties": false,
-      "description": "What the plan allows. `null` means by contract, or no limit."
+      "description": "What the tier allows, without add-ons. `null` means by contract, or no limit."
     },
     "features": {
       "type": "object",
@@ -167,7 +166,7 @@
         },
         "deploy_tokens": {
           "type": "boolean",
-          "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a plan without them revokes every token."
+          "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a tier without them revokes every token."
         }
       },
       "required": [
@@ -180,29 +179,29 @@
         "deploy_tokens"
       ],
       "additionalProperties": false,
-      "description": "What the plan unlocks."
+      "description": "What the tier unlocks."
     },
     "prices": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
-            "eur_month_per_robot": {
+            "eur_month": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991,
-              "description": "Per robot and month in euro cents, excluding VAT, billed monthly."
+              "description": "One month in euro cents, excluding VAT, billed monthly."
             },
-            "eur_year_per_robot": {
+            "eur_year": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991,
-              "description": "Per robot and year in euro cents, excluding VAT, billed yearly: twelve months less 15 %."
+              "description": "One year in euro cents, excluding VAT, billed yearly: twelve times the price per month shown for yearly billing."
             }
           },
           "required": [
-            "eur_month_per_robot",
-            "eur_year_per_robot"
+            "eur_month",
+            "eur_year"
           ],
           "additionalProperties": false
         },
@@ -210,17 +209,27 @@
           "type": "null"
         }
       ],
-      "description": "The price per robot. `null` for Enterprise: sold by contract, on request."
+      "description": "The base fee. `null` for Enterprise: sold by contract, on request."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "seats",
+          "robot_packs"
+        ]
+      },
+      "description": "The add-ons the tier takes on top of its base fee; `[]` for none."
     },
     "support": {
       "type": "string",
       "enum": [
         "community",
         "email",
-        "priority",
-        "named_contact"
+        "contract"
       ],
-      "description": "The support that comes with the plan."
+      "description": "The support that comes with the tier: `community`, by `email`, or by `contract`."
     }
   },
   "required": [
@@ -229,6 +238,7 @@
     "limits",
     "features",
     "prices",
+    "add_ons",
     "support"
   ],
   "additionalProperties": false

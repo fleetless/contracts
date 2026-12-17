@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "item": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "base",
+              "description": "The tier's base fee."
+            },
+            "plan": {
+              "type": "string",
+              "enum": [
+                "core",
+                "team"
+              ],
+              "description": "The tier: Core or Team."
+            },
+            "quantity": {
+              "type": "number",
+              "const": 1,
+              "description": "Always one."
+            }
+          },
+          "required": [
+            "kind",
+            "plan",
+            "quantity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "add_on",
+              "description": "An add-on, on Team only."
+            },
+            "add_on": {
+              "type": "string",
+              "enum": [
+                "seats",
+                "robot_packs"
+              ],
+              "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+            },
+            "quantity": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "description": "How many: seats, or packs of ten robots."
+            }
+          },
+          "required": [
+            "kind",
+            "add_on",
+            "quantity"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "The item."
+    },
+    "net_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "The item per billing period of the subscription, net, in integer cents, as Stripe prices it."
+    }
+  },
+  "required": [
+    "item",
+    "net_cents"
+  ],
+  "additionalProperties": false
+}

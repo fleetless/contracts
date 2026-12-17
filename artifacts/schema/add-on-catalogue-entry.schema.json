@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "seats",
+        "robot_packs"
+      ],
+      "description": "The add-on."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The add-on's display name."
+    },
+    "limit": {
+      "type": "string",
+      "enum": [
+        "seats",
+        "robots"
+      ],
+      "description": "The limit one unit raises."
+    },
+    "per_unit": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "How much one unit raises `limit` by."
+    },
+    "prices": {
+      "type": "object",
+      "properties": {
+        "eur_month": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "One month in euro cents, excluding VAT, billed monthly."
+        },
+        "eur_year": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "One year in euro cents, excluding VAT, billed yearly: twelve times the price per month shown for yearly billing."
+        }
+      },
+      "required": [
+        "eur_month",
+        "eur_year"
+      ],
+      "additionalProperties": false,
+      "description": "The price of one unit."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "limit",
+    "per_unit",
+    "prices"
+  ],
+  "additionalProperties": false
+}

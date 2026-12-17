@@ -28,7 +28,7 @@
     },
     "deploy_tokens": {
       "type": "boolean",
-      "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a plan without them revokes every token."
+      "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a tier without them revokes every token."
     }
   },
   "required": [

@@ -4,7 +4,6 @@ import {
   PLAN_ORDER,
   assetPlanLimitDetails,
   featureWayOut,
-  licenceFixtures,
   limitMeter,
   limitWayOut,
   limitWayOutFor,
@@ -16,61 +15,48 @@ import {
   planRequiredDetails,
   requiredPlanFor,
 } from '../src/index.js'
+import { licenceFixtures } from '../src/fixtures/index.js'
 import { assetPlanLimitDetails2240, planLimitDetails2240, planRequiredDetails2240 } from './fixtures/refusals-22.4.0.js'
 
-/** Every `plan_limit` a cloud builds from the catalogue: each plan, each limit that refuses, below and at the most robots a plan sells. */
-const limitRefusals = PLAN_ORDER.flatMap((plan) => planLimitKey.exclude(['history_days']).options.flatMap((limit) => [4, 100].map((robots) => ({
-  limit, used: 4, max: 4, plan, lifted_by: { plan: nextPlanRaising(plan, limit) }, way_out: limitWayOutFor(plan, limit, robots),
-}))))
+/** Every `plan_limit` a cloud builds from the catalogue: each tier, each limit that refuses. */
+const limitRefusals = PLAN_ORDER.flatMap((plan) => planLimitKey.exclude(['history_days']).options.map((limit) => ({
+  limit, used: 4, max: 4, plan, lifted_by: { plan: nextPlanRaising(plan, limit) }, way_out: limitWayOutFor(plan, limit),
+})))
 const requiredRefusals = PLAN_ORDER.flatMap((plan) => planFeature.options.map((feature) => ({ feature, plan, required_plan: requiredPlanFor(feature) })))
 const asset = { store_bytes: 1000, used_bytes: 900, size_bytes: 200 }
 
-describe('a refusal between a server and a client on different versions', () => {
-  it('builds refusals with every way out a plan has', () => {
-    expect(new Set(limitRefusals.map((d) => d.way_out))).toEqual(new Set(['add_robot', 'upgrade_pro', 'enterprise', null]))
+describe('a refusal of 25.0.0 between a server and a client on different versions (fleetless/fleetless#1494)', () => {
+  it('builds refusals with every way out a tier has', () => {
+    expect(new Set(limitRefusals.map((d) => d.way_out))).toEqual(new Set(['tier', 'add_on', 'enterprise', null]))
     expect(requiredRefusals).toHaveLength(PLAN_ORDER.length * planFeature.options.length)
+    for (const details of limitRefusals) expect(planLimitDetails.parse(details)).toEqual(details)
+    for (const details of limitRefusals) expect(assetPlanLimitDetails.parse({ ...details, ...asset })).toEqual({ ...details, ...asset })
+    for (const details of requiredRefusals) expect(planRequiredDetails.parse(details)).toEqual(details)
   })
 
-  it('reads what a 22.4.0 server sends, unchanged', () => {
+  it('is refused by a client before 25.0.0 whenever it names Core or Team: the tiers replace the plans, a major change', () => {
+    const names = (d: { plan: string; lifted_by?: { plan: string | null }; required_plan?: string }) =>
+      [d.plan, d.lifted_by?.plan, d.required_plan].some((p) => p === 'core' || p === 'team')
     for (const details of limitRefusals) {
-      const sent = planLimitDetails2240.parse(details)
-      expect(planLimitDetails.parse(sent)).toEqual(sent)
-      const sentAsset = assetPlanLimitDetails2240.parse({ ...details, ...asset })
-      expect(assetPlanLimitDetails.parse(sentAsset)).toEqual(sentAsset)
+      expect(planLimitDetails2240.safeParse(details).success, `${details.plan}.${details.limit}`).toBe(!names(details) && details.way_out === null)
+      expect(assetPlanLimitDetails2240.safeParse({ ...details, ...asset }).success).toBe(!names(details) && details.way_out === null)
     }
-    for (const details of requiredRefusals) {
-      const sent = planRequiredDetails2240.parse(details)
-      expect(planRequiredDetails.parse(sent)).toEqual(sent)
-    }
+    for (const details of requiredRefusals) expect(planRequiredDetails2240.safeParse(details).success, `${details.plan}.${details.feature}`).toBe(!names(details))
+    // Only Enterprise's refusals, which name nothing new, still pass.
+    expect(limitRefusals.filter((d) => planLimitDetails2240.safeParse(d).success).every((d) => d.plan === 'enterprise')).toBe(true)
   })
 
-  it('is read by a 22.4.0 client as long as it names the plans and an old way out', () => {
-    for (const details of limitRefusals) {
-      expect(planLimitDetails2240.parse(planLimitDetails.parse(details))).toEqual(details)
-      expect(assetPlanLimitDetails2240.parse(assetPlanLimitDetails.parse({ ...details, ...asset }))).toEqual({ ...details, ...asset })
-    }
-    for (const details of requiredRefusals) expect(planRequiredDetails2240.parse(planRequiredDetails.parse(details))).toEqual(details)
-  })
-
-  it('is refused by a 22.4.0 client with `extension`, or without the plans', () => {
-    const [details] = limitRefusals
-    expect(planLimitDetails2240.safeParse({ ...details, way_out: 'extension' }).success).toBe(false)
-    expect(planLimitDetails2240.safeParse({ ...details, plan: undefined }).success).toBe(false)
-    expect(planLimitDetails2240.safeParse({ ...details, lifted_by: {} }).success).toBe(false)
-    const [required] = requiredRefusals
-    expect(planRequiredDetails2240.safeParse({ ...required, plan: undefined }).success).toBe(false)
-    expect(planRequiredDetails2240.safeParse({ ...required, required_plan: undefined }).success).toBe(false)
-  })
-
-  it('loses the way out of plan_required in a 22.4.0 client, and nothing else', () => {
-    const [required] = requiredRefusals
-    for (const way_out of featureWayOut.options) expect(planRequiredDetails2240.parse({ ...required, way_out })).toEqual(required)
+  it('a refusal of a server before 25.0.0 names a plan a client of 25.0.0 refuses', () => {
+    const old = { limit: 'robots', used: 1, max: 1, plan: 'basic', lifted_by: { plan: 'plus' }, way_out: 'upgrade_pro' }
+    expect(planLimitDetails2240.safeParse(old).success).toBe(true)
+    expect(planLimitDetails.safeParse(old).success).toBe(false)
+    expect(planLimitDetails.safeParse({ ...old, plan: 'core', lifted_by: { plan: 'team' } }).success).toBe(false)
   })
 })
 
-describe('GET /api/limits for a client on an older version', () => {
-  it('says at the meter what `extension` does to the whole answer', () => {
-    expect(limitMeter.shape.way_out.meta()?.description).toContain('refuses the whole answer')
+describe('GET /api/limits', () => {
+  it('names every way out at the meter', () => {
+    expect(limitMeter.shape.way_out.meta()?.description).toMatch(/`tier`, `add_on`, `enterprise` or `extension`/)
   })
 })
 
@@ -88,14 +74,19 @@ describe('a refusal a licence decides', () => {
   })
 
   it('takes no way out it does not know, and keeps the two vocabularies apart', () => {
-    expect(limitWayOut.options).toEqual(['add_robot', 'upgrade_pro', 'enterprise', 'extension'])
+    expect(limitWayOut.options).toEqual(['tier', 'add_on', 'enterprise', 'extension'])
     expect(featureWayOut.options).toEqual(['tier', 'licence'])
     expect(planLimitDetails.safeParse({ ...licenceFixtures.limitSeats, way_out: 'licence' }).success).toBe(false)
     expect(planRequiredDetails.safeParse({ ...licenceFixtures.featureMissing, way_out: 'extension' }).success).toBe(false)
   })
 
-  it('leaves org_locked as it was', () => {
-    for (const reason of ['payment', 'plan_ended', 'migration']) expect(orgLockedDetails.safeParse({ reason }).success, reason).toBe(true)
+  it('org_locked names the lock and until when the org is kept', () => {
+    const since = '2027-01-16T09:00:00Z'
+    for (const reason of ['payment', 'plan_ended', 'trial_ended']) {
+      expect(orgLockedDetails.safeParse({ reason, since, kept_until: '2027-02-15T09:00:00Z' }).success, reason).toBe(true)
+    }
+    expect(orgLockedDetails.safeParse({ reason: 'operator', since, kept_until: null }).success).toBe(true)
+    expect(orgLockedDetails.safeParse({ reason: 'payment' }).success).toBe(false)
     expect(orgLockedDetails.safeParse({}).success).toBe(false)
   })
 })

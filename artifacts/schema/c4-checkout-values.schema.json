@@ -10,16 +10,33 @@
     "plan": {
       "type": "string",
       "enum": [
-        "plus",
-        "pro"
+        "core",
+        "team"
       ],
-      "description": "The plan bought: Plus or Pro."
+      "description": "The tier bought: Core or Team."
     },
-    "robots": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100,
-      "description": "Robots bought."
+    "add_ons": {
+      "type": "object",
+      "properties": {
+        "seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
+        },
+        "robot_packs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robot packs added, ten robots each."
+        }
+      },
+      "required": [
+        "seats",
+        "robot_packs"
+      ],
+      "additionalProperties": false,
+      "description": "Add-ons bought with it; both `0` on Core."
     },
     "cycle": {
       "type": "string",
@@ -33,7 +50,7 @@
   "required": [
     "org",
     "plan",
-    "robots",
+    "add_ons",
     "cycle"
   ],
   "additionalProperties": false

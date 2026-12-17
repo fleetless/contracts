@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The world every billing fixture is set in. Northwind Robotics pays
- * for 4 Pro robots, monthly; the period runs from Dec 2, 2026 to Jan 2,
- * 2027; today is Dec 18, 2026, 15 of 31 days left. Every id, key and URL is
- * made up and obviously so: none of them names a real Stripe object.
+ * The world every billing fixture is set in (fleetless/fleetless#1355; tiers
+ * since fleetless/fleetless#1494). Northwind Robotics is on Team, monthly,
+ * with 2 more developer seats and one robot pack (10 more robots): 798 € a
+ * month net. The period runs from Dec 2, 2026 to Jan 2, 2027; today is
+ * Dec 18, 2026, 15 of 31 days left. Every id, key and URL is made up and
+ * obviously so: none of them names a real Stripe object.
  */
 import { DPA_VERSION, DPA_VERSION_DATE, DPA_VERSION_URL, TERMS_VERSION, TERMS_VERSION_DATE, TERMS_VERSION_URL } from '../../legal.js'
 
@@ -47,7 +49,16 @@ export const PAYMENT_METHOD_EXPIRY = { month: 8, year: 2028 }
 export const INVOICE_EMAIL = 'billing@northwind-robotics.example'
 export const VAT_ID_BE = 'BE0123456789'
 
-/** Euro cents per robot and month, net. */
-export const PLUS_MONTH = 1900
-export const PRO_MONTH = 2900
-export const PRO_YEAR = 29580
+/** Northwind Robotics' add-ons: 2 more developer seats and one pack of 10 robots. */
+export const ADD_ONS_NOW = { seats: 2, robot_packs: 1 } as const
+
+/** Northwind Robotics' trial ends at midnight in Berlin on Jan 4, 2027: its last day is Jan 3. */
+export const TRIAL_ENDS_AT = '2027-01-03T23:00:00Z'
+
+/** The lock for the invoice still open after Stripe's retries, and until when everything is kept then. */
+export const PAYMENT_LOCKED_AT = '2027-01-16T09:00:00Z'
+export const PAYMENT_KEPT_UNTIL = '2027-02-15T09:00:00Z'
+/** Team ends at the period's end (a cancellation, or the VAT ID deadline): kept until then. */
+export const PLAN_ENDED_KEPT_UNTIL = '2027-02-01T00:00:00Z'
+/** The trial's end locks the org: kept until then. */
+export const TRIAL_KEPT_UNTIL = '2027-02-02T23:00:00Z'

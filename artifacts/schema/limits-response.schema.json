@@ -5,26 +5,34 @@
     "plan": {
       "type": "string",
       "enum": [
-        "basic",
-        "plus",
-        "pro",
+        "core",
+        "team",
         "enterprise"
       ],
-      "description": "The org's plan."
+      "description": "The org's tier; `core` on the trial."
     },
-    "robots_paid": {
-      "anyOf": [
-        {
+    "add_ons": {
+      "type": "object",
+      "properties": {
+        "seats": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 100,
-          "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
         },
-        {
-          "type": "null"
+        "robot_packs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robot packs added, ten robots each."
         }
+      },
+      "required": [
+        "seats",
+        "robot_packs"
       ],
-      "description": "Robots the org pays for: 1 on Basic, `null` on Enterprise (by contract)."
+      "additionalProperties": false,
+      "description": "The add-ons the org has: both `0` on every tier but Team."
     },
     "history_days": {
       "anyOf": [
@@ -109,8 +117,8 @@
               {
                 "type": "string",
                 "enum": [
-                  "add_robot",
-                  "upgrade_pro",
+                  "tier",
+                  "add_on",
                   "enterprise",
                   "extension"
                 ]
@@ -119,7 +127,7 @@
                 "type": "null"
               }
             ],
-            "description": "What lifts the limit for an owner; `null` when nothing is offered. `extension` (of the licence) is new in 24.0.0: a client on an earlier version refuses the whole answer when any meter carries it."
+            "description": "What lifts the limit for an owner: `tier`, `add_on`, `enterprise` or `extension` (of the licence); `null` when nothing is offered."
           },
           "by_app": {
             "anyOf": [
@@ -178,7 +186,7 @@
   },
   "required": [
     "plan",
-    "robots_paid",
+    "add_ons",
     "history_days",
     "live_video_resets_at",
     "meters"

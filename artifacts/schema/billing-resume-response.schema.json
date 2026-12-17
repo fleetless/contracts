@@ -8,7 +8,7 @@
         "cancellation",
         "switch_to_monthly"
       ],
-      "description": "`cancellation`: the plan continues past the period's end. `switch_to_monthly`: the subscription stays yearly."
+      "description": "`cancellation`: the tier continues past the period's end. `switch_to_monthly`: the subscription stays yearly."
     }
   },
   "required": [

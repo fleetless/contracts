@@ -3,11 +3,10 @@
   "type": "string",
   "enum": [
     "checkout",
-    "add_robots",
-    "remove_robots",
+    "add_add_ons",
+    "remove_add_ons",
     "change_plan",
     "change_cycle",
-    "cancel",
-    "keep_basic"
+    "cancel"
   ]
 }

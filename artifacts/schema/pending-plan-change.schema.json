@@ -5,22 +5,18 @@
     "target_plan": {
       "type": "string",
       "enum": [
-        "basic",
-        "plus",
-        "pro",
+        "core",
+        "team",
         "enterprise"
       ],
-      "description": "The plan the org moves to."
+      "description": "The tier the org moves to."
     },
     "reason": {
       "type": "string",
       "enum": [
-        "downgrade",
-        "cancel",
-        "migration",
-        "lock"
+        "downgrade"
       ],
-      "description": "Why the change is pending: `cancel` (the owner cancelled), `downgrade` (the owner chose what stays on a move from Pro to Plus), `migration` or `lock`."
+      "description": "Why the change is pending: `downgrade`, the owner chose what stays on a move from Team to Core."
     },
     "effective_at": {
       "anyOf": [
@@ -33,7 +29,7 @@
           "type": "null"
         }
       ],
-      "description": "When the change takes effect. `null` for a `cancel` or `downgrade` the billing routes stored, which the webhook applies when Stripe ends the period or moves the plan (then the time it applied, while it is being applied), and for a move off the beta whose date is not set yet."
+      "description": "When the change takes effect. `null` while it waits for Stripe to move the subscription, then the time it applied, while it is being applied."
     },
     "keep": {
       "anyOf": [
@@ -89,19 +85,19 @@
           "type": "null"
         }
       ],
-      "description": "What stays. `null` when the org already fits the target plan and nothing is deleted."
+      "description": "What stays. `null` when the org already fits the target tier and nothing is deleted."
     },
     "history_days_after": {
       "type": "integer",
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991,
-      "description": "Days of history and audit log the org keeps on the target plan."
+      "description": "Days of history and audit log the org keeps on the target tier."
     },
     "chosen_by": {
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-      "description": "The user id of the owner who chose the change, or the nil UUID when Fleetless queued it."
+      "description": "The user id of the owner who chose the change."
     },
     "chosen_at": {
       "type": "string",
