@@ -204,7 +204,7 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
   ...developerSignInRoutes('/console/oauth'),
   {
     method: 'GET', path: '/waitlist-invite/:token', section: 'developer-auth',
-    summary: 'Starts invite-bound console sign-up for a new Basic organization.',
+    summary: 'Starts invite-bound console sign-up for a new organization.',
     audience: 'internal', auth: 'none', rateLimited: true, ownerTier: false, status: 303,
     params: [{ name: 'token', description: 'The opaque waiting-list invitation token from the mailed link; never a query parameter.' }],
     query: null, request: null, response: null, errors: ['rate_limited'], transport: 'http',
@@ -212,7 +212,7 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
       'Exchanges a valid seven-day invitation for a short-lived browser-proof cookie, then redirects with `303` into console sign-up. ' +
       'The response uses `Cache-Control: no-store` and `Referrer-Policy: no-referrer`; no caller-supplied redirect is accepted. ' +
       'Invalid, expired, used, declined or replaced links render the same `410` page; the per-IP backstop answers `429 rate_limited`. ' +
-      'Only the invited normalized email address may register a new Basic organization under `SIGNUP_MODE=closed`, and the signup code ' +
+      'Only the invited normalized email address may register a new organization under `SIGNUP_MODE=closed`, and the signup code ' +
       'still proves control of that address. Every step rechecks the unspent generation, expiry and address; re-inviting immediately ' +
       'invalidates the old link and any signup it started. The GET does not consume the invitation: final organization/Owner creation, ' +
       'waiting-list transition and single-use consumption share one transaction. The interaction binds the invitation id/generation, ' +
@@ -229,7 +229,7 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
       'HTML: the email field and `Email me a code`, the first of three steps — email, code, organization. While the deployment runs in ' +
       'closed beta this renders the "sign-up is closed" card at `403` instead, keeping the interaction alive and pointing back at sign-in and ' +
       'the waiting list — the person may well already have an account. Under `SIGNUP_MODE=closed`, only a valid invite-bound interaction ' +
-      'may continue for the invited normalized email address and a new Basic organization. Each step rechecks its unspent invitation ' +
+      'may continue for the invited normalized email address and a new organization. Each step rechecks its unspent invitation ' +
       'generation, expiry and address; ordinary public sign-up remains refused.',
   },
   {
@@ -271,7 +271,7 @@ export const consoleOauthRoutes: readonly RouteEntry[] = [
       'wrong_browser` and the person is sent back to step one. `409 email_taken` when the address was taken meanwhile. A browser form post ' +
       'gets a `303` to the console callback; a JSON caller gets `redirect_to` at `200`. This is the only way an organisation is created: ' +
       '`POST /api/auth/signup` is gone, because without a password it would hand a session to anybody who names an address. Under ' +
-      '`SIGNUP_MODE=closed`, only a valid invite-bound interaction may create a new Basic organization for the invited normalized email ' +
+      '`SIGNUP_MODE=closed`, only a valid invite-bound interaction may create a new organization for the invited normalized email ' +
       'address. Rechecking the unspent invitation generation, expiry and address, creating the org/Owner, transitioning the waiting-list ' +
       'entry and consuming the invitation happen in that same transaction. Ordinary public sign-up still answers `403 signup_closed`.',
   },
