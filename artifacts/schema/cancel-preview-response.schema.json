@@ -5,205 +5,22 @@
     "plan": {
       "type": "string",
       "enum": [
-        "plus",
-        "pro"
+        "core",
+        "team"
       ],
-      "description": "The plan that ends."
+      "description": "The tier that ends."
     },
     "ends_at": {
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-      "description": "When it ends: the current period's end. Nothing is charged today, nothing refunded."
+      "description": "When it ends and the org is locked: the current period's end. Nothing is charged today, nothing refunded."
     },
-    "basic_limits": {
-      "type": "object",
-      "properties": {
-        "seats": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Developer seats: developers, owners included, plus pending team invitations."
-        },
-        "robots": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Robots in the org. The catalogue names the most a plan sells (100 on Plus and Pro); an org's own limit is the number it pays for."
-        },
-        "apps": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Apps in the org. `null` on Pro: no limit."
-        },
-        "app_users": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "App users across every app of the org, plus pending app-user invitations."
-        },
-        "live_video_ms_per_month": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Live video watched by app users in one UTC calendar month, in milliseconds, across the org. Console sessions do not count."
-        },
-        "asset_bytes_per_robot": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Asset storage per robot, in bytes (decimal: 1 GB = 1,000,000,000). The org stores up to robots × this value in total."
-        },
-        "history_days": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Days the org's robot history and audit log are kept: one retention for both."
-        },
-        "collection_bytes": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Bytes the current records of all the org's app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000): one budget shared by all apps. The history is shown beside it and not limited. A write or an import that would add data past it is refused `409 plan_limit` naming this key; reads continue."
-        }
-      },
-      "required": [
-        "seats",
-        "robots",
-        "apps",
-        "app_users",
-        "live_video_ms_per_month",
-        "asset_bytes_per_robot",
-        "history_days",
-        "collection_bytes"
-      ],
-      "additionalProperties": false,
-      "description": "What Basic keeps."
-    },
-    "turns_off": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "deploy_tokens": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Deploy tokens revoked. They do not come back with a later upgrade."
-            },
-            "oidc_apps": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Apps whose sign-in with an identity provider stops."
-            },
-            "logo_apps": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Apps whose logo on hosted pages stops."
-            },
-            "require_two_factor": {
-              "type": "boolean",
-              "description": "Whether the team-wide two-factor rule ends."
-            },
-            "audit_export": {
-              "type": "boolean",
-              "description": "Whether the audit export ends (it is on now)."
-            },
-            "history_days_after": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991,
-              "description": "Days of history and audit log kept after it; older history is deleted."
-            }
-          },
-          "required": [
-            "deploy_tokens",
-            "oidc_apps",
-            "logo_apps",
-            "require_two_factor",
-            "audit_export",
-            "history_days_after"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "What ends with Pro's features; `null` when cancelling Plus."
-    },
-    "over_limit": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "enum": [
-          "seats",
-          "robots",
-          "apps",
-          "app_users",
-          "collection_bytes"
-        ]
-      },
-      "description": "The limits of the target plan the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video only warns and is never listed."
+    "kept_until": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+      "description": "Until when everything is kept once the org is locked; then, without a tier bought, it is deleted. Exclusive: the last day is the calendar day of the instant just before it, in Europe/Berlin."
     },
     "display": {
       "type": "object",
@@ -224,12 +41,11 @@
           "type": "string",
           "enum": [
             "checkout",
-            "add_robots",
-            "remove_robots",
+            "add_add_ons",
+            "remove_add_ons",
             "change_plan",
             "change_cycle",
-            "cancel",
-            "keep_basic"
+            "cancel"
           ],
           "description": "What the button does."
         },
@@ -244,39 +60,64 @@
             "plan": {
               "type": "string",
               "enum": [
-                "basic",
-                "plus",
-                "pro",
-                "enterprise"
+                "core",
+                "team"
               ],
-              "description": "The plan ordered; the plan cancelled for `cancel`; `basic` for `keep_basic`."
+              "description": "The tier ordered; the tier cancelled for `cancel`."
             },
-            "robots": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "description": "Robots after the click."
+            "add_ons": {
+              "type": "object",
+              "properties": {
+                "seats": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Developer seats added, one each."
+                },
+                "robot_packs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Robot packs added, ten robots each."
+                }
+              },
+              "required": [
+                "seats",
+                "robot_packs"
+              ],
+              "additionalProperties": false,
+              "description": "Add-ons after the click."
             },
-            "current_robots": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "description": "Robots before the click."
+            "current_add_ons": {
+              "type": "object",
+              "properties": {
+                "seats": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Developer seats added, one each."
+                },
+                "robot_packs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Robot packs added, ten robots each."
+                }
+              },
+              "required": [
+                "seats",
+                "robot_packs"
+              ],
+              "additionalProperties": false,
+              "description": "Add-ons before the click."
             },
             "cycle": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "monthly",
-                    "yearly"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
+              "type": "string",
+              "enum": [
+                "monthly",
+                "yearly"
               ],
-              "description": "Monthly or yearly after the click; `null` only for `keep_basic`."
+              "description": "Monthly or yearly after the click."
             },
             "due_today_gross_cents": {
               "type": "integer",
@@ -300,8 +141,8 @@
           "required": [
             "org",
             "plan",
-            "robots",
-            "current_robots",
+            "add_ons",
+            "current_add_ons",
             "cycle",
             "due_today_gross_cents",
             "period_gross_cents",
@@ -316,15 +157,14 @@
             "text_id": {
               "type": "string",
               "enum": [
-                "C4-1355-checkout",
-                "C4-1355-add-robots",
-                "C4-1355-remove-robots",
-                "C4-1355-change-plan",
-                "C4-1355-change-cycle",
-                "C4-1355-cancel",
-                "C4-1355-keep-basic"
+                "C4-1494-checkout",
+                "C4-1494-add-add-ons",
+                "C4-1494-remove-add-ons",
+                "C4-1494-change-plan",
+                "C4-1494-change-cycle",
+                "C4-1494-cancel"
               ],
-              "description": "The approved sentence this display shows, one per action."
+              "description": "The sentence this display shows, one per action."
             },
             "text": {
               "type": "string",
@@ -437,9 +277,7 @@
   "required": [
     "plan",
     "ends_at",
-    "basic_limits",
-    "turns_off",
-    "over_limit",
+    "kept_until",
     "display"
   ],
   "additionalProperties": false

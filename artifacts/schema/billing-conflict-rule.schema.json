@@ -5,7 +5,8 @@
     "subscription_exists",
     "no_subscription",
     "no_customer",
-    "below_robots_in_use",
+    "below_in_use",
+    "not_sold",
     "unchanged",
     "preview_stale",
     "keep_required",
@@ -13,8 +14,6 @@
     "cancel_scheduled",
     "one_change_at_a_time",
     "not_scheduled",
-    "not_locked",
-    "billed",
-    "downgrade_scheduled"
+    "billed"
   ]
 }

@@ -11,14 +11,14 @@ import {
   cancelPreviewResponse,
   checkoutSessionRequest,
   checkoutSessionResponse,
+  addOnsChangeRequest,
+  addOnsChangeResponse,
+  addOnsPreviewRequest,
+  addOnsPreviewResponse,
   planChangeConfirmRequest,
   planChangeConfirmResponse,
   planPreviewRequest,
   planPreviewResponse,
-  robotsChangeRequest,
-  robotsChangeResponse,
-  robotsPreviewRequest,
-  robotsPreviewResponse,
   robotsRequestResponse,
   vatStatusResponse,
 } from '../billing.js'
@@ -30,7 +30,9 @@ import { DEVELOPER_GUARD, BILLING_OFF, STRIPE } from './shared.js'
 export const billingRoutes: readonly RouteEntry[] = [
   /* --- billing (fleetless/fleetless#1355: Stripe) -----------------------
    *
-   * One Stripe subscription per org, quantity = robots paid for. Every route
+   * One Stripe subscription per org: a base item (Core or Team) and, on
+   * Team, add-on items for seats and robot packs (fleetless/fleetless#1494).
+   * Every route
    * here but `GET /api/billing`, the developer's robots request and the
    * webhook is owner-only (`ownerTier: true`); a developer answers
    * `403 tier_required`. Requests that change Stripe return what Stripe
@@ -41,7 +43,7 @@ export const billingRoutes: readonly RouteEntry[] = [
    */
   {
     method: 'GET', path: '/api/billing', section: 'billing',
-    summary: "Reads the org's plan, robots, next invoice, billed-to details, invoices and banners.",
+    summary: "Reads the org's tier, add-ons, next invoice, billed-to details, invoices and banners.",
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: billingView,
     errors: [...DEVELOPER_GUARD], transport: 'http',
@@ -49,31 +51,34 @@ export const billingRoutes: readonly RouteEntry[] = [
       'The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` ' +
       '(invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write ' +
       '(`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe\'s preview of it; while a cancellation is scheduled, ' +
-      '`next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Pro` dialog. When Stripe\'s preview ' +
-      'fails, the view still answers `200` from the mirror, with `next_invoice` and `next_invoice_if_kept` `null`; the page shows the ' +
-      'tile without an amount. `available: false` when this cloud has no Stripe key. Step 3 of the plan modal polls this route for up ' +
-      'to 30 s after Checkout: `status` leaves `none` when the webhook has made the org Plus or Pro (a SEPA mandate makes the ' +
-      'subscription active at once). Usage and limits are `GET /api/limits`.',
+      '`next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe\'s preview ' +
+      'fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` ' +
+      '`null`; the page shows the tile without an amount. `items` are the subscription\'s base item and add-ons with their net price ' +
+      'per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every ' +
+      'banner of a lock, and of an end that leads to one, names `kept_until`. `available: false` when this cloud has no Stripe key. ' +
+      'Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded ' +
+      'the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`.',
   },
   {
     method: 'POST', path: '/api/billing/checkout/session', section: 'billing',
-    summary: 'Creates an embedded Stripe Checkout Session for Plus or Pro and returns its client secret.',
+    summary: 'Creates an embedded Stripe Checkout Session for Core or Team, with add-ons, and returns its client secret.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
     params: [], query: null, request: checkoutSessionRequest, response: checkoutSessionResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', 'payload_too_large', 'cloud_unreachable', ...BILLING_OFF, ...STRIPE],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', 'payload_too_large', 'cloud_unreachable', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
       'On the console\'s origin, whose server forwards it to the cloud, a body above 16 KiB answers ' +
       '`413 payload_too_large` before the cloud is called. ' +
-      'Refused `403 plan_purchase_closed` while paid plans are closed for the org, on Enterprise (its contract lies outside Stripe) ' +
+      'Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) ' +
       'and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when ' +
-      'it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by the platform ' +
-      '(`migration`); a `plan_ended` lock is no refusal, the purchase lifts it. `400 robots_above_plan_max` above 100 robots. All of ' +
-      'these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English ' +
-      'locale, the owner\'s address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the chosen Price × ' +
-      '`robots`, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with ' +
-      '`c4Declaration(\'checkout\', …)` as its text (org, plan, robots and cycle; Stripe\'s button reads `Subscribe with obligation ' +
-      'to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, ' +
+      'it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by Fleetless ' +
+      '(`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial. `400 ' +
+      'validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once ' +
+      '(`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner\'s address as the default email) and a Checkout ' +
+      'Session with `ui_mode: embedded_page`, the base item\'s Price and one item per add-on with its quantity, Stripe Tax, the ' +
+      'business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration(\'checkout\', …)` ' +
+      'as its text (org, tier, add-ons and cycle; Stripe\'s button reads `Subscribe with obligation to pay`); writes the C.4 ' +
+      'acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, ' +
       'loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a ' +
       'Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a ' +
       'support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as ' +
@@ -100,30 +105,31 @@ export const billingRoutes: readonly RouteEntry[] = [
       '`fleetless-buyer-country` is ignored on any request that carries `X-Forwarded-Host`, so a call through `api.` answers `false`.',
   },
   {
-    method: 'POST', path: '/api/billing/robots/preview', section: 'billing',
-    summary: 'Previews a change of the robots paid for: due today, the next invoice and its C.4 display.',
+    method: 'POST', path: '/api/billing/add-ons/preview', section: 'billing',
+    summary: 'Previews a change of Team\'s add-ons, seats or robot packs: due today, the next invoice and its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
-    params: [], query: null, request: robotsPreviewRequest, response: robotsPreviewResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
+    params: [], query: null, request: addOnsPreviewRequest, response: addOnsPreviewResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Stripe\'s `invoices.createPreview` with the new quantity and a `proration_date`, `always_invoice` for more ' +
-      'robots, `create_prorations` for fewer. `409 target_state_conflict` with rule `below_robots_in_use` (and `robots_in_use`) below the ' +
-      'robots registered, `unchanged` for the current number, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
+      'Stripe\'s `invoices.createPreview` with the new quantities and a `proration_date`, `always_invoice` for more, ' +
+      '`create_prorations` for fewer; more and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with ' +
+      'rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current ' +
+      'add-ons, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
       'cancellation stands, and `locked` while the org is locked or an operator\'s contract end is the end in force. A change that ' +
       'waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or ' +
       'moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. ' +
-      'The display\'s proof binds this preview: send `quantity`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
-      '`POST /api/billing/robots`. Fewer robots are never refused by `plan_purchase_closed`. Robots may change while the switch to ' +
-      'monthly is scheduled: the cloud sets the new quantity on the subscription schedule\'s current and monthly phases, so the switch ' +
-      'keeps it.',
+      'The display\'s proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
+      '`POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. Add-ons may change while the switch to ' +
+      'monthly is scheduled: the cloud sets the new quantities on the subscription schedule\'s current and monthly phases, so the ' +
+      'switch keeps them.',
   },
   {
-    method: 'POST', path: '/api/billing/robots', section: 'billing',
-    summary: 'Changes the robots paid for, as previewed, and charges the prorated difference at once.',
+    method: 'POST', path: '/api/billing/add-ons', section: 'billing',
+    summary: 'Changes Team\'s add-ons, as previewed, and charges the prorated difference at once.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
-    params: [], query: null, request: robotsChangeRequest, response: robotsChangeResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'robots_above_plan_max', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
+    params: [], query: null, request: addOnsChangeRequest, response: addOnsChangeResponse,
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
       '`subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
@@ -137,88 +143,85 @@ export const billingRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'POST', path: '/api/billing/robots/request', section: 'billing',
-    summary: 'Lets a developer at the robot limit ask the owners for more robots, by mail, once a day.',
+    summary: 'Lets a developer at a limit ask the owners, by mail, once a day.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
     params: [], query: null, request: null, response: robotsRequestResponse,
     errors: [...DEVELOPER_GUARD, 'support_forbidden'], transport: 'http',
     notes:
-      '`Ask the owners`. The owners get one mail per org and day (`robots-requested`); a second request that day answers ' +
+      '`Ask the owners`, at any limit of the tier. The owners get one mail per org and day (`robots-requested`); a second request that day answers ' +
       '`already_sent` and sends nothing. It asks; it changes nothing.',
   },
   {
     method: 'POST', path: '/api/billing/plan/preview', section: 'billing',
-    summary: 'Previews a change between Plus and Pro, or of the billing period, with its C.4 display.',
+    summary: 'Previews a change between Core and Team, or of the billing period, with its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: planPreviewRequest, response: planPreviewResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Plus → Pro and monthly → yearly apply at once and charge the prorated difference (`always_invoice`); Pro → Plus applies ' +
-      'at once with a credit on the next invoice (`create_prorations`), and `turns_off` counts what goes; yearly → monthly waits for the ' +
-      'paid year\'s end (`effective: period_end`, no `proration_date`). One change per request: a plan change together with yearly → ' +
+      'Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference ' +
+      '(`always_invoice`); Team → Core applies at once with a credit on the next invoice (`create_prorations`), drops the add-ons, and ' +
+      '`turns_off` counts what goes; yearly → monthly waits for the paid year\'s end (`effective: period_end`, no `proration_date`) and ' +
+      'keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: a tier change together with yearly → ' +
       'monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to ' +
       'monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
       'corrected VAT ID lifts it, not a click), and while a choice of what stays is stored; a change that waits for its payment is ' +
       'replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +
       'end in force; ' +
       '`no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names ' +
-      'Plus\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
+      'Core\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
       '`409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org\'s (rule `not_found`), an app user of an app ' +
-      'not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`). ' +
-      'The robots stay as they are.',
+      'not kept (`app_not_kept`), an owner among the developers (`owner`), a `keep` where nothing is to be chosen (`not_needed`), and ' +
+      'add-ons on Core.',
   },
   {
     method: 'POST', path: '/api/billing/plan', section: 'billing',
-    summary: 'Changes the plan or the billing period, as previewed.',
+    summary: 'Changes the tier or the billing period, as previewed.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
     params: [], query: null, request: planChangeConfirmRequest, response: planChangeConfirmResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Swaps the subscription item\'s Price (`pending_if_incomplete`, the `operation_key` as idempotency key), or for yearly → monthly ' +
-      'creates the subscription schedule (`scheduled`). A move below Pro revokes deploy tokens and turns off app OIDC, hosted logos, the ' +
-      'team two-factor rule and the audit export through the plan\'s apply path when the webhook lands; with `keep`, what was not kept is ' +
+      'Swaps the base item\'s Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or ' +
+      'for yearly → monthly creates the subscription schedule (`scheduled`). A move to Core revokes deploy tokens and turns off app ' +
+      'OIDC and hosted logos through the plan\'s apply path when the webhook lands; with `keep`, what was not kept is ' +
       'deleted then. The `keep` is stored first as the org\'s `pending_change` (`reason: downgrade`, `effective_at: null`): no date ' +
-      'applies it, only the webhook that reports the move to Plus. Answers as `POST /api/billing/robots`; `keep_required` when the ' +
+      'applies it, only the webhook that reports the move to Core. Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
       'preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since ' +
       'the preview, and otherwise refused as the preview, `one_change_at_a_time` included.',
   },
   {
     method: 'POST', path: '/api/billing/cancel/preview', section: 'billing',
-    summary: 'Previews cancelling Plus or Pro at the period end: what Basic keeps, and its C.4 display.',
+    summary: 'Previews cancelling Core or Team at the period end: when the org is locked, until when it is kept, and its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: cancelPreviewRequest, response: cancelPreviewResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', ...BILLING_OFF],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF],
     transport: 'http',
     notes:
-      'Within Basic\'s limits `keep` is `null`; over them `over_limit` names what Basic cannot hold and the owner chooses what ' +
-      'stays first (`keep`; one that still exceeds Basic is `409 plan_limit`). Never refused by `plan_purchase_closed`, nor by ' +
-      '`legal_acceptance_required`: a cancellation never waits on new Terms. A locked org ' +
-      'moves to Basic through `POST /api/org/plan/change/prepare` instead (`keep_basic`). `409 target_state_conflict` ' +
+      'The tier stays until `ends_at`; then the org is locked, nothing is deleted before `kept_until`, and buying a tier lifts the ' +
+      'lock. Nothing is chosen and nothing is deleted at the end. Never refused by `plan_purchase_closed`, nor by ' +
+      '`legal_acceptance_required`: a cancellation never waits on new Terms. `409 target_state_conflict` ' +
       '(`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the ' +
-      'end of its contract (the plan ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` ' +
-      'first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), `cancel_scheduled` when the owner already ' +
-      'cancelled, and `keep_required` when the org uses more than Basic allows and `keep` is `null`. A synthetic organization answers ' +
-      '`403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the plan\'s ' +
+      'end of its contract (the tier ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` ' +
+      'first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), and `cancel_scheduled` when the owner already ' +
+      'cancelled. A synthetic organization answers ' +
+      '`403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the tier\'s ' +
       'end (`vat_unconfirmed`), the owner may still cancel: that is the owner\'s own cancellation, shown as `cancel_scheduled`, and it ' +
       'stands even if the VAT ID is corrected.',
   },
   {
     method: 'POST', path: '/api/billing/cancel', section: 'billing',
-    summary: 'Cancels Plus or Pro at the end of the current period, as previewed.',
+    summary: 'Cancels Core or Team at the end of the current period, as previewed.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: billingCancelRequest, response: billingCancelResponse,
-    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', ...BILLING_OFF, ...STRIPE],
+    errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Sets `cancel_at_period_end` at Stripe and stores the keep choice with the C.4 decision; at the period\'s end Stripe deletes the ' +
-      'subscription and the webhook moves the org to Basic, deleting what was not kept. Nothing is charged or refunded. The `reason` is ' +
+      'Sets `cancel_at_period_end` at Stripe and records the C.4 decision; at the period\'s end Stripe deletes the subscription and ' +
+      'the webhook locks the org (`plan_ended`), kept until `kept_until`. Nothing is charged or refunded. The `reason` is ' +
       'idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result. ' +
-      'Refused as the preview: `one_change_at_a_time` while the switch to monthly is scheduled, `cancel_scheduled` when the owner ' +
-      'already cancelled, the synthetic organization\'s `403 forbidden` among the rest; an expired or foreign proof, or a plan ' +
-      'changed since the preview, is `409 target_state_conflict` with rule `preview_stale`. The keep choice is stored as the org\'s ' +
-      '`pending_change` (`reason: cancel`, `effective_at: null`): no date applies it, only the webhook that reports the end. While ' +
-      'only the VAT check set the end, the cloud records this as the owner\'s cancellation (it keeps which ' +
+      'Refused as the preview; an expired or foreign proof, or a tier changed since the preview, is `409 target_state_conflict` with ' +
+      'rule `preview_stale`. While only the VAT check set the end, the cloud records this as the owner\'s cancellation (it keeps which ' +
       'of the two set the end), and the view shows `cancel_scheduled` next to `vat_unconfirmed`.',
   },
   {
@@ -229,8 +232,8 @@ export const billingRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'One change of the owner\'s is scheduled at a time, and this releases it. `Keep Pro`: withdraws the owner\'s cancellation and ' +
-      'the stored keep choice, and sets `cancel_at_period_end: false` at Stripe unless the VAT check\'s end still stands ' +
+      'One change of the owner\'s is scheduled at a time, and this releases it. `Keep Team`: withdraws the owner\'s cancellation and ' +
+      'sets `cancel_at_period_end: false` at Stripe unless the VAT check\'s end still stands ' +
       '(`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly ' +
       '(`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
       '`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected ' +
@@ -242,16 +245,16 @@ export const billingRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'POST', path: '/api/billing/change/discard', section: 'billing',
-    summary: 'Discards the change of robots, plan or billing period that waits for its payment.',
+    summary: 'Discards the change of add-ons, tier or billing period that waits for its payment.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: null, response: changeDiscardResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'A change counts only when its payment succeeded. A robots or plan change whose charge was declined, or whose 3-D Secure ' +
+      'A change counts only when its payment succeeded. An add-ons or tier change whose charge was declined, or whose 3-D Secure ' +
       'confirmation failed or was cancelled, waits at Stripe with an open invoice (`pending_if_incomplete`); the console calls this ' +
       'when the payment step ends without success or its dialog closes while the change waits. The cloud voids that invoice, which ' +
-      'discards Stripe\'s pending update: the robots, plan and period stay as they were, and nothing is charged or booked. ' +
+      'discards Stripe\'s pending update: the add-ons, tier and period stay as they were, and nothing is charged or booked. ' +
       '`discarded` when this call voided it, `nothing_waiting` when no change waits (paid, discarded or lapsed meanwhile); a repeat ' +
       'answers `nothing_waiting`. The cloud discards a change still waiting after an hour itself. `409 target_state_conflict` with ' +
       'rule `no_subscription` without one. A support session answers `403 support_forbidden`. Recorded in the audit log ' +
@@ -266,10 +269,10 @@ export const billingRoutes: readonly RouteEntry[] = [
     transport: 'http',
     notes:
       '`Manage in Stripe`: company name, billing address, invoice email, VAT ID and the payment method change there, ' +
-      'never in the console; plan, robots and cancellation are off in the portal. It returns to the billing page. A change fires ' +
+      'never in the console; tier, add-ons and cancellation are off in the portal. It returns to the billing page. A change fires ' +
       '`customer.updated` or `customer.tax_id.*`, and Stripe Tax applies it from the next invoice. Refused only without a Stripe ' +
-      'Customer: `409 target_state_conflict` with rule `no_customer` before the first purchase. A Basic org that bought before keeps ' +
-      'its Customer and opens the portal for its invoices and details.',
+      'Customer: `409 target_state_conflict` with rule `no_customer` before the first purchase. An org whose tier ended keeps ' +
+      'its Customer and opens the portal for its invoices and details, locked too.',
   },
   {
     method: 'POST', path: '/api/billing/stripe/webhook', section: 'billing',

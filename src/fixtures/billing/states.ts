@@ -1,99 +1,134 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * The states of the billing page as the console reads them: `GET /api/org/plan`,
- * `GET /api/billing` and `GET /api/limits` for Basic, Plus, Pro, past due,
- * locked (for an unpaid invoice, and after a plan ended over Basic's limits),
- * VAT ID not confirmed, cancel scheduled and cycle scheduled, the developer's
- * view, paid plans closed, and the limits at 80 % and 100 %.
+ * `GET /api/billing` and `GET /api/limits` for the trial, Core, Team with
+ * add-ons and Enterprise; past due; locked for an unpaid invoice, after the
+ * tier ended, after the trial and by Fleetless; VAT ID not confirmed, cancel
+ * scheduled and cycle scheduled; the developer's view, tiers closed, and the
+ * limits at 80 % and 100 %.
  */
-import type { BillingInvoice, BillingView, BilledTo } from '../../billing.js'
+import type { BillingInvoice, BillingView, BilledTo, PricedSubscriptionItem } from '../../billing.js'
+import { subscriptionItemsOf } from '../../billing.js'
 import {
+  ADD_ONS,
+  NO_ADD_ONS,
   PLANS,
   limitState,
   limitWayOutFor,
   meteredLimitKey,
   planLimitsFor,
+  type AddOnQuantities,
+  type BillingCycle,
   type LimitMeter,
   type LimitsResponse,
   type MeteredLimitKey,
-  type OrgPlan,
-  type OrgPlanUsage,
+  type PaidPlanId,
   type PlanId,
 } from '../../plans.js'
+import type { OrgPlan, OrgPlanUsage } from '../../org-plan.js'
 import {
+  ADD_ONS_NOW,
   HOSTED_INVOICE_URL,
   INVOICE_EMAIL,
   NEXT_PERIOD_END,
   NOW,
   ORG_NAME,
   OWNER_ID,
+  PAYMENT_KEPT_UNTIL,
+  PAYMENT_LOCKED_AT,
   PAYMENT_METHOD,
   PAYMENT_METHOD_EXPIRY,
   PERIOD_END,
   PERIOD_START,
-  PLUS_MONTH,
-  PRO_MONTH,
+  PLAN_ENDED_KEPT_UNTIL,
+  TRIAL_ENDS_AT,
+  TRIAL_KEPT_UNTIL,
   VAT_ID_BE,
 } from './world.js'
 
 const GB = 1_000_000_000
 const HOUR_MS = 3_600_000
+/** The end of the current UTC calendar month: `period_ends_at` without a subscription. */
+const MONTH_END = '2027-01-01T00:00:00Z'
 
 /*
  * --- GET /api/org/plan -------------------------------------------------------
  */
 
 const usage = (over: Partial<OrgPlanUsage>): OrgPlanUsage => ({
-  seats: 1, robots: 1, apps: 1, app_users: 4, live_video_ms_this_month: 2 * HOUR_MS, asset_bytes: 300_000_000, ...over,
+  seats: 2, robots: 3, apps: 1, app_users: 12, live_video_ms_this_month: 2 * HOUR_MS, asset_bytes: 900_000_000, ...over,
 })
 
-const proUsage = usage({ seats: 6, robots: 4, apps: 3, app_users: 120, live_video_ms_this_month: 140 * HOUR_MS, asset_bytes: 2_400_000_000 })
+const teamUsage = usage({ seats: 8, robots: 22, apps: 4, app_users: 180, live_video_ms_this_month: 140 * HOUR_MS, asset_bytes: 9_000_000_000 })
 
-function orgPlanOf(plan: PlanId, robots: number, over: Partial<OrgPlan> & { usage: OrgPlanUsage }): OrgPlan {
+function orgPlanOf(plan: PlanId, addOns: AddOnQuantities, over: Partial<OrgPlan> & { usage: OrgPlanUsage }): OrgPlan {
+  const subscribed = plan !== 'enterprise'
   return {
     plan,
     currency: 'eur',
-    cycle: plan === 'basic' ? null : 'monthly',
-    robots_paid: plan === 'enterprise' ? null : robots,
+    cycle: subscribed ? 'monthly' : null,
+    add_ons: { ...addOns },
     robots_in_use: over.usage.robots,
-    billing_status: plan === 'basic' ? 'none' : 'active',
-    period_ends_at: PERIOD_END,
-    limits: planLimitsFor(plan, robots),
+    billing_status: subscribed ? 'active' : 'none',
+    period_ends_at: subscribed ? PERIOD_END : MONTH_END,
+    limits: planLimitsFor(plan, addOns),
     features: { ...PLANS[plan].features },
     pending_change: null,
     lock: null,
-    switch: null,
+    trial: null,
     paid_plans: 'open',
     ...over,
   }
 }
 
-export const orgPlanBasic = orgPlanOf('basic', 1, { usage: usage({}) })
-/** Basic while paid plans are closed (`paid_plans: closed`): the plan modal shows no purchase. */
-export const orgPlanPaidPlansClosed = orgPlanOf('basic', 1, { usage: usage({}), paid_plans: 'closed' })
-export const orgPlanPlus = orgPlanOf('plus', 2, { usage: usage({ seats: 3, robots: 2, apps: 2, app_users: 22, asset_bytes: 900_000_000 }) })
-export const orgPlanPro = orgPlanOf('pro', 4, { usage: proUsage })
-export const orgPlanPastDue = orgPlanOf('pro', 4, { usage: proUsage, billing_status: 'past_due', period_ends_at: NEXT_PERIOD_END })
-export const orgPlanLocked = orgPlanOf('pro', 4, {
-  usage: proUsage, billing_status: 'unpaid', period_ends_at: NEXT_PERIOD_END, lock: { reason: 'payment', since: '2027-01-16T09:00:00Z' },
+/** On the trial, 16 days left: Core's limits, no subscription. */
+export const orgPlanTrial = orgPlanOf('core', NO_ADD_ONS, {
+  usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: MONTH_END, trial: { ends_at: TRIAL_ENDS_AT, ended: false },
 })
-/** Pro ended on Jan 2 without a choice of what stays, over Basic's limits: Basic, locked until an owner chooses. */
-export const orgPlanPlanEnded = orgPlanOf('basic', 1, {
-  usage: proUsage, period_ends_at: '2027-02-01T00:00:00Z', lock: { reason: 'plan_ended', since: PERIOD_END },
+/** The trial ended on Jan 3 without a tier: locked, kept until Feb 2. */
+export const orgPlanTrialEnded = orgPlanOf('core', NO_ADD_ONS, {
+  usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: '2027-02-01T00:00:00Z', trial: { ends_at: TRIAL_ENDS_AT, ended: true },
+  lock: { reason: 'trial_ended', since: TRIAL_ENDS_AT, kept_until: TRIAL_KEPT_UNTIL },
 })
-export const orgPlanCancelScheduled = orgPlanOf('pro', 4, {
-  usage: proUsage,
+/** On the trial while tiers are closed (`paid_plans: closed`): the tier dialog shows no purchase. */
+export const orgPlanPaidPlansClosed: OrgPlan = { ...orgPlanTrial, paid_plans: 'closed' }
+export const orgPlanCore = orgPlanOf('core', NO_ADD_ONS, { usage: usage({}) })
+/** Team, monthly, 2 more seats and 10 more robots: 12 seats and 35 robots. */
+export const orgPlanTeam = orgPlanOf('team', ADD_ONS_NOW, { usage: teamUsage })
+/** Enterprise, by contract: the contract's numbers in the catalogue's place. */
+export const orgPlanEnterprise = orgPlanOf('enterprise', NO_ADD_ONS, {
+  usage: teamUsage,
+  limits: { ...planLimitsFor('enterprise'), seats: 40, robots: 250, app_users: 5000, live_video_ms_per_month: 2000 * HOUR_MS, history_days: 365, collection_bytes: 200 * GB },
+})
+export const orgPlanPastDue = orgPlanOf('team', ADD_ONS_NOW, { usage: teamUsage, billing_status: 'past_due', period_ends_at: NEXT_PERIOD_END })
+/** Locked on Jan 16 for the invoice still open: kept until Feb 15. */
+export const orgPlanLocked = orgPlanOf('team', ADD_ONS_NOW, {
+  usage: teamUsage, billing_status: 'unpaid', period_ends_at: NEXT_PERIOD_END,
+  lock: { reason: 'payment', since: PAYMENT_LOCKED_AT, kept_until: PAYMENT_KEPT_UNTIL },
+})
+/** Team ended on Jan 2: no subscription left, locked, kept until Feb 1. */
+export const orgPlanPlanEnded = orgPlanOf('team', NO_ADD_ONS, {
+  usage: teamUsage, cycle: null, billing_status: 'none', period_ends_at: '2027-02-01T00:00:00Z',
+  lock: { reason: 'plan_ended', since: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL },
+})
+/** Locked by Fleetless itself: no day is named, nothing is deleted. */
+export const orgPlanOperatorLocked = orgPlanOf('core', NO_ADD_ONS, {
+  usage: usage({}), lock: { reason: 'operator', since: NOW, kept_until: null },
+})
+/** Team → Core with a choice of what stays, waiting for Stripe's move. */
+export const orgPlanDowngradeScheduled = orgPlanOf('team', ADD_ONS_NOW, {
+  usage: teamUsage,
   pending_change: {
-    target_plan: 'basic',
-    reason: 'cancel',
-    effective_at: PERIOD_END,
+    target_plan: 'core',
+    reason: 'downgrade',
+    effective_at: null,
     keep: {
-      robots: ['5c7e0a11-2b3c-4d5e-8f60-718293a4b5c6'],
-      apps: ['6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d7'],
+      robots: ['5c7e0a11-2b3c-4d5e-8f60-718293a4b5c6', '5c7e0a11-2b3c-4d5e-8f60-718293a4b5c7'],
+      apps: ['6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d7', '6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d8'],
       app_users: [],
-      developers: [],
+      developers: ['2a3b4c5d-6e7f-4801-9a2b-3c4d5e6f7a80'],
     },
-    history_days_after: 7,
+    history_days_after: PLANS.core.limits.history_days!,
     chosen_by: OWNER_ID,
     chosen_at: NOW,
   },
@@ -105,14 +140,14 @@ export const orgPlanCancelScheduled = orgPlanOf('pro', 4, {
 
 const LIVE_VIDEO_RESETS_AT = '2027-01-01T00:00:00Z'
 
-function limitsOf(plan: PlanId, robotsPaid: number, used: Record<MeteredLimitKey, number>): LimitsResponse {
-  const limits = planLimitsFor(plan, robotsPaid)
+function limitsOf(plan: PlanId, addOns: AddOnQuantities, used: Record<MeteredLimitKey, number>): LimitsResponse {
+  const limits = planLimitsFor(plan, addOns)
   const meters: LimitMeter[] = meteredLimitKey.options.map((key) => ({
     key,
     used: used[key],
     limit: limits[key],
     ...limitState(used[key], limits[key]),
-    way_out: limitWayOutFor(plan, key, robotsPaid),
+    way_out: limitWayOutFor(plan, key),
     by_app: key === 'collection_bytes'
       ? [
         { app_id: '6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d7', name: 'Warehouse dashboard', used: Math.ceil(used[key] * 0.75) },
@@ -120,37 +155,37 @@ function limitsOf(plan: PlanId, robotsPaid: number, used: Record<MeteredLimitKey
       ]
       : null,
   }))
-  return { plan, robots_paid: robotsPaid, history_days: limits.history_days, live_video_resets_at: LIVE_VIDEO_RESETS_AT, meters }
+  return { plan, add_ons: { ...addOns }, history_days: limits.history_days, live_video_resets_at: LIVE_VIDEO_RESETS_AT, meters }
 }
 
-/** Basic with its one robot: the robots are at the limit (`upgrade_pro`); nothing else is amber. */
-export const limitsBasic = limitsOf('basic', 1, {
-  robots: 1, app_users: 4, live_video_ms_per_month: 2 * HOUR_MS, collection_bytes: 120_000_000, seats: 1, apps: 1,
+/** The trial: Core's limits, nothing amber; the way out is a tier. */
+export const limitsTrial = limitsOf('core', NO_ADD_ONS, {
+  robots: 3, app_users: 12, live_video_ms_per_month: 2 * HOUR_MS, collection_bytes: 120_000_000, seats: 2, apps: 1,
 })
 
-/** Plus at 80 %: app users at 40 of 50 and live video at 85 of 100 hours turn amber; the way out is Pro. */
-export const limitsNear80 = limitsOf('plus', 2, {
-  robots: 1, app_users: 40, live_video_ms_per_month: 85 * HOUR_MS, collection_bytes: 3 * GB, seats: 3, apps: 2,
+/** Core at 80 %: app users at 40 of 50 and live video at 85 of 100 hours turn amber; the way out is a tier. */
+export const limitsNear80 = limitsOf('core', NO_ADD_ONS, {
+  robots: 3, app_users: 40, live_video_ms_per_month: 85 * HOUR_MS, collection_bytes: 300_000_000, seats: 2, apps: 1,
 })
 
-/** Pro at 80 %: 415 of 500 app users turn amber; past Pro the way out is Enterprise. */
-export const limitsProNear80 = limitsOf('pro', 4, {
-  robots: 3, app_users: 415, live_video_ms_per_month: 1.2 * HOUR_MS, collection_bytes: 6.2 * GB, seats: 6, apps: 3,
+/** Core with its 2 apps and 5 robots in use: both at 100 %, the way out is a tier. */
+export const limitsCoreReached = limitsOf('core', NO_ADD_ONS, {
+  robots: 5, app_users: 37, live_video_ms_per_month: 9 * HOUR_MS, collection_bytes: 600_000_000, seats: 3, apps: 2,
 })
 
-/** Plus with its 5 apps in use: apps at 100 %, the way out is Pro; app users at 37 of 50. */
-export const limitsPlusAppsReached = limitsOf('plus', 2, {
-  robots: 2, app_users: 37, live_video_ms_per_month: 9 * HOUR_MS, collection_bytes: 2.1 * GB, seats: 3, apps: 5,
+/** Team at 80 %: 850 of 1,000 app users turn amber; past Team the way out is Enterprise. */
+export const limitsTeamNear80 = limitsOf('team', ADD_ONS_NOW, {
+  robots: 22, app_users: 850, live_video_ms_per_month: 140 * HOUR_MS, collection_bytes: 6.2 * GB, seats: 8, apps: 4,
 })
 
-/** Pro at 100 %: 4 of 4 robots registered (`add_robot`), developer seats at 25 of 25 (`enterprise`). */
-export const limitsReached100 = limitsOf('pro', 4, {
-  robots: 4, app_users: 120, live_video_ms_per_month: 140 * HOUR_MS, collection_bytes: 12 * GB, seats: 25, apps: 3,
+/** Team at 100 %: 35 of 35 robots and 12 of 12 seats (`add_on`), 10 of 10 apps (`enterprise`). */
+export const limitsReached100 = limitsOf('team', ADD_ONS_NOW, {
+  robots: 35, app_users: 180, live_video_ms_per_month: 140 * HOUR_MS, collection_bytes: 12 * GB, seats: 12, apps: 10,
 })
 
-/** Pro at 100 of 100 robots: the robots' way out is Enterprise. */
-export const limitsRobotsAtPlanMax = limitsOf('pro', 100, {
-  robots: 100, app_users: 380, live_video_ms_per_month: 410 * HOUR_MS, collection_bytes: 64 * GB, seats: 18, apps: 9,
+/** Enterprise: no meter has a limit of the catalogue's, and no way out. */
+export const limitsEnterprise = limitsOf('enterprise', NO_ADD_ONS, {
+  robots: 22, app_users: 180, live_video_ms_per_month: 140 * HOUR_MS, collection_bytes: 12 * GB, seats: 8, apps: 4,
 })
 
 /*
@@ -159,79 +194,108 @@ export const limitsRobotsAtPlanMax = limitsOf('pro', 100, {
 
 const amounts = (net: number, vat: number) => ({ net_cents: net, vat_cents: vat, gross_cents: net + vat })
 
+/** The subscription's items with their net price per period of `cycle`. */
+function pricedItems(plan: PaidPlanId, cycle: BillingCycle, addOns: AddOnQuantities): PricedSubscriptionItem[] {
+  const of = (p: { eur_month: number; eur_year: number }) => (cycle === 'monthly' ? p.eur_month : p.eur_year)
+  return subscriptionItemsOf(plan, addOns).map((item) => ({
+    item,
+    net_cents: item.kind === 'base' ? of(PLANS[item.plan].prices!) : of(ADD_ONS[item.add_on].prices) * item.quantity,
+  }))
+}
+
+/** Team with 2 seats and a robot pack: 798 € a month net, 949,62 € with 19 % VAT. */
+const TEAM_MONTH_NET = 79800
+const TEAM_MONTH_VAT = 15162
+/** The same items billed yearly: 8.256 € a year, so 1.320 € a year saved. */
+const TEAM_YEAR_NET = 825600
+
 const billedToDe: BilledTo = {
   name: ORG_NAME, city: 'Hamburg', country: 'DE', email: INVOICE_EMAIL, vat_id: 'DE123456789', vat_status: 'verified', tax_treatment: 'de_standard',
 }
 
-const invoicesPro: BillingInvoice[] = [
+const invoicesTeam: BillingInvoice[] = [
   {
     id: 'in_fixture0012', number: 'FL-2026-0012', status: 'paid', created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
-    period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Pro, 4 robots', plan: 'pro', robots: 4, total_cents: 13804, tax_cents: 2204,
+    period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Team, 2 more developer seats and 10 more robots', plan: 'team',
+    add_ons: { ...ADD_ONS_NOW }, total_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, tax_cents: TEAM_MONTH_VAT,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0012/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0012',
   },
   {
     id: 'in_fixture0007', number: 'FL-2026-0007', status: 'paid', created_at: '2026-11-17T14:20:00Z', period_start: '2026-11-17T14:20:00Z',
-    period_end: PERIOD_START, reason: 'subscription_update', description: '1 robot added', plan: 'pro', robots: 4, total_cents: 2561, tax_cents: 409,
+    period_end: PERIOD_START, reason: 'subscription_update', description: '10 robots added', plan: 'team', add_ons: { ...ADD_ONS_NOW },
+    total_cents: 5950, tax_cents: 950,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0007/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0007',
   },
   {
     id: 'in_fixture0001', number: 'FL-2026-0001', status: 'paid', created_at: '2026-11-02T10:05:00Z', period_start: '2026-11-02T10:05:00Z',
-    period_end: PERIOD_START, reason: 'subscription_create', description: 'Pro, 3 robots', plan: 'pro', robots: 3, total_cents: 10353, tax_cents: 1653,
+    period_end: PERIOD_START, reason: 'subscription_create', description: 'Team, 2 more developer seats', plan: 'team',
+    add_ons: { seats: 2, robot_packs: 0 }, total_cents: 83062, tax_cents: 13262,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0001/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0001',
   },
 ]
 
 const openInvoice: BillingInvoice = {
   id: 'in_fixture0003', number: 'FL-2027-0003', status: 'open', created_at: '2027-01-02T09:00:00Z', period_start: PERIOD_END,
-  period_end: NEXT_PERIOD_END, reason: 'subscription_cycle', description: 'Pro, 4 robots', plan: 'pro', robots: 4, total_cents: 13804, tax_cents: 2204,
+  period_end: NEXT_PERIOD_END, reason: 'subscription_cycle', description: 'Team, 2 more developer seats and 10 more robots', plan: 'team',
+  add_ons: { ...ADD_ONS_NOW }, total_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, tax_cents: TEAM_MONTH_VAT,
   invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0003/pdf', hosted_invoice_url: HOSTED_INVOICE_URL,
 }
 
-/** Basic, never bought: nothing to show but the plans. */
-export const billingViewBasic: BillingView = {
-  available: true, plan: 'basic', cycle: null, robots_paid: 1, robots_in_use: 1, price_per_robot_cents: null, status: 'none',
-  cancel_at_period_end: false, period_end: null, next_invoice: null, next_invoice_if_kept: null, payment_method_label: null,
-  payment_method_expiry: null, billed_to: null, invoices: [], waiting_change_invoice: null, banners: [],
+/** On the trial, nothing bought: nothing to show but the tiers. */
+export const billingViewTrial: BillingView = {
+  available: true, plan: 'core', cycle: null, add_ons: { ...NO_ADD_ONS }, robots_in_use: 3, items: [], status: 'none',
+  cancel_at_period_end: false, period_end: null, next_invoice: null, next_invoice_if_kept: null, yearly_saving_net_cents: null,
+  payment_method_label: null, payment_method_expiry: null, billed_to: null, invoices: [], waiting_change_invoice: null, banners: [],
 }
 
-/** Plus, 2 robots, monthly, paid by SEPA Direct Debit. */
-export const billingViewPlus: BillingView = {
-  available: true, plan: 'plus', cycle: 'monthly', robots_paid: 2, robots_in_use: 2, price_per_robot_cents: PLUS_MONTH, status: 'active',
-  cancel_at_period_end: false, period_end: PERIOD_END, next_invoice: { at: PERIOD_END, amounts: amounts(3800, 722) }, next_invoice_if_kept: null,
+/** Core, monthly, paid by SEPA Direct Debit: 99 € a month net. */
+export const billingViewCore: BillingView = {
+  available: true, plan: 'core', cycle: 'monthly', add_ons: { ...NO_ADD_ONS }, robots_in_use: 3, items: pricedItems('core', 'monthly', NO_ADD_ONS),
+  status: 'active', cancel_at_period_end: false, period_end: PERIOD_END, next_invoice: { at: PERIOD_END, amounts: amounts(9900, 1881) },
+  next_invoice_if_kept: null, yearly_saving_net_cents: 12 * 9900 - 106800,
   payment_method_label: 'SEPA •••• 3000', payment_method_expiry: null, billed_to: billedToDe,
   invoices: [{
     id: 'in_fixture0010', number: 'FL-2026-0010', status: 'paid', created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
-    period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Plus, 2 robots', plan: 'plus', robots: 2, total_cents: 4522, tax_cents: 722,
+    period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Core', plan: 'core', add_ons: { ...NO_ADD_ONS }, total_cents: 11781, tax_cents: 1881,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0010/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0010',
   }],
   waiting_change_invoice: null,
   banners: [],
 }
 
-/** Pro, 4 robots, monthly: the home state. */
-export const billingViewPro: BillingView = {
-  available: true, plan: 'pro', cycle: 'monthly', robots_paid: 4, robots_in_use: 4, price_per_robot_cents: PRO_MONTH, status: 'active',
-  cancel_at_period_end: false, period_end: PERIOD_END, next_invoice: { at: PERIOD_END, amounts: amounts(11600, 2204) }, next_invoice_if_kept: null,
-  payment_method_label: PAYMENT_METHOD, payment_method_expiry: PAYMENT_METHOD_EXPIRY, billed_to: billedToDe, invoices: invoicesPro, waiting_change_invoice: null,
+/** Team, monthly, 2 more seats and 10 more robots: the home state. */
+export const billingViewTeam: BillingView = {
+  available: true, plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, robots_in_use: 22, items: pricedItems('team', 'monthly', ADD_ONS_NOW),
+  status: 'active', cancel_at_period_end: false, period_end: PERIOD_END,
+  next_invoice: { at: PERIOD_END, amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT) }, next_invoice_if_kept: null,
+  yearly_saving_net_cents: 12 * TEAM_MONTH_NET - TEAM_YEAR_NET,
+  payment_method_label: PAYMENT_METHOD, payment_method_expiry: PAYMENT_METHOD_EXPIRY, billed_to: billedToDe, invoices: invoicesTeam, waiting_change_invoice: null,
   banners: [],
 }
 
-/** Pro as a developer reads it: the same tiles and invoices, without `Pay` or hosted invoice pages. */
-export const billingViewProDeveloper: BillingView = {
-  ...billingViewPro,
-  invoices: invoicesPro.map((invoice) => ({ ...invoice, hosted_invoice_url: null })),
+/** Team as a developer reads it: the same tiles and invoices, without `Pay` or hosted invoice pages. */
+export const billingViewTeamDeveloper: BillingView = {
+  ...billingViewTeam,
+  invoices: invoicesTeam.map((invoice) => ({ ...invoice, hosted_invoice_url: null })),
 }
 
-/** Pro after a failed payment on Jan 2: Stripe tries again on Jan 5, the org locks on Jan 16. */
+/** Enterprise, billed by contract outside Stripe: no subscription, nothing to buy here. */
+export const billingViewEnterprise: BillingView = {
+  ...billingViewTrial,
+  plan: 'enterprise',
+  robots_in_use: 22,
+}
+
+/** Team after a failed payment on Jan 2: Stripe tries again on Jan 5, the org locks on Jan 16 and is kept until Feb 15. */
 export const billingViewPastDue: BillingView = {
-  ...billingViewPro,
+  ...billingViewTeam,
   status: 'past_due',
   period_end: NEXT_PERIOD_END,
-  next_invoice: { at: NEXT_PERIOD_END, amounts: amounts(11600, 2204) },
-  invoices: [openInvoice, ...invoicesPro],
+  next_invoice: { at: NEXT_PERIOD_END, amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT) },
+  invoices: [openInvoice, ...invoicesTeam],
   banners: [{
-    kind: 'past_due', invoice_number: 'FL-2027-0003', amount_cents: 13804, failed_at: '2027-01-02T09:00:00Z',
-    next_retry_at: '2027-01-05T09:00:00Z', lock_at: '2027-01-16T09:00:00Z', hosted_invoice_url: HOSTED_INVOICE_URL,
+    kind: 'past_due', invoice_number: 'FL-2027-0003', amount_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, failed_at: '2027-01-02T09:00:00Z',
+    next_retry_at: '2027-01-05T09:00:00Z', lock_at: PAYMENT_LOCKED_AT, kept_until: PAYMENT_KEPT_UNTIL, hosted_invoice_url: HOSTED_INVOICE_URL,
   }],
 }
 
@@ -242,114 +306,106 @@ export const billingViewPastDueDeveloper: BillingView = {
   banners: billingViewPastDue.banners.map((banner) => (banner.kind === 'past_due' ? { ...banner, hosted_invoice_url: null } : banner)),
 }
 
-/**
- * Locked on Jan 16 for the invoice still open, after Stripe's retries from
- * Jan 5: `Pay` lifts it, `Choose what stays on Basic` is the way down.
- */
+/** Locked on Jan 16 for the invoice still open, after Stripe's retries from Jan 5: `Pay` lifts it; kept until Feb 15. */
 export const billingViewLocked: BillingView = {
   ...billingViewPastDue,
   status: 'unpaid',
   banners: [{
-    kind: 'locked', invoice_number: 'FL-2027-0003', amount_cents: 13804, open_since: '2027-01-02T09:00:00Z', retried_from: '2027-01-05T09:00:00Z',
-    locked_at: '2027-01-16T09:00:00Z', hosted_invoice_url: HOSTED_INVOICE_URL,
+    kind: 'locked', invoice_number: 'FL-2027-0003', amount_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, open_since: '2027-01-02T09:00:00Z',
+    retried_from: '2027-01-05T09:00:00Z', locked_at: PAYMENT_LOCKED_AT, kept_until: PAYMENT_KEPT_UNTIL, hosted_invoice_url: HOSTED_INVOICE_URL,
   }],
 }
 
-/**
- * Pro ended on Jan 2 (the VAT ID deadline) without a choice of what stays,
- * over Basic's limits: Basic, locked, no invoice open. Owners choose what
- * stays.
- */
+/** Team ended on Jan 2 (a cancellation, or the VAT ID deadline): locked, no invoice open, kept until Feb 1. Buying a tier lifts it. */
 export const billingViewPlanEnded: BillingView = {
-  ...billingViewBasic,
-  robots_in_use: 4,
+  ...billingViewTrial,
+  plan: 'team',
+  robots_in_use: 22,
   payment_method_label: PAYMENT_METHOD,
   payment_method_expiry: PAYMENT_METHOD_EXPIRY,
   billed_to: billedToDe,
-  invoices: invoicesPro,
-  banners: [{ kind: 'locked_plan_ended', plan: 'pro', ended_at: PERIOD_END, over_limit: ['robots', 'app_users', 'seats', 'apps'] }],
+  invoices: invoicesTeam,
+  banners: [{ kind: 'locked_plan_ended', plan: 'team', ended_at: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL }],
+}
+
+/** The trial ended on Jan 3 without a tier: locked, kept until Feb 2. */
+export const billingViewTrialEnded: BillingView = {
+  ...billingViewTrial,
+  banners: [{ kind: 'locked_trial_ended', ended_at: TRIAL_ENDS_AT, kept_until: TRIAL_KEPT_UNTIL }],
 }
 
 /**
- * A Belgian VAT ID VIES does not confirm: reverse charge for now, Pro ends on
- * Jan 2 unless it is corrected. The VAT check set that end, not the owner:
- * `cancel_at_period_end` is `false`, no `cancel_scheduled` banner, and
- * `next_invoice` is the Jan 2 invoice that comes if the ID is corrected. Over
- * Basic's limits, so the org is locked then.
+ * A Belgian VAT ID VIES does not confirm: reverse charge for now, Team ends
+ * on Jan 2 unless it is corrected, and the org is locked then. The VAT check
+ * set that end, not the owner: `cancel_at_period_end` is `false`, no
+ * `cancel_scheduled` banner, and `next_invoice` is the Jan 2 invoice that
+ * comes if the ID is corrected.
  */
 export const billingViewVatUnconfirmed: BillingView = {
-  ...billingViewPro,
+  ...billingViewTeam,
   cancel_at_period_end: false,
   next_invoice_if_kept: null,
-  next_invoice: { at: PERIOD_END, amounts: amounts(11600, 0) },
+  next_invoice: { at: PERIOD_END, amounts: amounts(TEAM_MONTH_NET, 0) },
   billed_to: {
     name: ORG_NAME, city: 'Antwerpen', country: 'BE', email: INVOICE_EMAIL, vat_id: VAT_ID_BE, vat_status: 'unverified', tax_treatment: 'reverse_charge',
   },
-  invoices: invoicesPro.map((invoice) => ({ ...invoice, total_cents: invoice.total_cents - invoice.tax_cents, tax_cents: 0 })),
-  banners: [{ kind: 'vat_unconfirmed', vat_id: VAT_ID_BE, plan: 'pro', ends_at: PERIOD_END, then: 'locked' }],
+  invoices: invoicesTeam.map((invoice) => ({ ...invoice, total_cents: invoice.total_cents - invoice.tax_cents, tax_cents: 0 })),
+  banners: [{ kind: 'vat_unconfirmed', vat_id: VAT_ID_BE, plan: 'team', ends_at: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL }],
 }
 
-/** The same for Plus with 1 robot, within Basic's limits: the org moves to Basic on Jan 2 unless the ID is corrected. */
-export const billingViewVatUnconfirmedWithinBasic: BillingView = {
-  ...billingViewPlus,
-  robots_paid: 1,
-  robots_in_use: 1,
-  next_invoice: { at: PERIOD_END, amounts: amounts(PLUS_MONTH, 0) },
-  billed_to: billingViewVatUnconfirmed.billed_to,
-  invoices: [{
-    id: 'in_fixture0011', number: 'FL-2026-0011', status: 'paid', created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
-    period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Plus, 1 robot', plan: 'plus', robots: 1, total_cents: PLUS_MONTH,
-    tax_cents: 0, invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0011/pdf',
-    hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0011',
-  }],
-  banners: [{ kind: 'vat_unconfirmed', vat_id: VAT_ID_BE, plan: 'plus', ends_at: PERIOD_END, then: 'basic' }],
-}
-
-/** Pro cancelled at the period's end: `Keep Pro` until Jan 2, which would bring the Jan 2 invoice over 138,04 €. */
+/** Team cancelled at the period's end: `Keep Team` until Jan 2, which would bring the Jan 2 invoice over 949,62 €. */
 export const billingViewCancelScheduled: BillingView = {
-  ...billingViewPro,
+  ...billingViewTeam,
   cancel_at_period_end: true,
   next_invoice: null,
-  next_invoice_if_kept: { at: PERIOD_END, amounts: amounts(11600, 2204) },
-  banners: [{ kind: 'cancel_scheduled', plan: 'pro', ends_at: PERIOD_END }],
+  next_invoice_if_kept: { at: PERIOD_END, amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT) },
+  banners: [{ kind: 'cancel_scheduled', plan: 'team', ends_at: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL }],
 }
 
-/** Pro yearly, monthly from the paid year's end: `Keep yearly`. */
+/** Team yearly, monthly from the paid year's end: `Keep yearly`. */
 export const billingViewCycleScheduled: BillingView = {
-  ...billingViewPro,
+  ...billingViewTeam,
   cycle: 'yearly',
-  price_per_robot_cents: 29580,
+  items: pricedItems('team', 'yearly', ADD_ONS_NOW),
+  yearly_saving_net_cents: null,
   period_end: '2027-11-02T00:00:00Z',
-  next_invoice: { at: '2027-11-02T00:00:00Z', amounts: amounts(11600, 2204) },
+  next_invoice: { at: '2027-11-02T00:00:00Z', amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT) },
   banners: [{ kind: 'cycle_scheduled', cycle: 'monthly', from: '2027-11-02T00:00:00Z' }],
 }
 
 /** A cloud without a Stripe key: the page says billing is off. */
 export const billingViewUnavailable: BillingView = {
-  ...billingViewBasic,
+  ...billingViewTrial,
   available: false,
 }
 
-/** A robot added to Pro whose card was declined: the change waits for its payment, not applied (#1355). */
+/** Ten robots added to Team whose card was declined: the change waits for its payment, not applied (#1355). */
 const waitingChangeInvoice: BillingInvoice = {
   id: 'in_fixture0020', number: 'FL-2026-0020', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
-  period_end: PERIOD_END, reason: 'subscription_update', description: '1 robot added', plan: 'pro', robots: 5, total_cents: 2038, tax_cents: 325,
+  period_end: PERIOD_END, reason: 'subscription_update', description: '10 robots added', plan: 'team', add_ons: { seats: 2, robot_packs: 2 },
+  total_cents: 6526, tax_cents: 1042,
   invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0020/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0020',
 }
 export const billingViewChangeWaiting: BillingView = {
-  ...billingViewPro,
-  invoices: [waitingChangeInvoice, ...invoicesPro],
+  ...billingViewTeam,
+  invoices: [waitingChangeInvoice, ...invoicesTeam],
   waiting_change_invoice: waitingChangeInvoice.id,
 }
 
-/** Plus by SEPA Direct Debit, a robot added and applied while its debit still runs: an ordinary open invoice, nothing waits. */
+/** Team by SEPA Direct Debit, a seat added and applied while its debit still runs: an ordinary open invoice, nothing waits. */
 export const billingViewSepaChangeSettling: BillingView = {
-  ...billingViewPlus,
-  robots_paid: 3,
+  ...billingViewTeam,
+  add_ons: { seats: 3, robot_packs: 1 },
+  items: pricedItems('team', 'monthly', { seats: 3, robot_packs: 1 }),
+  next_invoice: { at: PERIOD_END, amounts: amounts(84800, 16112) },
+  yearly_saving_net_cents: 12 * 84800 - (585600 + 3 * 60000 + 120000),
+  payment_method_label: 'SEPA •••• 3000',
+  payment_method_expiry: null,
   invoices: [{
     id: 'in_fixture0021', number: 'FL-2026-0021', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
-    period_end: PERIOD_END, reason: 'subscription_update', description: '1 robot added', plan: 'plus', robots: 3, total_cents: 1131, tax_cents: 181,
+    period_end: PERIOD_END, reason: 'subscription_update', description: '1 developer seat added', plan: 'team', add_ons: { seats: 3, robot_packs: 1 },
+    total_cents: 3263, tax_cents: 521,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0021/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0021',
-  }, ...billingViewPlus.invoices],
+  }, ...invoicesTeam],
   waiting_change_invoice: null,
 }

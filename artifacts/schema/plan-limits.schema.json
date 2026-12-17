@@ -26,7 +26,7 @@
           "type": "null"
         }
       ],
-      "description": "Robots in the org. The catalogue names the most a plan sells (100 on Plus and Pro); an org's own limit is the number it pays for."
+      "description": "Robots in the org. On Team, the tier's robots plus ten for each robot pack added."
     },
     "apps": {
       "anyOf": [
@@ -39,7 +39,7 @@
           "type": "null"
         }
       ],
-      "description": "Apps in the org. `null` on Pro: no limit."
+      "description": "Apps in the org. `null` on Enterprise: no limit."
     },
     "app_users": {
       "anyOf": [

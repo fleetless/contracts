@@ -5,7 +5,7 @@
     "field": {
       "type": "string",
       "minLength": 1,
-      "description": "The request field the refusal is about (`quantity`, `plan`, `keep`, `confirmation_proof`, …)."
+      "description": "The request field the refusal is about (`add_ons`, `plan`, `keep`, `confirmation_proof`, …)."
     },
     "rule": {
       "type": "string",
@@ -13,7 +13,8 @@
         "subscription_exists",
         "no_subscription",
         "no_customer",
-        "below_robots_in_use",
+        "below_in_use",
+        "not_sold",
         "unchanged",
         "preview_stale",
         "keep_required",
@@ -21,14 +22,20 @@
         "cancel_scheduled",
         "one_change_at_a_time",
         "not_scheduled",
-        "not_locked",
-        "billed",
-        "downgrade_scheduled"
+        "billed"
       ],
       "description": "Why."
     },
-    "robots_in_use": {
-      "description": "Robots registered, with `below_robots_in_use`.",
+    "limit": {
+      "description": "The limit the change would put below what is in use, with `below_in_use`.",
+      "type": "string",
+      "enum": [
+        "seats",
+        "robots"
+      ]
+    },
+    "used": {
+      "description": "What is in use of `limit`, with `below_in_use`.",
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991

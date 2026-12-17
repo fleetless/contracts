@@ -5,12 +5,11 @@
     "plan": {
       "type": "string",
       "enum": [
-        "basic",
-        "plus",
-        "pro",
+        "core",
+        "team",
         "enterprise"
       ],
-      "description": "The org's current plan."
+      "description": "The org's tier: `core` on the trial; after a tier ended, the tier that ended."
     },
     "currency": {
       "type": "string",
@@ -35,25 +34,34 @@
       ],
       "description": "Monthly or yearly; `null` without a Stripe subscription."
     },
-    "robots_paid": {
-      "anyOf": [
-        {
+    "add_ons": {
+      "type": "object",
+      "properties": {
+        "seats": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 100,
-          "description": "Robots paid for: 1 to 100. More is Enterprise, by contract."
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
         },
-        {
-          "type": "null"
+        "robot_packs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robot packs added, ten robots each."
         }
+      },
+      "required": [
+        "seats",
+        "robot_packs"
       ],
-      "description": "Robots the org pays for, its robot limit: the subscription's quantity, 1 on Basic, `null` on Enterprise (by contract)."
+      "additionalProperties": false,
+      "description": "The add-ons the org pays for: both `0` on every tier but Team."
     },
     "robots_in_use": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "Robots registered in the org: `usage.robots`, named next to `robots_paid`."
+      "description": "Robots registered in the org: `usage.robots`, named next to the robot limit."
     },
     "billing_status": {
       "type": "string",
@@ -69,7 +77,7 @@
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-      "description": "The end of the organization's current billing period; without a subscription, the end of the current UTC calendar month. A cancellation takes effect at this instant — except one chosen while the org was locked, which lands at once, and the platform's own move off the beta, which lands at its switch date instead."
+      "description": "The end of the organization's current billing period; without a subscription, the end of the current UTC calendar month. A cancellation takes effect at this instant."
     },
     "limits": {
       "type": "object",
@@ -98,7 +106,7 @@
               "type": "null"
             }
           ],
-          "description": "Robots in the org. The catalogue names the most a plan sells (100 on Plus and Pro); an org's own limit is the number it pays for."
+          "description": "Robots in the org. On Team, the tier's robots plus ten for each robot pack added."
         },
         "apps": {
           "anyOf": [
@@ -111,7 +119,7 @@
               "type": "null"
             }
           ],
-          "description": "Apps in the org. `null` on Pro: no limit."
+          "description": "Apps in the org. `null` on Enterprise: no limit."
         },
         "app_users": {
           "anyOf": [
@@ -190,7 +198,7 @@
         "collection_bytes"
       ],
       "additionalProperties": false,
-      "description": "The org's effective limits: the plan's at `robots_paid`, with the operator's `asset_bytes_per_robot` override in its place. `null` means no limit, or by contract."
+      "description": "The org's effective limits: the tier's with the add-ons on top, Enterprise's by contract, with an operator's override in its place. `null` means no limit, or by contract."
     },
     "features": {
       "type": "object",
@@ -221,7 +229,7 @@
         },
         "deploy_tokens": {
           "type": "boolean",
-          "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a plan without them revokes every token."
+          "description": "An owner may make deploy tokens that save and publish robot configurations from CI. A move to a tier without them revokes every token."
         }
       },
       "required": [
@@ -234,7 +242,7 @@
         "deploy_tokens"
       ],
       "additionalProperties": false,
-      "description": "What the org's plan unlocks."
+      "description": "What the org's tier unlocks."
     },
     "usage": {
       "type": "object",
@@ -295,22 +303,18 @@
             "target_plan": {
               "type": "string",
               "enum": [
-                "basic",
-                "plus",
-                "pro",
+                "core",
+                "team",
                 "enterprise"
               ],
-              "description": "The plan the org moves to."
+              "description": "The tier the org moves to."
             },
             "reason": {
               "type": "string",
               "enum": [
-                "downgrade",
-                "cancel",
-                "migration",
-                "lock"
+                "downgrade"
               ],
-              "description": "Why the change is pending: `cancel` (the owner cancelled), `downgrade` (the owner chose what stays on a move from Pro to Plus), `migration` or `lock`."
+              "description": "Why the change is pending: `downgrade`, the owner chose what stays on a move from Team to Core."
             },
             "effective_at": {
               "anyOf": [
@@ -323,7 +327,7 @@
                   "type": "null"
                 }
               ],
-              "description": "When the change takes effect. `null` for a `cancel` or `downgrade` the billing routes stored, which the webhook applies when Stripe ends the period or moves the plan (then the time it applied, while it is being applied), and for a move off the beta whose date is not set yet."
+              "description": "When the change takes effect. `null` while it waits for Stripe to move the subscription, then the time it applied, while it is being applied."
             },
             "keep": {
               "anyOf": [
@@ -379,19 +383,19 @@
                   "type": "null"
                 }
               ],
-              "description": "What stays. `null` when the org already fits the target plan and nothing is deleted."
+              "description": "What stays. `null` when the org already fits the target tier and nothing is deleted."
             },
             "history_days_after": {
               "type": "integer",
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991,
-              "description": "Days of history and audit log the org keeps on the target plan."
+              "description": "Days of history and audit log the org keeps on the target tier."
             },
             "chosen_by": {
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The user id of the owner who chose the change, or the nil UUID when Fleetless queued it."
+              "description": "The user id of the owner who chose the change."
             },
             "chosen_at": {
               "type": "string",
@@ -415,7 +419,7 @@
           "type": "null"
         }
       ],
-      "description": "A move to a lower plan that has not taken effect yet, or `null`."
+      "description": "A move to a lower tier that has not taken effect yet, or `null`."
     },
     "lock": {
       "anyOf": [
@@ -427,35 +431,18 @@
               "enum": [
                 "payment",
                 "plan_ended",
-                "migration"
+                "trial_ended",
+                "operator"
               ],
-              "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the plan ended without a choice of what stays, over Basic's limits. `migration`: the org did not choose what stays when the beta ended."
+              "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
             },
             "since": {
               "type": "string",
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-              "description": "When the org was locked."
-            }
-          },
-          "required": [
-            "reason",
-            "since"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Why and since when the org is locked, or `null` when it is not."
-    },
-    "switch": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "at": {
+              "description": "When the org was locked. A lock whose reason changes keeps it."
+            },
+            "kept_until": {
               "anyOf": [
                 {
                   "type": "string",
@@ -466,16 +453,13 @@
                   "type": "null"
                 }
               ],
-              "description": "When the org moves from the beta onto its plan. `null` while the date is not set."
-            },
-            "needs_choice": {
-              "type": "boolean",
-              "description": "Whether the org uses more than Basic allows, so an owner has to choose what stays before `at`."
+              "description": "Until when everything of the org is kept; then, still locked, it is deleted. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then."
             }
           },
           "required": [
-            "at",
-            "needs_choice"
+            "reason",
+            "since",
+            "kept_until"
           ],
           "additionalProperties": false
         },
@@ -483,7 +467,35 @@
           "type": "null"
         }
       ],
-      "description": "Set only while the org is still on the beta; `null` for every other org."
+      "description": "Why and since when the org is locked, and until when it is kept, or `null` when it is not locked."
+    },
+    "trial": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ends_at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "description": "When the trial ends or ended. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin."
+            },
+            "ended": {
+              "type": "boolean",
+              "description": "Whether it has ended, by the server's clock. An ended trial locks the org (`trial_ended`)."
+            }
+          },
+          "required": [
+            "ends_at",
+            "ended"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The org's trial, running or ended; `null` once a tier is bought, and for an org that never had one."
     },
     "paid_plans": {
       "type": "string",
@@ -491,14 +503,14 @@
         "open",
         "closed"
       ],
-      "description": "Whether this org may buy a paid plan. `open` when this cloud sells paid plans to every org, or Fleetless has unlocked this one; `closed` otherwise, and then the checkout session, a robots change and a plan change answer `403 plan_purchase_closed`. The plans and their prices stay readable either way, and a cancellation is never refused by it."
+      "description": "Whether this org may buy a tier. `open` when this cloud sells tiers to every org, or Fleetless has unlocked this one; `closed` otherwise, and then the checkout session, an add-ons change and a tier change answer `403 plan_purchase_closed`. The tiers and their prices stay readable either way, and a cancellation is never refused by it."
     }
   },
   "required": [
     "plan",
     "currency",
     "cycle",
-    "robots_paid",
+    "add_ons",
     "robots_in_use",
     "billing_status",
     "period_ends_at",
@@ -507,7 +519,7 @@
     "usage",
     "pending_change",
     "lock",
-    "switch",
+    "trial",
     "paid_plans"
   ],
   "additionalProperties": false
