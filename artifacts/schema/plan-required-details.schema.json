@@ -16,30 +16,36 @@
       "description": "The feature the action needs."
     },
     "plan": {
+      "description": "The org's current plan; absent where a licence decides.",
       "type": "string",
       "enum": [
         "basic",
         "plus",
         "pro",
         "enterprise"
-      ],
-      "description": "The org's current plan."
+      ]
     },
     "required_plan": {
+      "description": "The cheapest plan that has the feature; absent where a licence decides.",
       "type": "string",
       "enum": [
         "basic",
         "plus",
         "pro",
         "enterprise"
-      ],
-      "description": "The cheapest plan that has the feature."
+      ]
+    },
+    "way_out": {
+      "description": "What switches the feature on: a higher `tier`, or a `licence` for this installation. New in 24.0.0: an earlier version's zod schema drops this field and its JSON Schema refuses it, and both refuse details without the plans.",
+      "type": "string",
+      "enum": [
+        "tier",
+        "licence"
+      ]
     }
   },
   "required": [
-    "feature",
-    "plan",
-    "required_plan"
+    "feature"
   ],
   "additionalProperties": false
 }

@@ -9,6 +9,77 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **`GET /api/org/capabilities`** (fleetless/fleetless#1494): what the caller's
+  organization can do on this installation. Every signed-in member reads it,
+  and it answers `orgCapabilities`:
+  - `edition` is `community`, `licensed` or `cloud`. `tier` (`id` and `name`)
+    and `trial` (`ends_at` and `ended`) are `null` where there is none.
+  - `modules` names what the installation holds and whether each one is on.
+  - `features` lists every feature the installation can have. One that is off
+    says why: `tier` in the cloud, `licence_missing` or `licence_ended` on a
+    self-hosted installation.
+  - `limits` has `used` and `max` for the six meters of `GET /api/limits`, under
+    the same names: `seats`, `robots`, `apps`, `app_users`,
+    `live_video_ms_per_month` and `collection_bytes`. A `max` of `null` means no
+    limit. Under a licence, `base` and `extension` add up to the `max` of seats
+    and robots. Open invitations take a seat, and `seats.open_invitations`
+    counts them.
+  - `licence` (`ends_at`, and `test` for one issued for testing) stays after
+    the licence has ended. `mail` says whether a mail server is set, and
+    `installation_entry` whether the organization menu offers the caller the
+    Installation area.
+  - Ignore a module, a feature or a field you do not know, and show a tier by
+    its `name`. A new `edition` or a new
+    `reason` is a breaking change.
+- **The licence file of a self-hosted installation**: `licenceFileText` is the
+  signed text, `licenceFileHeader` its header (Ed25519 and a key id), and
+  `licenceClaims` what it says. A base gives a tier, seats and robots from
+  `starts_at` to `ends_at`. An extension adds seats or robots to the base in
+  its `base_id` and ends with it. A file with an unknown field is refused. No
+  route takes a licence file yet.
+- **Which day an end names**: `ends_at` is exclusive, in the licence file and in
+  the capabilities. The last valid day is the calendar day of the instant just
+  before it, in Europe/Berlin. A start names the day of `starts_at` there.
+- `licenceRefusedDetails`: the seven reasons a licence file is refused, each
+  with the ids or dates a message needs.
+- Fixtures: `capabilitiesFixtures` with an answer per edition and state,
+  `licenceFixtures`, and `CAPABILITIES_FIXTURE_CASES`, which pairs each with
+  its schema.
+
+### Changed
+
+- **Breaking: a refusal no longer needs a plan**, because a licence can set a
+  limit too. In `planLimitDetails` and `assetPlanLimitDetails`, `plan` and
+  `lifted_by.plan` are optional; in `planRequiredDetails`, `plan` and
+  `required_plan` are. The codes `plan_limit` and `plan_required` stay, and so
+  do `limit`, `used`, `max` and `feature`.
+- **Breaking:** `limitWayOut` has a fourth value, `extension`: ask for an
+  extension of the licence. `GET /api/limits` uses the same values for its
+  meters.
+- `planRequiredDetails.way_out`, optional: `tier` or `licence`, what switches
+  the feature on.
+- **Older clients**: 24.0.0 reads every refusal a server on 21.0.0 or later
+  sends. A client before 24.0.0 refuses `extension` and a refusal without the
+  plans. One meter with `extension` makes it refuse the whole answer of
+  `GET /api/limits`. In `plan_required`, its zod schema drops `way_out` and its
+  JSON Schema refuses it. Move a client to 24.0.0 before it talks to a
+  self-hosted installation with a licence. A server sends `extension`, a
+  refusal without the plans, or `way_out` in `plan_required` only once the
+  console it serves is on 24.0.0.
+
+### Removed
+
+- **Breaking: Fleetless Academic**, which never opened. Gone are the seven
+  routes under `/api/org/academic` with their requests and answers,
+  `orgPlan.academic`, the `locked_academic_ended` banner, the rule
+  `academic_active`, the codes `academic_code_invalid` and `academic_closed`,
+  the acceptance context `academic`, three fixtures, and the journal kind
+  `academic.retention` with its three tables. `userAddress` stays.
+  - A client on 22.5.0 or 23.0.0 refuses an `orgPlan` without `academic`.
+    22.4.0 never had the field and reads it.
+
 ## [23.0.0] — 2026-12-16
 
 ### Removed

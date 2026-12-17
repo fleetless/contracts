@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "alg": {
+      "type": "string",
+      "const": "EdDSA",
+      "description": "Ed25519, the only algorithm."
+    },
+    "typ": {
+      "type": "string",
+      "const": "fleetless-license+jwt",
+      "description": "What the text is."
+    },
+    "kid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "The id of the signing key. A release reads files of the keys it knows."
+    }
+  },
+  "required": [
+    "alg",
+    "typ",
+    "kid"
+  ],
+  "additionalProperties": false
+}

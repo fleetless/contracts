@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { isoDateTime } from './common.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
-import { orgPlanAcademic } from './org-plan-academic.js'
 
 /**
  * The plan catalogue (fleetless/fleetless#1355, Stripe billing).
@@ -340,12 +339,13 @@ export function nextPlanRaising(plan: PlanId, key: PlanLimitKey): PlanId | null 
  */
 
 /**
- * What the console offers an owner when a limit is reached:
- * `add_robot` at the robot limit of Plus or Pro only, `upgrade_pro` on Basic
- * and Plus, `enterprise` on Pro and at `PLAN_ROBOTS_MAX` robots. Nobody
- * raises a limit by hand, and no text says so.
+ * What the console offers an owner when a limit is reached: `add_robot` at the robot limit of Plus or Pro only,
+ * `upgrade_pro` on Basic and Plus, `enterprise` on Pro and at `PLAN_ROBOTS_MAX` robots, `extension` (of the
+ * licence) at a licensed number of seats or robots. Nobody raises a limit by hand, and no text says so. No
+ * client before 24.0.0 parses `extension`: one meter with it makes such a client refuse the whole answer of
+ * `GET /api/limits`, so send it only once the console is on 24.0.0.
  */
-export const limitWayOut = z.enum(['add_robot', 'upgrade_pro', 'enterprise'])
+export const limitWayOut = z.enum(['add_robot', 'upgrade_pro', 'enterprise', 'extension'])
 export type LimitWayOut = z.infer<typeof limitWayOut>
 
 /**
@@ -398,7 +398,8 @@ export const limitMeter = z.object({
   percent: z.number().int().nonnegative().nullable().meta({ description: '`used` as a share of `limit`, rounded down; `null` without a limit.' }),
   near: z.boolean().meta({ description: `\`true\` from ${LIMIT_NEAR_PERCENT} % of the limit on: the meter turns amber.` }),
   reached: z.boolean().meta({ description: '`true` at the limit: the action that would pass it is refused `409 plan_limit`.' }),
-  way_out: limitWayOut.nullable().meta({ description: 'What lifts the limit for an owner; `null` when nothing is offered.' }),
+  way_out: limitWayOut.nullable().meta({ description: 'What lifts the limit for an owner; `null` when nothing is offered. `extension` (of the licence) ' +
+    'is new in 24.0.0: a client on an earlier version refuses the whole answer when any meter carries it.' }),
   by_app: z
     .array(
       z.object({
@@ -628,7 +629,6 @@ export const orgPlan = z.object({
     })
     .nullable()
     .meta({ description: 'Set only while the org is still on the beta; `null` for every other org.' }),
-  academic: orgPlanAcademic.nullable().meta({ description: 'Fleetless Academic while it runs (Pro, no subscription), or `null`; plan writers then answer `academic_active`.' }),
   paid_plans: z.enum(['open', 'closed']).meta({
     description:
       'Whether this org may buy a paid plan. `open` when this cloud sells paid plans to every org, or Fleetless has unlocked this ' +
@@ -647,7 +647,6 @@ export const orgPlan = z.object({
   if (value.robots_paid !== null && value.limits.robots !== value.robots_paid) {
     ctx.addIssue({ code: 'custom', path: ['limits', 'robots'], message: 'The robot limit is the number paid for.' })
   }
-  if (value.academic !== null && (value.plan !== 'pro' || value.billing_status !== 'none')) ctx.addIssue({ code: 'custom', path: ['academic'], message: 'Academic is Pro without a subscription.' })
   if (value.billing_status === 'unpaid' && value.lock?.reason !== 'payment') {
     ctx.addIssue({ code: 'custom', path: ['lock'], message: 'An unpaid subscription locks the org for payment.' })
   }

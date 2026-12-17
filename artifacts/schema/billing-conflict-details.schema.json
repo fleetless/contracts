@@ -23,8 +23,7 @@
         "not_scheduled",
         "not_locked",
         "billed",
-        "downgrade_scheduled",
-        "academic_active"
+        "downgrade_scheduled"
       ],
       "description": "Why."
     },

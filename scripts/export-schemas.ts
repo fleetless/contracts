@@ -10,11 +10,8 @@ import {
 } from '../src/journal-seals.js'
 import { journalIntentV2Body, journalIntentV2 } from '../src/journal-intents.js'
 import { changeDiscardResponse } from '../src/billing-change-discard.js'
-import {
-  academicApplicationRequest, academicChoiceRequest, academicCode, academicCodePurpose, academicCodeRequest, academicCodeResponse,
-  academicConflictDetails, academicConflictRule, academicEndRequest, academicExtendRequest, academicUnavailableReason, academicView,
-} from '../src/academic.js'
-import { orgPlanAcademic } from '../src/org-plan-academic.js'
+import { capabilityLimits, edition, featureCapability, featureOffReason, featureWayOut, orgCapabilities } from '../src/capabilities.js'
+import { licenceBaseClaims, licenceClaims, licenceExtensionClaims, licenceFileHeader, licenceFileText, licenceRefusalReason, licenceRefusedDetails, licenceTier } from '../src/licence.js'
 import { adaptivePricingResponse } from '../src/billing-adaptive-pricing.js'
 import { journalMirrorAttempt, journalExportItem, journalMixedExport, journalEvidenceRef, journalAccessProof, journalReplayReceiptBody, journalReplayReceipt } from '../src/journal-restore.js'
 import { journalManifestScope, journalManifestRow, journalManifestEntry, journalManifestBatch, journalDeletionManifest, journalManifestIntentProjection, journalManifestBinding } from '../src/journal-manifests.js'
@@ -842,7 +839,6 @@ export const exportedSchemas = {
   'org-lock-reason': orgLockReason,
   'org-lock': orgLock,
   'org-plan': orgPlan,
-  'org-plan-academic': orgPlanAcademic,
   'plan-change-request': planChangeRequest,
   'plan-change-prepare-request': planChangePrepareRequest,
   'plan-change-decision-lookup-query': planChangeDecisionLookupQuery,
@@ -853,6 +849,11 @@ export const exportedSchemas = {
   'asset-plan-limit-details': assetPlanLimitDetails,
   'plan-required-details': planRequiredDetails,
   'org-locked-details': orgLockedDetails,
+  edition, 'feature-way-out': featureWayOut, 'feature-off-reason': featureOffReason, 'feature-capability': featureCapability,
+  'capability-limits': capabilityLimits, 'org-capabilities': orgCapabilities,
+  'licence-tier': licenceTier, 'licence-base-claims': licenceBaseClaims, 'licence-extension-claims': licenceExtensionClaims,
+  'licence-claims': licenceClaims, 'licence-file-header': licenceFileHeader, 'licence-file-text': licenceFileText,
+  'licence-refusal-reason': licenceRefusalReason, 'licence-refused-details': licenceRefusedDetails,
   'file-too-large-details': fileTooLargeDetails,
   'camera-offline-details': cameraOfflineDetails,
 
@@ -904,11 +905,6 @@ export const exportedSchemas = {
   'billing-conflict-rule': billingConflictRule,
   'billing-conflict-details': billingConflictDetails,
   'payment-provider-unavailable-details': paymentProviderUnavailableDetails,
-  'academic-code': academicCode, 'academic-code-purpose': academicCodePurpose, 'academic-code-request': academicCodeRequest,
-  'academic-code-response': academicCodeResponse, 'academic-application-request': academicApplicationRequest,
-  'academic-extend-request': academicExtendRequest, 'academic-end-request': academicEndRequest, 'academic-choice-request': academicChoiceRequest,
-  'academic-unavailable-reason': academicUnavailableReason, 'academic-view': academicView, 'academic-conflict-rule': academicConflictRule,
-  'academic-conflict-details': academicConflictDetails,
   'robots-above-plan-max-details': robotsAbovePlanMaxDetails,
 
   // --- The route manifest's referenced shapes (`src/routes.ts`) ------------
@@ -1236,6 +1232,11 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'collection-subscribe', 'collection-subscribed', 'collection-unsubscribe', 'collection-event', 'collection-subscribe-error',
   'collections-schema-published',
 
+  // The licence file (fleetless/fleetless#1494): an installation validates it on arrival.
+  'licence-tier', 'licence-base-claims', 'licence-extension-claims', 'licence-claims', 'licence-file-header', 'licence-file-text',
+  // An answer, but one that grows: a reader must accept the fields a later server adds.
+  'feature-capability', 'capability-limits', 'org-capabilities',
+
   // --- REST request bodies and queries -------------------------------------
   'create-robot-request', 'waitlist-request',
   'create-app-request',
@@ -1299,9 +1300,6 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   // billing routes validate on arrival.
   'purchase-operation-key', 'confirmation-proof', 'plan-robots', 'checkout-session-request', 'robots-preview-request', 'robots-change-request',
   'plan-preview-request', 'plan-change-confirm-request', 'cancel-preview-request', 'billing-cancel-request', 'billing-resume-request',
-  // Fleetless Academic (fleetless/fleetless#1458): its requests and the code inside them.
-  'academic-code', 'academic-code-purpose', 'academic-code-request', 'academic-application-request', 'academic-extend-request',
-  'academic-end-request', 'academic-choice-request',
 
   // --- shapes embedded in the above ----------------------------------------
   // A config document travels inside BOTH a draft PUT and the `cloud-config`
@@ -1424,6 +1422,8 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // --- The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1) -------
   'plan-id', 'paid-plan-id', 'billing-cycle', 'plan-limits', 'plan-features', 'plan-prices', 'plan-catalogue-entry',
   'limit-way-out', 'metered-limit-key', 'limit-meter', 'limits-response',
+  // What an installation can do, and why a licence file was refused (fleetless/fleetless#1494).
+  'edition', 'feature-way-out', 'feature-off-reason', 'licence-refusal-reason', 'licence-refused-details',
 
   // --- The organization's plan, plan changes, the admin route and plan
   // errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3). Every one of
@@ -1453,9 +1453,6 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'billing-resume-response', 'change-discard-response', 'adaptive-pricing-response',
   'billed-to', 'billing-banner', 'billing-view', 'billing-conflict-rule', 'billing-conflict-details',
   'payment-provider-unavailable-details', 'robots-above-plan-max-details',
-  // Fleetless Academic (fleetless/fleetless#1458): the plan's days, the read and the refusals' `details`, sent.
-  'org-plan-academic', 'academic-code-response', 'academic-unavailable-reason', 'academic-view', 'academic-conflict-rule',
-  'academic-conflict-details',
 
   // --- Collection records --------------------------------------------------
   // Documents the server sends: a record and the actor inside it, a page of

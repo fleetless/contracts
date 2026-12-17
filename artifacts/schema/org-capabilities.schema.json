@@ -1,0 +1,642 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "edition": {
+      "type": "string",
+      "enum": [
+        "community",
+        "licensed",
+        "cloud"
+      ],
+      "description": "What the installation runs as: `community`, `licensed` (the build with the Team features, whether or not a licence is in effect) or `cloud`."
+    },
+    "tier": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The tier's id. An open list: a client shows `name` and does not branch on an id it does not know."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The tier's name, as it is shown."
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The organization's tier in the cloud, or the tier of the licence in effect; `null` without one."
+    },
+    "trial": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ends_at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "description": "When the trial ends or ended. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin."
+            },
+            "ended": {
+              "type": "boolean",
+              "description": "Whether it has ended, by the server's clock."
+            }
+          },
+          "required": [
+            "ends_at",
+            "ended"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The organization's trial in the cloud; `null` when it is not on one, and always `null` self-hosted."
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The module's name. An open list: a client ignores a name it does not know."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Whether it runs on this installation."
+          }
+        },
+        "required": [
+          "name",
+          "on"
+        ]
+      },
+      "description": "The modules this installation holds. One it does not hold is not listed."
+    },
+    "features": {
+      "type": "object",
+      "properties": {
+        "app_mcp": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": true,
+                  "description": "The organization can use the feature."
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "The feature is off."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "tier",
+                    "licence_missing",
+                    "licence_ended"
+                  ],
+                  "description": "Why: `tier`, the organization's tier does not have it; `licence_missing`, it needs a licence and none has been in effect; `licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept."
+                }
+              },
+              "required": [
+                "on",
+                "reason"
+              ]
+            }
+          ]
+        },
+        "two_factor": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": true,
+                  "description": "The organization can use the feature."
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "The feature is off."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "tier",
+                    "licence_missing",
+                    "licence_ended"
+                  ],
+                  "description": "Why: `tier`, the organization's tier does not have it; `licence_missing`, it needs a licence and none has been in effect; `licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept."
+                }
+              },
+              "required": [
+                "on",
+                "reason"
+              ]
+            }
+          ]
+        },
+        "require_two_factor": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": true,
+                  "description": "The organization can use the feature."
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "The feature is off."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "tier",
+                    "licence_missing",
+                    "licence_ended"
+                  ],
+                  "description": "Why: `tier`, the organization's tier does not have it; `licence_missing`, it needs a licence and none has been in effect; `licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept."
+                }
+              },
+              "required": [
+                "on",
+                "reason"
+              ]
+            }
+          ]
+        },
+        "app_oidc": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": true,
+                  "description": "The organization can use the feature."
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "The feature is off."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "tier",
+                    "licence_missing",
+                    "licence_ended"
+                  ],
+                  "description": "Why: `tier`, the organization's tier does not have it; `licence_missing`, it needs a licence and none has been in effect; `licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept."
+                }
+              },
+              "required": [
+                "on",
+                "reason"
+              ]
+            }
+          ]
+        },
+        "hosted_logo": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": true,
+                  "description": "The organization can use the feature."
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "The feature is off."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "tier",
+                    "licence_missing",
+                    "licence_ended"
+                  ],
+                  "description": "Why: `tier`, the organization's tier does not have it; `licence_missing`, it needs a licence and none has been in effect; `licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept."
+                }
+              },
+              "required": [
+                "on",
+                "reason"
+              ]
+            }
+          ]
+        },
+        "audit_export": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": true,
+                  "description": "The organization can use the feature."
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "The feature is off."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "tier",
+                    "licence_missing",
+                    "licence_ended"
+                  ],
+                  "description": "Why: `tier`, the organization's tier does not have it; `licence_missing`, it needs a licence and none has been in effect; `licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept."
+                }
+              },
+              "required": [
+                "on",
+                "reason"
+              ]
+            }
+          ]
+        },
+        "deploy_tokens": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": true,
+                  "description": "The organization can use the feature."
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "The feature is off."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "tier",
+                    "licence_missing",
+                    "licence_ended"
+                  ],
+                  "description": "Why: `tier`, the organization's tier does not have it; `licence_missing`, it needs a licence and none has been in effect; `licence_ended`, the licence ended at `licence.ends_at`. What was set up is kept."
+                }
+              },
+              "required": [
+                "on",
+                "reason"
+              ]
+            }
+          ]
+        }
+      },
+      "description": "The features this installation can have, each on, or off with its reason. One it cannot have, whatever its licence or tier, is not listed."
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "seats": {
+          "type": "object",
+          "properties": {
+            "used": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "What the organization uses now, counted the way the limit refuses against."
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The limit; `null` for no limit."
+            },
+            "base": {
+              "description": "What the base licence gives. Absent while no licence sets this limit.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "extension": {
+              "description": "What the extensions add together, `0` without one. Absent while no licence sets this limit.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "open_invitations": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The open team invitations among `used`: each one takes a seat."
+            }
+          },
+          "required": [
+            "used",
+            "max",
+            "open_invitations"
+          ],
+          "description": "Developer seats: developers, owners included, plus open team invitations."
+        },
+        "robots": {
+          "type": "object",
+          "properties": {
+            "used": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "What the organization uses now, counted the way the limit refuses against."
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The limit; `null` for no limit."
+            },
+            "base": {
+              "description": "What the base licence gives. Absent while no licence sets this limit.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "extension": {
+              "description": "What the extensions add together, `0` without one. Absent while no licence sets this limit.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "used",
+            "max"
+          ],
+          "description": "Robots in the organization."
+        },
+        "apps": {
+          "type": "object",
+          "properties": {
+            "used": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "What the organization uses now, counted the way the limit refuses against."
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The limit; `null` for no limit."
+            }
+          },
+          "required": [
+            "used",
+            "max"
+          ],
+          "description": "Apps in the organization."
+        },
+        "app_users": {
+          "type": "object",
+          "properties": {
+            "used": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "What the organization uses now, counted the way the limit refuses against."
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The limit; `null` for no limit."
+            }
+          },
+          "required": [
+            "used",
+            "max"
+          ],
+          "description": "App users across every app, plus open app-user invitations."
+        },
+        "live_video_ms_per_month": {
+          "type": "object",
+          "properties": {
+            "used": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "What the organization uses now, counted the way the limit refuses against."
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The limit; `null` for no limit."
+            }
+          },
+          "required": [
+            "used",
+            "max"
+          ],
+          "description": "Live video watched by app users in the current UTC calendar month, in milliseconds. Console sessions do not count."
+        },
+        "collection_bytes": {
+          "type": "object",
+          "properties": {
+            "used": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "What the organization uses now, counted the way the limit refuses against."
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The limit; `null` for no limit."
+            }
+          },
+          "required": [
+            "used",
+            "max"
+          ],
+          "description": "App data: bytes the current records of all app collections occupy, as stored JSON (decimal: 1 GB = 1,000,000,000)."
+        }
+      },
+      "required": [
+        "seats",
+        "robots",
+        "apps",
+        "app_users",
+        "live_video_ms_per_month",
+        "collection_bytes"
+      ],
+      "description": "What is counted, and against what."
+    },
+    "licence": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ends_at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "description": "When the base licence ends or ended. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin."
+            },
+            "test": {
+              "type": "boolean",
+              "description": "Whether it was issued for testing, which marks the installation as a test installation."
+            }
+          },
+          "required": [
+            "ends_at",
+            "test"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The installation's base licence, after its end too; `null` when it never had one, and always `null` in the cloud."
+    },
+    "mail": {
+      "type": "boolean",
+      "description": "Whether a mail server is set. Without one, no invitation, sign-in code or other mail goes out."
+    },
+    "installation_entry": {
+      "type": "boolean",
+      "description": "Whether the organization menu offers this caller the Installation area. Always `false` in the cloud."
+    }
+  },
+  "required": [
+    "edition",
+    "tier",
+    "trial",
+    "modules",
+    "features",
+    "limits",
+    "licence",
+    "mail",
+    "installation_entry"
+  ]
+}
