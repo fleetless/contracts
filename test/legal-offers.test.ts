@@ -201,3 +201,10 @@ describe('H.3 legal offers', () => {
     }
   })
 })
+
+describe('the tier of a price offer', () => {
+  it('names a tier one can buy: Core or Team, never Enterprise or a plan before 25.0.0', () => {
+    for (const plan of ['core', 'team']) expect(contracts.legalOfferSummary.safeParse({ ...commonSummary, kind: 'price', ...price, plan }).success, plan).toBe(true)
+    for (const plan of ['enterprise', 'plus', 'pro']) expect(contracts.legalOfferSummary.safeParse({ ...commonSummary, kind: 'price', ...price, plan }).success, plan).toBe(false)
+  })
+})

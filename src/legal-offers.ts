@@ -4,7 +4,7 @@ import { isoDateTime } from './common.js'
 import { legalDocumentReference } from './legal.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
-import { planId } from './plans.js'
+import { paidPlanId } from './plans.js'
 
 const utc = isoDateTime().regex(/Z$/)
 const text = z.string().min(1).regex(/\S/)
@@ -43,7 +43,7 @@ const storedOfferAddons = z.strictObject({
 })
 
 const price = {
-  plan: planId, cycle: z.enum(['monthly', 'yearly']), addons: storedOfferAddons,
+  plan: paidPlanId, cycle: z.enum(['monthly', 'yearly']), addons: storedOfferAddons,
   current_net_cents: cents, offered_net_cents: cents,
   offered_period_start_at: utc, price_start_at: utc, currency: z.literal('eur'),
 }

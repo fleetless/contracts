@@ -34867,8 +34867,7 @@
                     "type": "string",
                     "enum": [
                       "core",
-                      "team",
-                      "enterprise"
+                      "team"
                     ]
                   },
                   "cycle": {
@@ -35220,8 +35219,7 @@
                       "type": "string",
                       "enum": [
                         "core",
-                        "team",
-                        "enterprise"
+                        "team"
                       ]
                     },
                     "cycle": {
