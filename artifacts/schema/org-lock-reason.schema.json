@@ -4,6 +4,7 @@
   "enum": [
     "payment",
     "plan_ended",
-    "migration"
+    "trial_ended",
+    "operator"
   ]
 }

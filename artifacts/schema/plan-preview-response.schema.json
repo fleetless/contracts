@@ -5,10 +5,10 @@
     "current_plan": {
       "type": "string",
       "enum": [
-        "plus",
-        "pro"
+        "core",
+        "team"
       ],
-      "description": "The plan now."
+      "description": "The tier now."
     },
     "current_cycle": {
       "type": "string",
@@ -18,13 +18,36 @@
       ],
       "description": "The billing period now."
     },
+    "current_add_ons": {
+      "type": "object",
+      "properties": {
+        "seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
+        },
+        "robot_packs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robot packs added, ten robots each."
+        }
+      },
+      "required": [
+        "seats",
+        "robot_packs"
+      ],
+      "additionalProperties": false,
+      "description": "The add-ons now."
+    },
     "plan": {
       "type": "string",
       "enum": [
-        "plus",
-        "pro"
+        "core",
+        "team"
       ],
-      "description": "The plan after the change."
+      "description": "The tier after the change."
     },
     "cycle": {
       "type": "string",
@@ -34,11 +57,28 @@
       ],
       "description": "The billing period after the change."
     },
-    "robots": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100,
-      "description": "Robots paid for; a plan change keeps them."
+    "add_ons": {
+      "type": "object",
+      "properties": {
+        "seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
+        },
+        "robot_packs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robot packs added, ten robots each."
+        }
+      },
+      "required": [
+        "seats",
+        "robot_packs"
+      ],
+      "additionalProperties": false,
+      "description": "The add-ons after the change."
     },
     "effective": {
       "type": "string",
@@ -103,19 +143,69 @@
                 ],
                 "description": "`charge`: a prorated charge for the rest of the period. `credit`: a prorated credit. `period`: a full period at the new price."
               },
-              "plan": {
-                "type": "string",
-                "enum": [
-                  "plus",
-                  "pro"
+              "item": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "base",
+                        "description": "The tier's base fee."
+                      },
+                      "plan": {
+                        "type": "string",
+                        "enum": [
+                          "core",
+                          "team"
+                        ],
+                        "description": "The tier: Core or Team."
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "const": 1,
+                        "description": "Always one."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "plan",
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "add_on",
+                        "description": "An add-on, on Team only."
+                      },
+                      "add_on": {
+                        "type": "string",
+                        "enum": [
+                          "seats",
+                          "robot_packs"
+                        ],
+                        "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "How many: seats, or packs of ten robots."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "add_on",
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  }
                 ],
-                "description": "The plan the line bills."
-              },
-              "robots": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100,
-                "description": "The robots the line counts: the added or removed ones for a proration, all of them for a period."
+                "description": "The item the line bills, its quantity the units the line counts: the added or removed ones for a proration, all of them for a period."
               },
               "period_start": {
                 "type": "string",
@@ -138,8 +228,7 @@
             },
             "required": [
               "kind",
-              "plan",
-              "robots",
+              "item",
               "period_start",
               "period_end",
               "net_cents"
@@ -223,19 +312,69 @@
                 ],
                 "description": "`charge`: a prorated charge for the rest of the period. `credit`: a prorated credit. `period`: a full period at the new price."
               },
-              "plan": {
-                "type": "string",
-                "enum": [
-                  "plus",
-                  "pro"
+              "item": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "base",
+                        "description": "The tier's base fee."
+                      },
+                      "plan": {
+                        "type": "string",
+                        "enum": [
+                          "core",
+                          "team"
+                        ],
+                        "description": "The tier: Core or Team."
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "const": 1,
+                        "description": "Always one."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "plan",
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "add_on",
+                        "description": "An add-on, on Team only."
+                      },
+                      "add_on": {
+                        "type": "string",
+                        "enum": [
+                          "seats",
+                          "robot_packs"
+                        ],
+                        "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "How many: seats, or packs of ten robots."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "add_on",
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  }
                 ],
-                "description": "The plan the line bills."
-              },
-              "robots": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100,
-                "description": "The robots the line counts: the added or removed ones for a proration, all of them for a period."
+                "description": "The item the line bills, its quantity the units the line counts: the added or removed ones for a proration, all of them for a period."
               },
               "period_start": {
                 "type": "string",
@@ -258,8 +397,7 @@
             },
             "required": [
               "kind",
-              "plan",
-              "robots",
+              "item",
               "period_start",
               "period_end",
               "net_cents"
@@ -333,7 +471,7 @@
           "type": "null"
         }
       ],
-      "description": "For monthly → yearly: twelve months less the yearly price, net, at these robots. `null` otherwise."
+      "description": "For monthly → yearly: twelve months less the yearly price, net, with these add-ons. `null` otherwise."
     },
     "turns_off": {
       "anyOf": [
@@ -344,7 +482,7 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991,
-              "description": "Deploy tokens revoked. They do not come back with a later upgrade."
+              "description": "Deploy tokens revoked. They do not come back with a later move to Team."
             },
             "oidc_apps": {
               "type": "integer",
@@ -358,14 +496,6 @@
               "maximum": 9007199254740991,
               "description": "Apps whose logo on hosted pages stops."
             },
-            "require_two_factor": {
-              "type": "boolean",
-              "description": "Whether the team-wide two-factor rule ends."
-            },
-            "audit_export": {
-              "type": "boolean",
-              "description": "Whether the audit export ends (it is on now)."
-            },
             "history_days_after": {
               "type": "integer",
               "exclusiveMinimum": 0,
@@ -377,8 +507,6 @@
             "deploy_tokens",
             "oidc_apps",
             "logo_apps",
-            "require_two_factor",
-            "audit_export",
             "history_days_after"
           ],
           "additionalProperties": false
@@ -387,7 +515,7 @@
           "type": "null"
         }
       ],
-      "description": "What a move from Pro to Plus turns off at once; `null` for every other change."
+      "description": "What a move from Team to Core turns off at once; `null` for every other change."
     },
     "over_limit": {
       "type": "array",
@@ -401,7 +529,7 @@
           "collection_bytes"
         ]
       },
-      "description": "The limits of the target plan the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video only warns and is never listed."
+      "description": "The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video only warns and is never listed."
     },
     "display": {
       "type": "object",
@@ -422,12 +550,11 @@
           "type": "string",
           "enum": [
             "checkout",
-            "add_robots",
-            "remove_robots",
+            "add_add_ons",
+            "remove_add_ons",
             "change_plan",
             "change_cycle",
-            "cancel",
-            "keep_basic"
+            "cancel"
           ],
           "description": "What the button does."
         },
@@ -442,39 +569,64 @@
             "plan": {
               "type": "string",
               "enum": [
-                "basic",
-                "plus",
-                "pro",
-                "enterprise"
+                "core",
+                "team"
               ],
-              "description": "The plan ordered; the plan cancelled for `cancel`; `basic` for `keep_basic`."
+              "description": "The tier ordered; the tier cancelled for `cancel`."
             },
-            "robots": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "description": "Robots after the click."
+            "add_ons": {
+              "type": "object",
+              "properties": {
+                "seats": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Developer seats added, one each."
+                },
+                "robot_packs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Robot packs added, ten robots each."
+                }
+              },
+              "required": [
+                "seats",
+                "robot_packs"
+              ],
+              "additionalProperties": false,
+              "description": "Add-ons after the click."
             },
-            "current_robots": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "description": "Robots before the click."
+            "current_add_ons": {
+              "type": "object",
+              "properties": {
+                "seats": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Developer seats added, one each."
+                },
+                "robot_packs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Robot packs added, ten robots each."
+                }
+              },
+              "required": [
+                "seats",
+                "robot_packs"
+              ],
+              "additionalProperties": false,
+              "description": "Add-ons before the click."
             },
             "cycle": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "monthly",
-                    "yearly"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
+              "type": "string",
+              "enum": [
+                "monthly",
+                "yearly"
               ],
-              "description": "Monthly or yearly after the click; `null` only for `keep_basic`."
+              "description": "Monthly or yearly after the click."
             },
             "due_today_gross_cents": {
               "type": "integer",
@@ -498,8 +650,8 @@
           "required": [
             "org",
             "plan",
-            "robots",
-            "current_robots",
+            "add_ons",
+            "current_add_ons",
             "cycle",
             "due_today_gross_cents",
             "period_gross_cents",
@@ -514,15 +666,14 @@
             "text_id": {
               "type": "string",
               "enum": [
-                "C4-1355-checkout",
-                "C4-1355-add-robots",
-                "C4-1355-remove-robots",
-                "C4-1355-change-plan",
-                "C4-1355-change-cycle",
-                "C4-1355-cancel",
-                "C4-1355-keep-basic"
+                "C4-1494-checkout",
+                "C4-1494-add-add-ons",
+                "C4-1494-remove-add-ons",
+                "C4-1494-change-plan",
+                "C4-1494-change-cycle",
+                "C4-1494-cancel"
               ],
-              "description": "The approved sentence this display shows, one per action."
+              "description": "The sentence this display shows, one per action."
             },
             "text": {
               "type": "string",
@@ -635,9 +786,10 @@
   "required": [
     "current_plan",
     "current_cycle",
+    "current_add_ons",
     "plan",
     "cycle",
-    "robots",
+    "add_ons",
     "effective",
     "effective_at",
     "proration_date",

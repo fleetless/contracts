@@ -2,31 +2,37 @@
 import { z } from 'zod'
 import { isoDateTime } from './common.js'
 import {
+  ADD_ONS,
   PLANS,
-  PLAN_ROBOTS_MAX,
+  addOnId,
+  addOnQuantities,
+  addOnsAllowed,
   billingCycle,
   paidPlanId,
-  planChangeKeep,
   planId,
   planLimitKey,
-  planLimits,
-  planRobots,
+  type AddOnQuantities,
 } from './plans.js'
+import { planChangeKeep } from './org-plan.js'
 import { legalDocumentReference } from './legal.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
 import { waitingChangeInvoice } from './billing-change-discard.js'
+import { countryCode, vatTreatment, vatIdStatus, taxLine, formatEur, formatBillingDate, billingAmounts } from './billing-tax.js'
 export { purchaseOperationKey } from './purchase-operation-key.js'
 export { confirmationProof } from './confirmation-proof.js'
 export type { ConfirmationProof } from './confirmation-proof.js'
 export { billingCycle, type BillingCycle } from './plans.js'
+export * from './billing-tax.js'
 
 /**
- * Billing through Stripe (fleetless/fleetless#1355): one subscription per
- * organization, one item, `quantity` = robots paid for, its Price one of four
- * (Plus or Pro, monthly or yearly). Stripe computes every amount, period,
- * proration and tax (Stripe Tax); these shapes carry what Stripe answered.
- * The cloud computes no money of its own, so nothing here prices a period.
+ * Billing through Stripe (fleetless/fleetless#1355; tiers since
+ * fleetless/fleetless#1494): one subscription per organization, made of a
+ * base item (Core or Team, monthly or yearly) and, on Team, add-on items
+ * with quantities (developer seats, robot packs of ten). Stripe computes
+ * every amount, period, proration and tax (Stripe Tax); these shapes carry
+ * what Stripe answered. The cloud computes no money of its own, so nothing
+ * here prices a period.
  *
  * Money is integer euro cents throughout; `formatEur` is the one way the
  * console and the C.4 sentences write it.
@@ -34,138 +40,53 @@ export { billingCycle, type BillingCycle } from './plans.js'
 
 /*
  * ---------------------------------------------------------------------------
- * Countries and VAT. Stripe Tax applies the tax from the billing
- * address and the tax ID, registered in Germany only; the cloud sets only the
- * invoice footer and checks Stripe's result against `expectedTax`.
+ * A subscription's items: one base item and, on Team, add-on items.
  * ---------------------------------------------------------------------------
  */
 
-/** ISO 3166-1 alpha-2, upper case. Greece is `GR` here; VIES calls it `EL`. */
-export const countryCode = z.string().regex(/^[A-Z]{2}$/)
+/**
+ * One item of a subscription, an invoice or a preview line: the base item,
+ * the tier's fee (always one), or an add-on with its quantity (seats one
+ * each, robot packs ten robots each).
+ */
+export const subscriptionItem = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('base').meta({ description: 'The tier\'s base fee.' }),
+    plan: paidPlanId.meta({ description: 'The tier: Core or Team.' }),
+    quantity: z.literal(1).meta({ description: 'Always one.' }),
+  }).strict(),
+  z.object({
+    kind: z.literal('add_on').meta({ description: 'An add-on, on Team only.' }),
+    add_on: addOnId.meta({ description: '`seats` (one developer seat each) or `robot_packs` (ten robots each).' }),
+    quantity: z.number().int().positive().meta({ description: 'How many: seats, or packs of ten robots.' }),
+  }).strict(),
+])
+export type SubscriptionItem = z.infer<typeof subscriptionItem>
 
-/** The 27 EU member states, as the billing country. Greece is `GR`. */
-export const EU_COUNTRIES = [
-  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV',
-  'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
-] as const
-
-/** The seller: Dehne Robotik GmbH. */
-export const SELLER_COUNTRY = 'DE'
-
-/** Germany's VAT rate, in whole percent. */
-export const DE_VAT_RATE_PERCENT = 19
-
-/** Whether `country` is one of the 27 EU member states. */
-export function isEuCountry(country: string): boolean {
-  return (EU_COUNTRIES as readonly string[]).includes(country)
+/** The items of `plan` with `addOns`: the base item first, then each add-on above zero in the order of `addOnId`. */
+export function subscriptionItemsOf(plan: z.infer<typeof paidPlanId>, addOns: AddOnQuantities): SubscriptionItem[] {
+  const items: SubscriptionItem[] = [{ kind: 'base', plan, quantity: 1 }]
+  for (const id of addOnId.options) if (addOns[id] > 0) items.push({ kind: 'add_on', add_on: id, quantity: addOns[id] })
+  return items
 }
 
-/**
- * How an invoice is taxed: `de_standard` (19 % German VAT: Germany,
- * and an EU company without a VAT ID), `reverse_charge` (0 %, an EU company
- * outside Germany with a VAT ID) or `outside_eu` (0 %, not registered there).
- */
-export const vatTreatment = z.enum(['de_standard', 'reverse_charge', 'outside_eu'])
-export type VatTreatment = z.infer<typeof vatTreatment>
-
-/**
- * Stripe's VIES check of an EU VAT ID (`tax_id.verification.status`):
- * `pending` until VIES answers, `verified`, `unverified` (VIES does not
- * confirm it) or `unavailable` (VIES did not answer; Stripe retries,
- * and after 24 h the operator checks by hand).
- */
-export const vatIdStatus = z.enum(['pending', 'verified', 'unverified', 'unavailable'])
-export type VatIdStatus = z.infer<typeof vatIdStatus>
-
-/** The tax Stripe Tax is expected to apply. */
-export interface ExpectedTax {
-  treatment: VatTreatment
-  rate_percent: number
-}
-
-/**
- * What this cloud expects Stripe Tax to apply for a billing country and
- * whether the Customer has a VAT ID. An EU company outside Germany with a
- * VAT ID gets the reverse charge whatever VIES says — Stripe Tax decides on
- * the format alone; an `unverified` ID is handled separately (the plan ends
- * at the period's end unless corrected), not by the tax.
- */
-export function expectedTax(input: { country: string; has_vat_id: boolean }): ExpectedTax {
-  const { country, has_vat_id } = input
-  if (country === SELLER_COUNTRY) return { treatment: 'de_standard', rate_percent: DE_VAT_RATE_PERCENT }
-  if (!isEuCountry(country)) return { treatment: 'outside_eu', rate_percent: 0 }
-  return has_vat_id ? { treatment: 'reverse_charge', rate_percent: 0 } : { treatment: 'de_standard', rate_percent: DE_VAT_RATE_PERCENT }
-}
-
-/** The Customer's invoice footer for the reverse charge. */
-export const REVERSE_CHARGE_FOOTER = 'Reverse charge: the recipient owes the VAT (Steuerschuldnerschaft des Leistungsempfängers).'
-
-/**
- * The invoice footer the cloud sets on the Customer; `null` where
- * the account's default footer stands alone (`de_standard`). Outside the EU
- * the footer names the recipient's tax ID when it has one.
- */
-export function invoiceFooterFor(treatment: VatTreatment, taxId: string | null): string | null {
-  if (treatment === 'de_standard') return null
-  if (treatment === 'reverse_charge') return REVERSE_CHARGE_FOOTER
-  const base = 'Not taxable in Germany: the place of supply is outside Germany (§ 3a (2) UStG).'
-  const id = taxId?.trim()
-  return id ? `${base} Tax ID of the recipient: ${id}.` : base
-}
-
-/** The tax line of a preview: `VAT 19 % (Germany)` and its kind. */
-export const taxLine = z.object({
-  treatment: vatTreatment.meta({ description: 'How Stripe Tax taxes this org\'s invoices.' }),
-  rate_percent: z.number().min(0).max(100).meta({ description: 'The rate Stripe Tax applied, in percent.' }),
+/** One item of the subscription with what it costs per period. */
+export const pricedSubscriptionItem = z.object({
+  item: subscriptionItem.meta({ description: 'The item.' }),
+  net_cents: z.number().int().nonnegative().meta({ description: 'The item per billing period of the subscription, net, in integer cents, as Stripe prices it.' }),
 }).strict()
-export type TaxLine = z.infer<typeof taxLine>
+export type PricedSubscriptionItem = z.infer<typeof pricedSubscriptionItem>
 
-/*
- * ---------------------------------------------------------------------------
- * Money and dates as the console writes them.
- * ---------------------------------------------------------------------------
- */
+const sameAddOns = (a: AddOnQuantities, b: AddOnQuantities) => addOnId.options.every((id) => a[id] === b[id])
 
-/**
- * Euro cents the way the console writes money: `de-DE` digits, whole euros
- * without `,00`, a plain space before the sign — `34,51 €`, `29 €`,
- * `1.234,56 €`. Throws for anything but a safe integer.
- */
-export function formatEur(cents: number): string {
-  if (!Number.isSafeInteger(cents)) throw new Error(`formatEur: ${cents} is not a whole number of cents`)
-  const abs = Math.abs(cents)
-  const euros = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  const rest = abs % 100
-  return `${cents < 0 ? '-' : ''}${euros}${rest === 0 ? '' : `,${String(rest).padStart(2, '0')}`} €`
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
-
-/** A calendar date (`2027-01-02`) the way the console writes it: `Jan 2, 2027`. Throws for anything else. */
-export function formatBillingDate(isoDate: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
-  const month = m ? MONTHS[Number(m[2]) - 1] : undefined
-  if (!m || !month || Number(m[3]) < 1 || Number(m[3]) > 31) throw new Error(`formatBillingDate: ${isoDate} is not a calendar date`)
-  return `${month} ${Number(m[3])}, ${m[1]}`
-}
-
-/** Net, VAT and gross in signed integer cents; `gross_cents` is always `net_cents + vat_cents`. */
-export const billingAmounts = z.object({
-  net_cents: z.number().int().meta({ description: 'Excluding VAT, in integer cents. Negative only for a credit.' }),
-  vat_cents: z.number().int().meta({ description: 'VAT, in integer cents, as Stripe Tax computed it.' }),
-  gross_cents: z.number().int().meta({ description: 'Net plus VAT, in integer cents.' }),
-}).strict().superRefine((value, ctx) => {
-  if (value.gross_cents !== value.net_cents + value.vat_cents) ctx.addIssue({ code: 'custom', path: ['gross_cents'], message: 'Gross must equal net plus VAT.' })
-})
-export type BillingAmounts = z.infer<typeof billingAmounts>
-
-/** One line of a Stripe invoice preview: `1 robot, Dec 18 to Jan 2`, or a credit. */
+/** One line of a Stripe invoice preview: `Team, Dec 18 to Jan 2`, `10 more robots, Dec 18 to Jan 2`, or a credit. */
 export const billingPreviewLine = z.object({
   kind: z.enum(['charge', 'credit', 'period']).meta({
     description: '`charge`: a prorated charge for the rest of the period. `credit`: a prorated credit. `period`: a full period at the new price.',
   }),
-  plan: paidPlanId.meta({ description: 'The plan the line bills.' }),
-  robots: planRobots.meta({ description: 'The robots the line counts: the added or removed ones for a proration, all of them for a period.' }),
+  item: subscriptionItem.meta({
+    description: 'The item the line bills, its quantity the units the line counts: the added or removed ones for a proration, all of them for a period.',
+  }),
   period_start: isoDateTime().meta({ description: 'The start of the time the line covers.' }),
   period_end: isoDateTime().meta({ description: 'The end of the time the line covers.' }),
   net_cents: z.number().int().meta({ description: 'The line, excluding VAT, in integer cents; negative for a credit.' }),
@@ -184,33 +105,34 @@ export type BillingDue = z.infer<typeof billingDue>
  * ---------------------------------------------------------------------------
  * The C.4 declaration: one consent sentence and one button label per action
  * (fleetless/fleetless#1168, rebuilt on Stripe's amounts in
- * fleetless/fleetless#1355).
+ * fleetless/fleetless#1355, on tiers and add-ons in fleetless/fleetless#1494).
  *
  * A display names what the button below it does. The sentence and the label
  * are built here from the display's own values, so the cloud that issues a
  * display and every client that renders one write the same words, and a
  * display whose words do not match its action and values does not parse.
  * The words are the console's billing page's.
+ *
+ * Provisional until 25.0.0: the sentences of the `C4-1494-*` ids follow the
+ * tiers and add-ons and are replaced by their final words before the release.
  * ---------------------------------------------------------------------------
  */
 
 /**
- * What the owner's one click does: `checkout` (buy Plus or Pro; Stripe's
+ * What the owner's one click does: `checkout` (buy Core or Team; Stripe's
  * Checkout shows the sentence as its terms consent and owns the button,
- * so a checkout has no `c4Display` of ours),
- * `add_robots`, `remove_robots`, `change_plan` (Plus ↔ Pro), `change_cycle`
- * (monthly → yearly now, yearly → monthly at the paid year's end), `cancel`
- * (to Basic at the period's end) or `keep_basic` (Basic now, deleting what
- * was not kept: a locked org, or the beta switch).
+ * so a checkout has no `c4Display` of ours), `add_add_ons` and
+ * `remove_add_ons` (Team's seats and robot packs), `change_plan` (Core ↔
+ * Team), `change_cycle` (monthly → yearly now, yearly → monthly at the paid
+ * year's end) or `cancel` (the tier ends at the period's end).
  */
-export const C4_ACTIONS = ['checkout', 'add_robots', 'remove_robots', 'change_plan', 'change_cycle', 'cancel', 'keep_basic'] as const
+export const C4_ACTIONS = ['checkout', 'add_add_ons', 'remove_add_ons', 'change_plan', 'change_cycle', 'cancel'] as const
 export type C4Action = (typeof C4_ACTIONS)[number]
 export const c4Action = z.enum(C4_ACTIONS)
 
-/** The approved sentence of each action, by id, in the order of `C4_ACTIONS`. */
+/** The sentence of each action, by id, in the order of `C4_ACTIONS`. */
 export const C4_TEXT_IDS = [
-  'C4-1355-checkout', 'C4-1355-add-robots', 'C4-1355-remove-robots', 'C4-1355-change-plan', 'C4-1355-change-cycle', 'C4-1355-cancel',
-  'C4-1355-keep-basic',
+  'C4-1494-checkout', 'C4-1494-add-add-ons', 'C4-1494-remove-add-ons', 'C4-1494-change-plan', 'C4-1494-change-cycle', 'C4-1494-cancel',
 ] as const
 export type C4TextId = (typeof C4_TEXT_IDS)[number]
 
@@ -222,20 +144,20 @@ export interface C4DeclarationText {
 }
 
 /**
- * What a sentence is written from. `plan`: the plan ordered, or for `cancel`
- * the plan cancelled, `basic` for `keep_basic`. `robots`: the robots after
- * the click; `current_robots` before it (the label of a robots change counts
- * the difference). `cycle`: the billing period after the click, `null` only
- * for `keep_basic`. `due_today_gross_cents`: charged now; `period_gross_cents`:
- * one full period after the change, VAT included. `from`: the calendar date
- * the period amount is first charged, or the cancellation takes effect.
+ * What a sentence is written from. `plan`: the tier ordered, or for `cancel`
+ * the tier cancelled. `add_ons`: the add-ons after the click; `current_add_ons`
+ * before it (the label of an add-ons change counts the difference). `cycle`:
+ * the billing period after the click. `due_today_gross_cents`: charged now;
+ * `period_gross_cents`: one full period after the change, VAT included.
+ * `from`: the calendar date the period amount is first charged, or the
+ * cancellation takes effect.
  */
 export const c4Values = z.object({
   org: z.string().min(1).meta({ description: 'The organization\'s name, as the sentence writes it.' }),
-  plan: planId.meta({ description: 'The plan ordered; the plan cancelled for `cancel`; `basic` for `keep_basic`.' }),
-  robots: planRobots.meta({ description: 'Robots after the click.' }),
-  current_robots: planRobots.meta({ description: 'Robots before the click.' }),
-  cycle: billingCycle.nullable().meta({ description: 'Monthly or yearly after the click; `null` only for `keep_basic`.' }),
+  plan: paidPlanId.meta({ description: 'The tier ordered; the tier cancelled for `cancel`.' }),
+  add_ons: addOnQuantities.meta({ description: 'Add-ons after the click.' }),
+  current_add_ons: addOnQuantities.meta({ description: 'Add-ons before the click.' }),
+  cycle: billingCycle.meta({ description: 'Monthly or yearly after the click.' }),
   due_today_gross_cents: z.number().int().nonnegative().meta({ description: 'Charged now, VAT included, in integer cents.' }),
   period_gross_cents: z.number().int().nonnegative().meta({ description: 'One full period after the change, VAT included, in integer cents.' }),
   from: z.iso.date().meta({ description: 'The calendar date the period amount is first charged, or the cancellation takes effect.' }),
@@ -243,14 +165,14 @@ export const c4Values = z.object({
 export type C4Values = z.infer<typeof c4Values>
 
 /**
- * What the checkout's sentence is written from: org, plan, robots and cycle
+ * What the checkout's sentence is written from: org, tier, add-ons and cycle
  * only. Stripe Tax computes the VAT from the address typed into Checkout, so
  * the cloud knows no gross amount when it creates the session.
  */
 export const c4CheckoutValues = z.object({
   org: z.string().min(1).meta({ description: 'The organization\'s name, as the sentence writes it.' }),
-  plan: paidPlanId.meta({ description: 'The plan bought: Plus or Pro.' }),
-  robots: planRobots.meta({ description: 'Robots bought.' }),
+  plan: paidPlanId.meta({ description: 'The tier bought: Core or Team.' }),
+  add_ons: addOnQuantities.meta({ description: 'Add-ons bought with it; both `0` on Core.' }),
   cycle: billingCycle.meta({ description: 'Monthly or yearly.' }),
 }).strict()
 export type C4CheckoutValues = z.infer<typeof c4CheckoutValues>
@@ -261,7 +183,29 @@ export type C4CheckoutValues = z.infer<typeof c4CheckoutValues>
  */
 export const CHECKOUT_ACTION_LABEL = 'Subscribe with obligation to pay'
 
-const robotsPhrase = (n: number) => (n === 1 ? '1 robot' : `${n} robots`)
+const robotsOf = (packs: number) => packs * ADD_ONS.robot_packs.per_unit
+
+/** `2 developer seats and 10 robots`: what an add-ons change adds or removes. */
+function addOnsCountPhrase(a: AddOnQuantities): string {
+  const parts: string[] = []
+  if (a.seats > 0) parts.push(a.seats === 1 ? '1 developer seat' : `${a.seats} developer seats`)
+  if (a.robot_packs > 0) parts.push(`${robotsOf(a.robot_packs)} robots`)
+  return parts.join(' and ')
+}
+
+/** `Team with 2 more developer seats and 10 more robots`, or the tier's name alone without add-ons. */
+function orderPhrase(plan: z.infer<typeof paidPlanId>, a: AddOnQuantities): string {
+  const parts: string[] = []
+  if (a.seats > 0) parts.push(a.seats === 1 ? '1 more developer seat' : `${a.seats} more developer seats`)
+  if (a.robot_packs > 0) parts.push(`${robotsOf(a.robot_packs)} more robots`)
+  return parts.length === 0 ? PLANS[plan].name : `${PLANS[plan].name} with ${parts.join(' and ')}`
+}
+
+/** `after - before` per add-on when every one grows or stays, else `null`. */
+function addOnsGrowth(before: AddOnQuantities, after: AddOnQuantities): AddOnQuantities | null {
+  const d = { seats: after.seats - before.seats, robot_packs: after.robot_packs - before.robot_packs }
+  return d.seats >= 0 && d.robot_packs >= 0 && d.seats + d.robot_packs > 0 ? d : null
+}
 
 /**
  * The consent sentence, the button label and the text id of `action`. Money
@@ -271,58 +215,55 @@ const robotsPhrase = (n: number) => (n === 1 ? '1 robot' : `${n} robots`)
  * `CHECKOUT_ACTION_LABEL`; the amount stands above it on Stripe's page.
  * `change_cycle` is `Switch to yearly and pay …` (at once) or
  * `Switch to monthly at period end` (at the paid year's end). Throws when the
- * values cannot describe the action (a robots change that changes nothing, a
- * `keep_basic` with a cycle).
+ * values cannot describe the action (an add-ons change that changes nothing,
+ * or adds one add-on and removes another; add-ons on a tier that sells none).
  */
 export function c4Declaration(action: 'checkout', v: C4CheckoutValues): C4DeclarationText
 export function c4Declaration(action: Exclude<C4Action, 'checkout'>, v: C4Values): C4DeclarationText
 export function c4Declaration(action: C4Action, values: C4Values | C4CheckoutValues): C4DeclarationText {
   const text_id = C4_TEXT_IDS[C4_ACTIONS.indexOf(action)]!
   const legal = 'agree to the Terms of Service and the Data Processing Agreement'
+  const fail = (why: string): never => { throw new Error(`c4Declaration(${action}): ${why}`) }
   if (action === 'checkout') {
     const c = c4CheckoutValues.parse(values)
+    if (!addOnsAllowed(c.plan, c.add_ons)) fail(`${c.plan} takes no add-ons`)
     return {
       text_id,
-      text: `I order ${PLANS[c.plan].name} with ${robotsPhrase(c.robots)} for ${c.org} as a business and ${legal}.`,
+      text: `I order ${orderPhrase(c.plan, c.add_ons)} for ${c.org} as a business and ${legal}.`,
       action_label: CHECKOUT_ACTION_LABEL,
     }
   }
   const v = values as C4Values
+  if (!addOnsAllowed(v.plan, v.add_ons)) fail(`${v.plan} takes no add-ons`)
   const plan = PLANS[v.plan].name
+  const ordered = orderPhrase(v.plan, v.add_ons)
   const org = v.org
   const due = formatEur(v.due_today_gross_cents)
   const gross = formatEur(v.period_gross_cents)
   const from = formatBillingDate(v.from)
   const every = v.cycle === 'yearly' ? 'year' : 'month'
-  const fail = (why: string): never => { throw new Error(`c4Declaration(${action}): ${why}`) }
-  const needsCycle = () => (v.cycle === null ? fail('needs a cycle') : v.cycle)
   const [label, rest] = ((): [string, string] => {
     switch (action) {
-      case 'add_robots': {
-        needsCycle()
-        const added = v.robots - v.current_robots
-        if (added <= 0) fail('adds at least one robot')
+      case 'add_add_ons': {
+        const added = addOnsGrowth(v.current_add_ons, v.add_ons) ?? fail('adds at least one add-on and removes none')
         return [
-          `Add ${robotsPhrase(added)} and pay ${due}`,
-          `you order ${plan} with ${robotsPhrase(v.robots)} for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${due} now and ${gross} every ${every} from ${from} until you cancel or change the number of robots.`,
+          `Add ${addOnsCountPhrase(added)} and pay ${due}`,
+          `you order ${ordered} for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${due} now and ${gross} every ${every} from ${from} until you cancel or change the add-ons.`,
         ]
       }
-      case 'remove_robots': {
-        needsCycle()
-        const removed = v.current_robots - v.robots
-        if (removed <= 0) fail('removes at least one robot')
+      case 'remove_add_ons': {
+        const removed = addOnsGrowth(v.add_ons, v.current_add_ons) ?? fail('removes at least one add-on and adds none')
         return [
-          `Remove ${robotsPhrase(removed)}`,
-          `you order ${plan} with ${robotsPhrase(v.robots)} for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${gross} every ${every} from ${from}, less the credit for this period, until you cancel or change the number of robots.`,
+          `Remove ${addOnsCountPhrase(removed)}`,
+          `you order ${ordered} for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${gross} every ${every} from ${from}, less the credit for this period, until you cancel or change the add-ons.`,
         ]
       }
       case 'change_plan':
       case 'change_cycle': {
-        const cycle = needsCycle()
-        if (action === 'change_cycle' && cycle === 'monthly') {
+        if (action === 'change_cycle' && v.cycle === 'monthly') {
           return [
             'Switch to monthly at period end',
-            `you order ${plan} with ${robotsPhrase(v.robots)}, billed every month, for ${org} as a business from ${from}, ${legal}, and authorise Fleetless to charge ${gross} every month from ${from} until you cancel or change the plan or the number of robots.`,
+            `you order ${ordered}, billed every month, for ${org} as a business from ${from}, ${legal}, and authorise Fleetless to charge ${gross} every month from ${from} until you cancel or change the plan or the add-ons.`,
           ]
         }
         const paying = v.due_today_gross_cents > 0
@@ -331,20 +272,13 @@ export function c4Declaration(action: C4Action, values: C4Values | C4CheckoutVal
           : (paying ? `Switch to ${plan} and pay ${due}` : `Switch to ${plan}`)
         return [
           label,
-          `you order ${plan} with ${robotsPhrase(v.robots)}, billed every ${every}, for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${paying ? `${due} now and ` : ''}${gross} every ${every} from ${from}${paying ? '' : ', less the credit for this period'}, until you cancel or change the plan or the number of robots.`,
+          `you order ${ordered}, billed every ${every}, for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${paying ? `${due} now and ` : ''}${gross} every ${every} from ${from}${paying ? '' : ', less the credit for this period'}, until you cancel or change the plan or the add-ons.`,
         ]
       }
       case 'cancel':
-        needsCycle()
         return [
           'Cancel at period end',
-          `you cancel ${plan} for ${org} at the end of the current period; ${org} then stays on Basic under the Terms of Service and the Data Processing Agreement, and nothing more is charged.`,
-        ]
-      case 'keep_basic':
-        if (v.cycle !== null) fail('has no cycle')
-        return [
-          'Delete the rest and stay on Basic',
-          `${org} stays on Basic under the Terms of Service and the Data Processing Agreement; what you did not keep is deleted, and nothing is charged.`,
+          `you cancel ${plan} for ${org} at the end of the current period, and nothing more is charged.`,
         ]
     }
   })()
@@ -355,7 +289,7 @@ const utcInstant = isoDateTime().regex(/Z$/)
 
 /** The sentence, its button and the legal texts it names, as a display shows them. */
 export const c4DeclarationShape = z.object({
-  text_id: z.enum(C4_TEXT_IDS).meta({ description: 'The approved sentence this display shows, one per action.' }),
+  text_id: z.enum(C4_TEXT_IDS).meta({ description: 'The sentence this display shows, one per action.' }),
   text: z.string().min(1).meta({ description: 'The consent sentence shown directly above the button, naming the button.' }),
   action_label: z.string().min(1).meta({ description: 'The label of the one button that confirms this decision.' }),
   terms: legalDocumentReference.meta({ description: 'The Terms of Service version the sentence names.' }),
@@ -366,8 +300,8 @@ export const c4DeclarationShape = z.object({
 
 /**
  * **A C.4 display**: what the owner sees above the one button
- * of a robots change, a plan or cycle change, a cancellation or a move to
- * Basic, and the proof that the click confirms it. Show
+ * of an add-ons change, a tier or cycle change, or a cancellation, and the
+ * proof that the click confirms it. Show
  * `declaration.text` directly above one button labelled
  * `declaration.action_label`; that click sends `confirmation_proof` with the
  * same `operation_key`. The declaration must be `c4Declaration(action,
@@ -407,16 +341,19 @@ export type C4Display = z.infer<typeof c4Display>
  */
 
 /**
- * Plan, cycle and robots: all the console asks (no country). Stripe's
+ * Tier, cycle and add-ons: all the console asks (no country). Stripe's
  * embedded Checkout takes the rest. `operation_key` makes a retry after a
  * Stripe timeout reuse the idempotency key, so nothing is created twice.
+ * Buying a tier ends the trial.
  */
 export const checkoutSessionRequest = z.object({
-  plan: paidPlanId.meta({ description: 'The plan to buy: Plus or Pro. Basic needs no checkout.' }),
-  cycle: billingCycle.meta({ description: 'Monthly, or yearly at 15 % off.' }),
-  robots: planRobots,
+  plan: paidPlanId.meta({ description: 'The tier to buy: Core or Team. Enterprise is sold by contract.' }),
+  cycle: billingCycle.meta({ description: 'Monthly, or yearly at the yearly price.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons bought with it: Team only, both `0` on Core.' }),
   operation_key: purchaseOperationKey,
-}).strict()
+}).strict().superRefine((value, ctx) => {
+  if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
+})
 export type CheckoutSessionRequest = z.infer<typeof checkoutSessionRequest>
 
 /**
@@ -454,16 +391,16 @@ export type VatStatusResponse = z.infer<typeof vatStatusResponse>
 
 /*
  * ---------------------------------------------------------------------------
- * Robots: preview and change.
+ * Add-ons: preview and change.
  * ---------------------------------------------------------------------------
  */
 
-/** `POST /api/billing/robots/preview`: the number of robots after the change. */
-export const robotsPreviewRequest = z.object({
-  quantity: planRobots.meta({ description: `Robots after the change, 1 to ${PLAN_ROBOTS_MAX}; at least the robots in use.` }),
+/** `POST /api/billing/add-ons/preview`: the add-ons after the change. */
+export const addOnsPreviewRequest = z.object({
+  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: more, or fewer, not both in one change; never below what is in use.' }),
   operation_key: purchaseOperationKey,
 }).strict()
-export type RobotsPreviewRequest = z.infer<typeof robotsPreviewRequest>
+export type AddOnsPreviewRequest = z.infer<typeof addOnsPreviewRequest>
 
 /** Unix seconds, as Stripe takes `proration_date`. */
 const prorationDate = z.number().int().positive().meta({
@@ -475,52 +412,58 @@ const paymentMethodLabel = z.string().min(1).nullable().meta({
 })
 
 /**
- * What a robots change costs, from Stripe's invoice preview
- * (`invoices.createPreview` with the new quantity and `proration_date`):
- * `due_today` for an increase (`always_invoice`), nothing today for a
- * decrease (`create_prorations`, the credit is on `next_invoice`), and the
- * recurring amount after it. Carries the C.4 display of `add_robots` or
- * `remove_robots`.
+ * What an add-ons change costs, from Stripe's invoice preview
+ * (`invoices.createPreview` with the new quantities and `proration_date`):
+ * `due_today` for more (`always_invoice`), nothing today for fewer
+ * (`create_prorations`, the credit is on `next_invoice`), and the recurring
+ * amount after it. One direction per change. Carries the C.4 display of
+ * `add_add_ons` or `remove_add_ons`.
  */
-export const robotsPreviewResponse = z.object({
-  plan: paidPlanId.meta({ description: 'The org\'s plan.' }),
+export const addOnsPreviewResponse = z.object({
+  plan: paidPlanId.meta({ description: 'The org\'s tier: Team, the one that takes add-ons.' }),
   cycle: billingCycle.meta({ description: 'The org\'s billing period.' }),
-  current_quantity: planRobots.meta({ description: 'Robots paid for now.' }),
-  quantity: planRobots.meta({ description: 'Robots paid for after the change.' }),
+  current_add_ons: addOnQuantities.meta({ description: 'Add-ons paid for now.' }),
+  add_ons: addOnQuantities.meta({ description: 'Add-ons paid for after the change.' }),
   proration_date: prorationDate,
-  due_today: billingDue.meta({ description: 'Charged at once: the prorated rest of the period for the added robots. Zero for a decrease.' }),
+  due_today: billingDue.meta({ description: 'Charged at once: the prorated rest of the period for what is added. Zero for fewer.' }),
   monthly: billingAmounts.meta({
-    description: 'The recurring amount after the change, per billing period: a month, or a year on a yearly plan (`cycle`).',
+    description: 'The recurring amount after the change, per billing period: a month, or a year on a yearly subscription (`cycle`).',
   }),
   next_invoice: billingDue.safeExtend({
     at: isoDateTime().meta({ description: 'When Stripe issues the next invoice: the current period\'s end.' }),
-  }).meta({ description: 'The next invoice after the change, with the credit of a decrease on it.' }),
+  }).meta({ description: 'The next invoice after the change, with the credit of fewer add-ons on it.' }),
   tax: taxLine,
   payment_method_label: paymentMethodLabel,
-  display: c4Display.meta({ description: 'The C.4 display of `add_robots` or `remove_robots`.' }),
+  display: c4Display.meta({ description: 'The C.4 display of `add_add_ons` or `remove_add_ons`.' }),
 }).strict().superRefine((value, ctx) => {
-  if (value.quantity === value.current_quantity) ctx.addIssue({ code: 'custom', path: ['quantity'], message: 'A preview changes the number of robots.' })
-  const expected = value.quantity > value.current_quantity ? 'add_robots' : 'remove_robots'
-  if (value.display.action !== expected) ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: `This change is ${expected}.` })
-  if (value.quantity < value.current_quantity && value.due_today.gross_cents !== 0) {
-    ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'A decrease charges nothing today.' })
+  if (!addOnsAllowed(value.plan, value.add_ons) || !addOnsAllowed(value.plan, value.current_add_ons)) {
+    ctx.addIssue({ code: 'custom', path: ['plan'], message: 'Only Team takes add-ons.' })
   }
-  if (value.display.values.robots !== value.quantity || value.display.values.current_robots !== value.current_quantity
-    || value.display.values.due_today_gross_cents !== value.due_today.gross_cents || value.display.values.period_gross_cents !== value.monthly.gross_cents
-    || value.display.values.cycle !== value.cycle || value.display.values.plan !== value.plan) {
-    ctx.addIssue({ code: 'custom', path: ['display', 'values'], message: 'The display names the amounts and robots of this preview.' })
+  const adding = addOnsGrowth(value.current_add_ons, value.add_ons) !== null
+  const removing = addOnsGrowth(value.add_ons, value.current_add_ons) !== null
+  if (!adding && !removing) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A preview adds add-ons or removes them, one direction at a time.' })
+  const expected = adding ? 'add_add_ons' : 'remove_add_ons'
+  if (value.display.action !== expected) ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: `This change is ${expected}.` })
+  if (removing && value.due_today.gross_cents !== 0) {
+    ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'Fewer add-ons charge nothing today.' })
+  }
+  const v = value.display.values
+  if (!sameAddOns(v.add_ons, value.add_ons) || !sameAddOns(v.current_add_ons, value.current_add_ons)
+    || v.due_today_gross_cents !== value.due_today.gross_cents || v.period_gross_cents !== value.monthly.gross_cents
+    || v.cycle !== value.cycle || v.plan !== value.plan) {
+    ctx.addIssue({ code: 'custom', path: ['display', 'values'], message: 'The display names the amounts and add-ons of this preview.' })
   }
 })
-export type RobotsPreviewResponse = z.infer<typeof robotsPreviewResponse>
+export type AddOnsPreviewResponse = z.infer<typeof addOnsPreviewResponse>
 
-/** `POST /api/billing/robots`: the previewed change, confirmed with the display's proof. */
-export const robotsChangeRequest = z.object({
-  quantity: planRobots.meta({ description: 'Robots after the change: the previewed `quantity`.' }),
+/** `POST /api/billing/add-ons`: the previewed change, confirmed with the display's proof. */
+export const addOnsChangeRequest = z.object({
+  add_ons: addOnQuantities.meta({ description: 'Add-ons after the change: the previewed `add_ons`.' }),
   proration_date: prorationDate,
   operation_key: purchaseOperationKey,
   confirmation_proof: confirmationProof,
 }).strict()
-export type RobotsChangeRequest = z.infer<typeof robotsChangeRequest>
+export type AddOnsChangeRequest = z.infer<typeof addOnsChangeRequest>
 
 const appliedResult = z.object({
   state: z.literal('applied').meta({ description: 'Stripe applied the change and, where one was due, the charge succeeded. The webhook moves the org.' }),
@@ -542,62 +485,55 @@ const failedResult = z.object({
  * pending_if_incomplete`). Requests write no plan state themselves: the
  * webhook does, so `applied` carries no plan.
  */
-export const robotsChangeResponse = z.discriminatedUnion('state', [appliedResult, actionRequiredResult, failedResult])
-export type RobotsChangeResponse = z.infer<typeof robotsChangeResponse>
+export const addOnsChangeResponse = z.discriminatedUnion('state', [appliedResult, actionRequiredResult, failedResult])
+export type AddOnsChangeResponse = z.infer<typeof addOnsChangeResponse>
 
 /*
  * ---------------------------------------------------------------------------
- * Plan and cycle: preview and change.
+ * Tier and cycle: preview and change.
  * ---------------------------------------------------------------------------
  */
 
 /**
- * `POST /api/billing/plan/preview`: the plan and cycle after the change; the
- * robots stay. `keep` is choose-what-stays for Pro → Plus over Plus's limits.
+ * `POST /api/billing/plan/preview`: the tier, cycle and add-ons after the
+ * change. A cycle change keeps the add-ons; a move to Core drops them. `keep`
+ * is choose-what-stays for Team → Core over Core's limits.
  */
 export const planPreviewRequest = z.object({
-  plan: paidPlanId.meta({ description: 'The plan after the change.' }),
+  plan: paidPlanId.meta({ description: 'The tier after the change.' }),
   cycle: billingCycle.meta({ description: 'The billing period after the change.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: both `0` on Core; on a cycle change, the ones the org has.' }),
   operation_key: purchaseOperationKey,
   keep: planChangeKeep.nullable().optional().meta({
-    description: 'What stays when the org is over the target plan\'s limits (`over_limit`). Omitted or `null` when it fits.',
+    description: 'What stays when the org is over the target tier\'s limits (`over_limit`). Omitted or `null` when it fits.',
   }),
-}).strict()
+}).strict().superRefine((value, ctx) => {
+  if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
+})
 export type PlanPreviewRequest = z.infer<typeof planPreviewRequest>
 
-/** What a move below Pro turns off at once, with counts for the dialog. */
+/** What a move from Team to Core turns off at once, with counts for the dialog. */
 export const planTurnsOff = z.object({
-  deploy_tokens: z.number().int().nonnegative().meta({ description: 'Deploy tokens revoked. They do not come back with a later upgrade.' }),
+  deploy_tokens: z.number().int().nonnegative().meta({ description: 'Deploy tokens revoked. They do not come back with a later move to Team.' }),
   oidc_apps: z.number().int().nonnegative().meta({ description: 'Apps whose sign-in with an identity provider stops.' }),
   logo_apps: z.number().int().nonnegative().meta({ description: 'Apps whose logo on hosted pages stops.' }),
-  require_two_factor: z.boolean().meta({ description: 'Whether the team-wide two-factor rule ends.' }),
-  audit_export: z.boolean().meta({ description: 'Whether the audit export ends (it is on now).' }),
   history_days_after: z.number().int().positive().meta({ description: 'Days of history and audit log kept after it; older history is deleted.' }),
 }).strict()
 export type PlanTurnsOff = z.infer<typeof planTurnsOff>
 
 const overLimit = z.array(planLimitKey.exclude(['history_days', 'asset_bytes_per_robot', 'live_video_ms_per_month'])).meta({
   description:
-    'The limits of the target plan the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video ' +
+    'The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video ' +
     'only warns and is never listed.',
 })
 
-/**
- * What a plan or cycle change costs and turns off. `effective: now` for
- * Plus ↔ Pro and monthly → yearly (charged now with `always_invoice`, or
- * credited on the next invoice with `create_prorations`); `period_end` for
- * yearly → monthly, which waits for the paid year's end (a subscription
- * schedule), charges nothing and has no `proration_date`. One change per
- * request: a plan change together with yearly → monthly is refused
- * (`one_change_at_a_time`), so Plus → Pro always applies at once. Carries the
- * C.4 display of `change_plan` or `change_cycle`.
- */
-export const planPreviewResponse = z.object({
-  current_plan: paidPlanId.meta({ description: 'The plan now.' }),
+const planPreviewShape = z.object({
+  current_plan: paidPlanId.meta({ description: 'The tier now.' }),
   current_cycle: billingCycle.meta({ description: 'The billing period now.' }),
-  plan: paidPlanId.meta({ description: 'The plan after the change.' }),
+  current_add_ons: addOnQuantities.meta({ description: 'The add-ons now.' }),
+  plan: paidPlanId.meta({ description: 'The tier after the change.' }),
   cycle: billingCycle.meta({ description: 'The billing period after the change.' }),
-  robots: planRobots.meta({ description: 'Robots paid for; a plan change keeps them.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change.' }),
   effective: z.enum(['now', 'period_end']).meta({ description: '`now`, or `period_end` for yearly → monthly.' }),
   effective_at: isoDateTime().meta({ description: 'When the change takes effect.' }),
   proration_date: prorationDate.nullable().meta({ description: 'Stripe\'s proration date in Unix seconds; `null` for a change at the period\'s end.' }),
@@ -609,39 +545,70 @@ export const planPreviewResponse = z.object({
   tax: taxLine,
   payment_method_label: paymentMethodLabel,
   yearly_saving_net_cents: z.number().int().nonnegative().nullable().meta({
-    description: 'For monthly → yearly: twelve months less the yearly price, net, at these robots. `null` otherwise.',
+    description: 'For monthly → yearly: twelve months less the yearly price, net, with these add-ons. `null` otherwise.',
   }),
-  turns_off: planTurnsOff.nullable().meta({ description: 'What a move from Pro to Plus turns off at once; `null` for every other change.' }),
+  turns_off: planTurnsOff.nullable().meta({ description: 'What a move from Team to Core turns off at once; `null` for every other change.' }),
   over_limit: overLimit,
   display: c4Display.meta({ description: 'The C.4 display of `change_plan` or `change_cycle`.' }),
-}).strict().superRefine((value, ctx) => {
+}).strict()
+type PlanPreviewShape = z.infer<typeof planPreviewShape>
+
+/** What changes and when: one change per preview, and yearly → monthly at the period's end. */
+function checkPlanPreviewChange(value: PlanPreviewShape, ctx: z.RefinementCtx): void {
   const samePlan = value.plan === value.current_plan
-  if (samePlan && value.cycle === value.current_cycle) ctx.addIssue({ code: 'custom', path: ['plan'], message: 'A preview changes the plan or the cycle.' })
+  if (samePlan && value.cycle === value.current_cycle) ctx.addIssue({ code: 'custom', path: ['plan'], message: 'A preview changes the tier or the cycle.' })
+  if (samePlan && !sameAddOns(value.add_ons, value.current_add_ons)) {
+    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A cycle change keeps the add-ons: a change of add-ons is its own preview.' })
+  }
   const action = samePlan ? 'change_cycle' : 'change_plan'
   if (value.display.action !== action) ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: `This change is ${action}.` })
   const later = value.cycle === 'monthly' && value.current_cycle === 'yearly'
-  if (later && !samePlan) ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A plan change and yearly → monthly are two changes: one_change_at_a_time.' })
+  if (later && !samePlan) ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A tier change and yearly → monthly are two changes: one_change_at_a_time.' })
   if ((value.effective === 'period_end') !== later) ctx.addIssue({ code: 'custom', path: ['effective'], message: 'Only yearly → monthly waits for the period\'s end.' })
   if ((value.proration_date === null) !== later) ctx.addIssue({ code: 'custom', path: ['proration_date'], message: 'A change at the period\'s end has no proration date.' })
   if (later && value.due_today.gross_cents !== 0) ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'A change at the period\'s end charges nothing today.' })
-  if ((value.turns_off !== null) !== (value.current_plan === 'pro' && value.plan === 'plus')) {
-    ctx.addIssue({ code: 'custom', path: ['turns_off'], message: 'turns_off is set exactly for Pro → Plus.' })
+}
+
+/** What the preview names: add-ons only on Team, what Team → Core turns off, the yearly saving, and the display's values. */
+function checkPlanPreviewNames(value: PlanPreviewShape, ctx: z.RefinementCtx): void {
+  if (!addOnsAllowed(value.plan, value.add_ons) || !addOnsAllowed(value.current_plan, value.current_add_ons)) {
+    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
+  }
+  if ((value.turns_off !== null) !== (value.current_plan === 'team' && value.plan === 'core')) {
+    ctx.addIssue({ code: 'custom', path: ['turns_off'], message: 'turns_off is set exactly for Team → Core.' })
   }
   if ((value.yearly_saving_net_cents !== null) !== (value.current_cycle === 'monthly' && value.cycle === 'yearly')) {
     ctx.addIssue({ code: 'custom', path: ['yearly_saving_net_cents'], message: 'The yearly saving is set exactly for monthly → yearly.' })
   }
   const v = value.display.values
-  if (v.plan !== value.plan || v.cycle !== value.cycle || v.robots !== value.robots || v.current_robots !== value.robots
+  if (v.plan !== value.plan || v.cycle !== value.cycle || !sameAddOns(v.add_ons, value.add_ons) || !sameAddOns(v.current_add_ons, value.current_add_ons)
     || v.due_today_gross_cents !== value.due_today.gross_cents || v.period_gross_cents !== value.monthly.gross_cents) {
-    ctx.addIssue({ code: 'custom', path: ['display', 'values'], message: 'The display names the plan, cycle, robots and amounts of this preview.' })
+    ctx.addIssue({ code: 'custom', path: ['display', 'values'], message: 'The display names the tier, cycle, add-ons and amounts of this preview.' })
   }
+}
+
+/**
+ * What a tier or cycle change costs and turns off. `effective: now` for
+ * Core ↔ Team and monthly → yearly (charged now with `always_invoice`, or
+ * credited on the next invoice with `create_prorations`); `period_end` for
+ * yearly → monthly, which waits for the paid year's end (a subscription
+ * schedule), charges nothing and has no `proration_date`. One change per
+ * request: a tier change together with yearly → monthly is refused
+ * (`one_change_at_a_time`), so Core → Team always applies at once; a change
+ * of add-ons alone is `POST /api/billing/add-ons/preview`. Carries the C.4
+ * display of `change_plan` or `change_cycle`.
+ */
+export const planPreviewResponse = planPreviewShape.superRefine((value, ctx) => {
+  checkPlanPreviewChange(value, ctx)
+  checkPlanPreviewNames(value, ctx)
 })
 export type PlanPreviewResponse = z.infer<typeof planPreviewResponse>
 
 /** `POST /api/billing/plan`: the previewed change, confirmed with the display's proof. */
 export const planChangeConfirmRequest = z.object({
-  plan: paidPlanId.meta({ description: 'The plan after the change: the previewed `plan`.' }),
+  plan: paidPlanId.meta({ description: 'The tier after the change: the previewed `plan`.' }),
   cycle: billingCycle.meta({ description: 'The billing period after the change: the previewed `cycle`.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: the previewed `add_ons`.' }),
   proration_date: prorationDate.nullable().meta({ description: 'The preview\'s `proration_date`; `null` for yearly → monthly.' }),
   operation_key: purchaseOperationKey,
   confirmation_proof: confirmationProof,
@@ -650,7 +617,7 @@ export const planChangeConfirmRequest = z.object({
 export type PlanChangeConfirmRequest = z.infer<typeof planChangeConfirmRequest>
 
 /**
- * What Stripe answered to a plan or cycle change: as a robots change, plus
+ * What Stripe answered to a tier or cycle change: as an add-ons change, plus
  * `scheduled` for yearly → monthly, which a subscription schedule applies at
  * the paid year's end.
  */
@@ -671,64 +638,53 @@ export type PlanChangeConfirmResponse = z.infer<typeof planChangeConfirmResponse
  * ---------------------------------------------------------------------------
  */
 
-/** `POST /api/billing/cancel/preview`: `keep` is choose-what-stays when the org uses more than Basic allows. */
+const keptUntil = isoDateTime().meta({
+  description:
+    'Until when everything is kept once the org is locked; then, without a tier bought, it is deleted. Exclusive: the last day is the ' +
+    'calendar day of the instant just before it, in Europe/Berlin.',
+})
+
+/** `POST /api/billing/cancel/preview`. */
 export const cancelPreviewRequest = z.object({
   operation_key: purchaseOperationKey,
-  keep: planChangeKeep.nullable().meta({ description: 'What stays on Basic. `null` when the org fits Basic.' }),
 }).strict()
 export type CancelPreviewRequest = z.infer<typeof cancelPreviewRequest>
 
 /**
- * What a cancellation ends, and when: the plan stays until `ends_at`, then
- * the org is on Basic with `basic_limits`; `over_limit` names what Basic
- * cannot hold (choose what stays first). Carries the C.4 display of `cancel`.
+ * What a cancellation ends, and when: the tier stays until `ends_at`; then
+ * the org is locked, nothing is deleted before `kept_until`, and buying a
+ * tier lifts the lock. Carries the C.4 display of `cancel`.
  */
 export const cancelPreviewResponse = z.object({
-  plan: paidPlanId.meta({ description: 'The plan that ends.' }),
-  ends_at: isoDateTime().meta({ description: 'When it ends: the current period\'s end. Nothing is charged today, nothing refunded.' }),
-  basic_limits: planLimits.meta({ description: 'What Basic keeps.' }),
-  turns_off: planTurnsOff.nullable().meta({ description: 'What ends with Pro\'s features; `null` when cancelling Plus.' }),
-  over_limit: overLimit,
+  plan: paidPlanId.meta({ description: 'The tier that ends.' }),
+  ends_at: isoDateTime().meta({ description: 'When it ends and the org is locked: the current period\'s end. Nothing is charged today, nothing refunded.' }),
+  kept_until: keptUntil,
   display: c4Display.meta({ description: 'The C.4 display of `cancel`.' }),
 }).strict().superRefine((value, ctx) => {
   if (value.display.action !== 'cancel') ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: 'This display is cancel.' })
-  if (value.display.values.plan !== value.plan) ctx.addIssue({ code: 'custom', path: ['display', 'values', 'plan'], message: 'The display names the plan that ends.' })
-  if ((value.turns_off !== null) !== (value.plan === 'pro')) ctx.addIssue({ code: 'custom', path: ['turns_off'], message: 'turns_off is set exactly when Pro ends.' })
+  if (value.display.values.plan !== value.plan) ctx.addIssue({ code: 'custom', path: ['display', 'values', 'plan'], message: 'The display names the tier that ends.' })
+  if (Date.parse(value.kept_until) <= Date.parse(value.ends_at)) ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until lies after ends_at.' })
 })
 export type CancelPreviewResponse = z.infer<typeof cancelPreviewResponse>
 
 /** `POST /api/billing/cancel`: the previewed cancellation, confirmed with the display's proof. */
 export const billingCancelRequest = z.object({
   operation_key: purchaseOperationKey,
-  keep: planChangeKeep.nullable().meta({ description: 'The previewed `keep`.' }),
   confirmation_proof: confirmationProof,
   reason: z.string().trim().max(500).optional().meta({ description: 'An optional free-text reason. Shown to nobody but Fleetless.' }),
 }).strict()
 export type BillingCancelRequest = z.infer<typeof billingCancelRequest>
 
-/** Stripe set `cancel_at_period_end`; the org moves to Basic with the kept choice at `ends_at`. */
+/** Stripe set `cancel_at_period_end`; the org is locked at `ends_at` and kept until `kept_until`. */
 export const billingCancelResponse = z.object({
-  ends_at: isoDateTime().meta({ description: 'When the plan ends.' }),
+  ends_at: isoDateTime().meta({ description: 'When the tier ends and the org is locked.' }),
+  kept_until: keptUntil,
 }).strict()
 export type BillingCancelResponse = z.infer<typeof billingCancelResponse>
 
 /**
- * `POST /api/org/plan/change/prepare`'s answer: a prepared move to Basic and
- * its C.4 display of `keep_basic` — a locked org that keeps Basic, or a beta
- * org's choice before the switch. Confirm it with `PUT /api/org/plan/change`.
- */
-export const planChangePrepareResponse = z.object({
-  change_id: z.uuid().meta({ description: 'The prepared change; the display\'s `decision_id`.' }),
-  display: c4Display.meta({ description: 'The C.4 display of `keep_basic`.' }),
-}).strict().superRefine((value, ctx) => {
-  if (value.display.action !== 'keep_basic') ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: 'A move to Basic shows keep_basic.' })
-  if (value.display.decision_id !== value.change_id) ctx.addIssue({ code: 'custom', path: ['display', 'decision_id'], message: 'The display refers to the prepared change.' })
-})
-export type PlanChangePrepareResponse = z.infer<typeof planChangePrepareResponse>
-
-/**
  * `POST /api/billing/resume`: releases the change that is scheduled, a
- * cancellation (`Keep Pro`) or the switch to monthly (`Keep yearly`). One
+ * cancellation (`Keep Team`) or the switch to monthly (`Keep yearly`). One
  * change is scheduled at a time. No consent sentence: nothing new is ordered.
  */
 export const billingResumeRequest = z.object({
@@ -740,10 +696,10 @@ export type BillingResumeRequest = z.infer<typeof billingResumeRequest>
 export const scheduledChange = z.enum(['cancellation', 'switch_to_monthly'])
 export type ScheduledChange = z.infer<typeof scheduledChange>
 
-/** What `POST /api/billing/resume` released; the plan and cycle continue as they are. */
+/** What `POST /api/billing/resume` released; the tier and cycle continue as they are. */
 export const billingResumeResponse = z.object({
   released: scheduledChange.meta({
-    description: '`cancellation`: the plan continues past the period\'s end. `switch_to_monthly`: the subscription stays yearly.',
+    description: '`cancellation`: the tier continues past the period\'s end. `switch_to_monthly`: the subscription stays yearly.',
   }),
 }).strict()
 export type BillingResumeResponse = z.infer<typeof billingResumeResponse>
@@ -760,7 +716,7 @@ export const billingPortalResponse = z.object({
 }).strict()
 export type BillingPortalResponse = z.infer<typeof billingPortalResponse>
 
-/** `POST /api/billing/robots/request`: a developer at the robot limit asks the owners, by mail, once a day per org. */
+/** `POST /api/billing/robots/request`: a developer at a limit asks the owners, by mail, once a day per org. */
 export const robotsRequestResponse = z.object({
   state: z.enum(['sent', 'already_sent']).meta({ description: '`sent`: the owners got a mail. `already_sent`: one went out today; nothing was sent.' }),
   next_at: isoDateTime().meta({ description: 'From when asking again sends another mail.' }),
@@ -780,7 +736,7 @@ export type InvoiceStatus = z.infer<typeof invoiceStatus>
 /**
  * Why Stripe issued an invoice, from its `billing_reason`: the purchase
  * (`subscription_create`), a renewal (`subscription_cycle`), a change of
- * robots, plan or cycle (`subscription_update`), by hand in the dashboard
+ * add-ons, tier or cycle (`subscription_update`), by hand in the dashboard
  * (`manual`), and `other` for every other value Stripe sends
  * (`subscription_threshold`, `subscription`,
  * `automatic_pending_invoice_item_invoice`, `quote_accept` and any added
@@ -800,18 +756,23 @@ export const billingInvoice = z.object({
   reason: invoiceReason.meta({ description: 'Why Stripe issued it, from its `billing_reason`; `other` for any value not named here.' }),
   description: z.string().min(1).meta({
     description:
-      'What the invoice is for, as the invoice list shows it after the period: `Pro, 3 robots` for a purchase or renewal, `1 robot added`, ' +
-      '`2 robots removed`, `Plus to Pro` or `Monthly to yearly` for a change, the first line\'s text for a manual or other invoice.',
+      'What the invoice is for, as the invoice list shows it: the tier and its add-ons for a purchase or renewal, what changed for a ' +
+      'change, the first line\'s text for a manual or other invoice.',
   }),
-  plan: paidPlanId.nullable().meta({ description: 'The plan the invoice bills; `null` for a manual invoice.' }),
-  robots: planRobots.nullable().meta({ description: 'Robots on the subscription it bills; `null` for a manual invoice.' }),
+  plan: paidPlanId.nullable().meta({ description: 'The tier the invoice bills; `null` for a manual invoice.' }),
+  add_ons: addOnQuantities.nullable().meta({ description: 'The add-ons on the subscription it bills; `null` for a manual invoice.' }),
   total_cents: z.number().int().meta({ description: 'The total, VAT included, in integer cents.' }),
   tax_cents: z.number().int().meta({ description: 'The VAT in it, in integer cents.' }),
   invoice_pdf: z.url().nullable().meta({ description: 'Stripe\'s invoice PDF; `null` on a draft.' }),
   hosted_invoice_url: z.url().nullable().meta({
     description: 'Stripe\'s hosted invoice page, where an open invoice is paid without a sign-in; `null` on a draft and for developers.',
   }),
-}).strict()
+}).strict().superRefine((value, ctx) => {
+  if ((value.plan === null) !== (value.add_ons === null)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A tier and its add-ons come together.' })
+  if (value.plan !== null && value.add_ons !== null && !addOnsAllowed(value.plan, value.add_ons)) {
+    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
+  }
+})
 export type BillingInvoice = z.infer<typeof billingInvoice>
 
 /** Who is billed, as Stripe's Checkout and portal stored it; read-only in the console (`Billed to`). */
@@ -833,13 +794,12 @@ export const cardExpiry = z.object({
 }).strict()
 export type CardExpiry = z.infer<typeof cardExpiry>
 
-const overLimitKeys = z.array(planLimitKey.exclude(['history_days', 'asset_bytes_per_robot', 'live_video_ms_per_month'])).min(1)
-
 /**
  * A banner of the billing page, with what its words need. Owners see the
  * actions (`Pay now`, `Change payment method`, `Correct the VAT ID`,
- * `Choose what stays on Basic`); developers one line without them. The
- * past-due strip shows on every console page for owners.
+ * `Choose a tier`); developers one line without them. The past-due strip
+ * shows on every console page for owners. Every lock and every end that
+ * leads to one names `kept_until`, worked out by the server.
  */
 export const billingBanner = z.discriminatedUnion('kind', [
   z.object({
@@ -849,6 +809,7 @@ export const billingBanner = z.discriminatedUnion('kind', [
     failed_at: isoDateTime().meta({ description: 'When the payment failed.' }),
     next_retry_at: isoDateTime().nullable().meta({ description: 'Stripe\'s next try; `null` when it tries no more.' }),
     lock_at: isoDateTime().meta({ description: 'When the org is locked if the invoice is still open.' }),
+    kept_until: keptUntil.meta({ description: 'Until when everything is kept if the org is locked at `lock_at`; exclusive, as `orgLock.kept_until`.' }),
     hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for developers.' }),
   }).strict(),
   z.object({
@@ -858,40 +819,44 @@ export const billingBanner = z.discriminatedUnion('kind', [
     open_since: isoDateTime().meta({ description: 'Since when it is open: when the payment failed.' }),
     retried_from: isoDateTime().nullable().meta({ description: 'Stripe\'s first retry; `null` when it did not retry.' }),
     locked_at: isoDateTime().meta({ description: 'When the org was locked; Stripe\'s retries ended then.' }),
+    kept_until: keptUntil.meta({ description: 'Until when everything is kept; exclusive, as `orgLock.kept_until`.' }),
     hosted_invoice_url: z.url().nullable().meta({ description: '`Pay`; `null` for developers.' }),
   }).strict(),
   z.object({
     kind: z.literal('locked_plan_ended').meta({
       description:
-        'The org is locked because its plan ended without a stored choice of what stays while it uses more than Basic allows ' +
-        '(`lock.reason: plan_ended`), the VAT ID deadline among the causes. No invoice is open. Owners choose what stays on Basic ' +
-        '(`POST /api/org/plan/change/prepare`), which lifts the lock.',
+        'The org is locked because its tier ended (`lock.reason: plan_ended`): a cancellation, the VAT ID deadline or a contract\'s end. ' +
+        'No invoice is open. Buying a tier lifts it.',
     }),
-    plan: paidPlanId.meta({ description: 'The plan that ended.' }),
+    plan: planId.meta({ description: 'The tier that ended.' }),
     ended_at: isoDateTime().meta({ description: 'When it ended and the org was locked.' }),
-    over_limit: overLimitKeys.meta({ description: 'Basic\'s limits the org uses more of: what the owners choose from.' }),
+    kept_until: keptUntil.meta({ description: 'Until when everything is kept; exclusive, as `orgLock.kept_until`.' }),
+  }).strict(),
+  z.object({
+    kind: z.literal('locked_trial_ended').meta({
+      description: 'The org is locked because its trial ended without a tier (`lock.reason: trial_ended`). Buying a tier lifts it.',
+    }),
+    ended_at: isoDateTime().meta({ description: 'When the trial ended and the org was locked.' }),
+    kept_until: keptUntil.meta({ description: 'Until when everything is kept; exclusive, as `orgLock.kept_until`.' }),
   }).strict(),
   z.object({
     kind: z.literal('vat_unconfirmed').meta({
       description:
-        'VIES does not confirm the VAT ID, and the VAT check set the plan\'s end. This banner alone shows that end: it is not the ' +
-        'owner\'s cancellation, so no `cancel_scheduled` and no `Keep Pro`. A corrected and verified ID lifts it, not a click.',
+        'VIES does not confirm the VAT ID, and the VAT check set the tier\'s end. This banner alone shows that end: it is not the ' +
+        'owner\'s cancellation, so no `cancel_scheduled` and no `Keep Team`. A corrected and verified ID lifts it, not a click.',
     }),
     vat_id: z.string().min(1).meta({ description: 'The VAT ID VIES does not confirm.' }),
-    plan: paidPlanId.meta({ description: 'The plan that ends unless the ID is corrected.' }),
-    ends_at: isoDateTime().meta({ description: 'Correct it before this instant, or the plan ends then.' }),
-    then: z.enum(['basic', 'locked']).meta({
-      description:
-        'What follows at `ends_at` as the org stands now: `basic` within Basic\'s limits, `locked` over them until an owner chooses what ' +
-        'stays.',
-    }),
+    plan: paidPlanId.meta({ description: 'The tier that ends unless the ID is corrected.' }),
+    ends_at: isoDateTime().meta({ description: 'Correct it before this instant, or the tier ends then and the org is locked.' }),
+    kept_until: keptUntil,
   }).strict(),
   z.object({
     kind: z.literal('cancel_scheduled').meta({
-      description: 'The owner cancelled; the plan ends at the period\'s end (`Keep Pro`). Never for an end the VAT check set.',
+      description: 'The owner cancelled; the tier ends at the period\'s end and the org is locked (`Keep Team`). Never for an end the VAT check set.',
     }),
-    plan: paidPlanId.meta({ description: 'The plan that ends.' }),
+    plan: paidPlanId.meta({ description: 'The tier that ends.' }),
     ends_at: isoDateTime().meta({ description: 'When it ends.' }),
+    kept_until: keptUntil,
   }).strict(),
   z.object({
     kind: z.literal('cycle_scheduled').meta({ description: 'Monthly from the paid year\'s end (`Keep yearly`).' }),
@@ -906,29 +871,21 @@ const invoicePreview = z.object({
   amounts: billingAmounts.meta({ description: 'What it bills, from Stripe\'s preview of the next invoice.' }),
 }).strict()
 
-/**
- * `GET /api/billing`: the Usage & billing page's tiles, invoices and banners.
- * Read by owners and developers; a developer gets no `hosted_invoice_url`
- * anywhere (invoices without `Pay`). Limits and usage come from
- * `GET /api/limits`, the plan's features from `GET /api/org/plan`. When
- * Stripe's invoice preview fails, the view still answers, with
- * `next_invoice` and `next_invoice_if_kept` `null`.
- */
-export const billingView = z.object({
+const billingViewShape = z.object({
   available: z.boolean().meta({ description: 'Whether this cloud sells through Stripe at all: `false` without a Stripe key.' }),
-  plan: planId.meta({ description: 'The org\'s plan.' }),
+  plan: planId.meta({ description: 'The org\'s tier; `core` on the trial.' }),
   cycle: billingCycle.nullable().meta({ description: 'Monthly or yearly; `null` without a subscription.' }),
-  robots_paid: planRobots.nullable().meta({ description: 'Robots paid for: 1 on Basic, `null` on Enterprise.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons paid for: both `0` on every tier but Team.' }),
   robots_in_use: z.number().int().nonnegative().meta({ description: 'Robots registered.' }),
-  price_per_robot_cents: z.number().int().nonnegative().nullable().meta({
-    description: 'Net per robot and billing period of the subscription\'s Price; `null` without a subscription.',
+  items: z.array(pricedSubscriptionItem).meta({
+    description: 'The subscription\'s items, the base item first, each with its net price per billing period; `[]` without a subscription.',
   }),
   status: z.enum(['none', 'active', 'past_due', 'unpaid']).meta({
     description: '`none` without a subscription; otherwise Stripe\'s status as the plan sees it (`orgPlan.billing_status`).',
   }),
   cancel_at_period_end: z.boolean().meta({
     description:
-      'Whether the owner cancelled, so the plan ends at `period_end` (`Keep Pro`). An end the VAT check set is not this: it is `false` ' +
+      'Whether the owner cancelled, so the tier ends at `period_end` (`Keep Team`). An end the VAT check set is not this: it is `false` ' +
       'then, and the end shows only through the `vat_unconfirmed` banner.',
   }),
   period_end: isoDateTime().nullable().meta({ description: 'The current period\'s end; `null` without a subscription.' }),
@@ -939,8 +896,13 @@ export const billingView = z.object({
   }),
   next_invoice_if_kept: invoicePreview.nullable().meta({
     description:
-      'The invoice `Keep Pro` would bring, for the resume dialog: Stripe\'s preview with `cancel_at_period_end: false`. Set only while ' +
+      'The invoice `Keep Team` would bring, for the resume dialog: Stripe\'s preview with `cancel_at_period_end: false`. Set only while ' +
       'the owner\'s cancellation is scheduled; `null` otherwise (an end the VAT check set included), and when Stripe\'s preview failed.',
+  }),
+  yearly_saving_net_cents: z.number().int().nonnegative().nullable().meta({
+    description:
+      'On a monthly subscription: what twelve months cost net less the same items billed yearly. `null` on a yearly one, without a ' +
+      'subscription, and when Stripe\'s prices could not be read.',
   }),
   payment_method_label: paymentMethodLabel,
   payment_method_expiry: cardExpiry.nullable().meta({ description: 'The card\'s expiry, shown next to the label; `null` for a method without one.' }),
@@ -948,17 +910,37 @@ export const billingView = z.object({
   invoices: z.array(billingInvoice).max(24).meta({ description: 'Newest first, at most 24.' }),
   waiting_change_invoice: waitingChangeInvoice,
   banners: z.array(billingBanner).meta({ description: 'What the page says above everything, most urgent first.' }),
-}).strict().superRefine((value, ctx) => {
+}).strict()
+type BillingViewShape = z.infer<typeof billingViewShape>
+
+/** The subscription's side: cycle, period end, add-ons and items exist exactly while a subscription does. */
+function checkBillingViewSubscription(value: BillingViewShape, ctx: z.RefinementCtx): void {
   const subscribed = value.status !== 'none'
   if (subscribed !== (value.cycle !== null)) ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A cycle exists exactly while a subscription does.' })
   if (subscribed !== (value.period_end !== null)) ctx.addIssue({ code: 'custom', path: ['period_end'], message: 'A period end exists exactly while a subscription does.' })
-  if (value.cancel_at_period_end && !subscribed) ctx.addIssue({ code: 'custom', path: ['cancel_at_period_end'], message: 'Only a subscription ends at its period\'s end.' })
-  if (value.cancel_at_period_end && value.next_invoice !== null) ctx.addIssue({ code: 'custom', path: ['next_invoice'], message: 'An ending plan has no next invoice.' })
-  if (!value.cancel_at_period_end && value.next_invoice_if_kept !== null) {
-    ctx.addIssue({ code: 'custom', path: ['next_invoice_if_kept'], message: 'next_invoice_if_kept is set only while a cancellation is scheduled.' })
+  if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
+  if (!subscribed && value.items.length > 0) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Items exist only while a subscription does.' })
+  if (subscribed) {
+    const plan = paidPlanId.safeParse(value.plan)
+    const expected = plan.success ? JSON.stringify(subscriptionItemsOf(plan.data, value.add_ons)) : null
+    if (expected === null || JSON.stringify(value.items.map((i) => i.item)) !== expected) {
+      ctx.addIssue({ code: 'custom', path: ['items'], message: 'The items are the tier\'s base item and its add-ons, in the order of subscriptionItemsOf.' })
+    }
+  }
+  if (value.yearly_saving_net_cents !== null && value.cycle !== 'monthly') {
+    ctx.addIssue({ code: 'custom', path: ['yearly_saving_net_cents'], message: 'The yearly saving belongs to a monthly subscription.' })
   }
   if (value.payment_method_expiry !== null && value.payment_method_label === null) {
     ctx.addIssue({ code: 'custom', path: ['payment_method_expiry'], message: 'An expiry belongs to a payment method.' })
+  }
+}
+
+/** What is scheduled: a cancellation, with its banner and the invoice `Keep` would bring, or the switch to monthly. */
+function checkBillingViewSchedule(value: BillingViewShape, ctx: z.RefinementCtx): void {
+  if (value.cancel_at_period_end && value.status === 'none') ctx.addIssue({ code: 'custom', path: ['cancel_at_period_end'], message: 'Only a subscription ends at its period\'s end.' })
+  if (value.cancel_at_period_end && value.next_invoice !== null) ctx.addIssue({ code: 'custom', path: ['next_invoice'], message: 'An ending tier has no next invoice.' })
+  if (!value.cancel_at_period_end && value.next_invoice_if_kept !== null) {
+    ctx.addIssue({ code: 'custom', path: ['next_invoice_if_kept'], message: 'next_invoice_if_kept is set only while a cancellation is scheduled.' })
   }
   const kinds = value.banners.map((b) => b.kind)
   if (value.cancel_at_period_end !== kinds.includes('cancel_scheduled')) {
@@ -967,6 +949,20 @@ export const billingView = z.object({
   if (value.cancel_at_period_end && kinds.includes('cycle_scheduled')) {
     ctx.addIssue({ code: 'custom', path: ['banners'], message: 'One change is scheduled at a time: a cancellation or the switch to monthly.' })
   }
+}
+
+/**
+ * `GET /api/billing`: the Usage & billing page's tiles, invoices and banners.
+ * Read by owners and developers; a developer gets no `hosted_invoice_url`
+ * anywhere (invoices without `Pay`). Limits and usage come from
+ * `GET /api/limits`, the tier's features and the trial from
+ * `GET /api/org/plan`. When Stripe's invoice preview fails, the view still
+ * answers, with `next_invoice`, `next_invoice_if_kept` and
+ * `yearly_saving_net_cents` `null`.
+ */
+export const billingView = billingViewShape.superRefine((value, ctx) => {
+  checkBillingViewSubscription(value, ctx)
+  checkBillingViewSchedule(value, ctx)
 })
 export type BillingView = z.infer<typeof billingView>
 
@@ -980,44 +976,40 @@ export type BillingView = z.infer<typeof billingView>
  * Why a billing request does not fit the org's state, nothing changed:
  * `subscription_exists` (a checkout while subscribed), `no_subscription` (a
  * change or cancel without one), `no_customer` (the portal before the first
- * purchase), `below_robots_in_use` (fewer robots than are registered; delete
- * one first), `unchanged` (the same quantity, plan and cycle),
+ * purchase), `below_in_use` (fewer seats or robots than are in use; remove
+ * some first), `not_sold` (add-ons on a tier that takes none),
+ * `unchanged` (the same add-ons, tier and cycle),
  * `preview_stale` (the proof expired, or the subscription changed since the
- * preview: preview again), `keep_required` (over the target plan's limits
- * without `keep`), `locked` (only a move to Basic while locked),
- * `cancel_scheduled` (a robots change or a second cancellation while the
- * owner's cancellation stands, or `DELETE /api/org/plan/change` on it;
- * resume first), `one_change_at_a_time` (a plan
- * change together with yearly → monthly; a plan or cycle change while the
- * owner's cancellation or the switch to monthly is scheduled; a cancellation
- * while the switch to monthly is scheduled; resume first. Robots may change
- * while the switch is scheduled), `not_scheduled` (resume with nothing of
- * the owner's scheduled, an end the VAT check set included),
- * `not_locked` (`POST /api/org/plan/change/prepare` for a paying org that is
- * neither locked nor on the beta: cancel through the billing routes),
- * `billed` (the operator's `PATCH /api/admin/orgs/:id/plan` names `plan`,
- * `robots`, `currency` or `period_ends_at` on an org with a Stripe
- * subscription, which owns them) and `downgrade_scheduled`
- * (`DELETE /api/org/plan/change` on the choice of what stays that a move
- * from Pro to Plus stored, `effective_at` `null`, or on a `downgrade` being
- * applied: due, or partly applied; the way back to Pro is
- * `POST /api/billing/plan` once the move to Plus has landed, and while the
- * choice is pending the plan routes answer `one_change_at_a_time`).
+ * preview: preview again), `keep_required` (over the target tier's limits
+ * without `keep`), `locked` (while the org is locked for an unpaid invoice
+ * or by Fleetless, or an operator's contract end is the end in force),
+ * `cancel_scheduled` (an add-ons change or a second cancellation while the
+ * owner's cancellation stands; resume first), `one_change_at_a_time` (a tier
+ * change together with yearly → monthly; adding one add-on and removing
+ * another; a tier or cycle change while the owner's cancellation, the switch
+ * to monthly or a choice of what stays is scheduled; a cancellation while the
+ * switch to monthly is scheduled; resume first. Add-ons may change while the
+ * switch is scheduled), `not_scheduled` (resume with nothing of the owner's
+ * scheduled, an end the VAT check set included) and `billed` (the operator's
+ * `PATCH /api/admin/orgs/:id/plan` names `plan`, `currency` or
+ * `period_ends_at` on an org with a Stripe subscription, which owns them).
  */
 export const billingConflictRule = z.enum([
-  'subscription_exists', 'no_subscription', 'no_customer', 'below_robots_in_use', 'unchanged', 'preview_stale', 'keep_required', 'locked',
-  'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'not_locked', 'billed', 'downgrade_scheduled',
+  'subscription_exists', 'no_subscription', 'no_customer', 'below_in_use', 'not_sold', 'unchanged', 'preview_stale', 'keep_required', 'locked',
+  'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'billed',
 ])
 export type BillingConflictRule = z.infer<typeof billingConflictRule>
 
-/** The `details` of a billing route's `409 target_state_conflict`. `robots_in_use` only with `below_robots_in_use`. */
+/** The `details` of a billing route's `409 target_state_conflict`. `limit` and `used` only with `below_in_use`. */
 export const billingConflictDetails = z.object({
-  field: z.string().min(1).meta({ description: 'The request field the refusal is about (`quantity`, `plan`, `keep`, `confirmation_proof`, …).' }),
+  field: z.string().min(1).meta({ description: 'The request field the refusal is about (`add_ons`, `plan`, `keep`, `confirmation_proof`, …).' }),
   rule: billingConflictRule.meta({ description: 'Why.' }),
-  robots_in_use: z.number().int().nonnegative().optional().meta({ description: 'Robots registered, with `below_robots_in_use`.' }),
+  limit: planLimitKey.extract(['seats', 'robots']).optional().meta({ description: 'The limit the change would put below what is in use, with `below_in_use`.' }),
+  used: z.number().int().nonnegative().optional().meta({ description: 'What is in use of `limit`, with `below_in_use`.' }),
 }).strict().superRefine((value, ctx) => {
-  if ((value.rule === 'below_robots_in_use') !== (value.robots_in_use !== undefined)) {
-    ctx.addIssue({ code: 'custom', path: ['robots_in_use'], message: 'robots_in_use comes exactly with below_robots_in_use.' })
+  const below = value.rule === 'below_in_use'
+  if (below !== (value.limit !== undefined) || below !== (value.used !== undefined)) {
+    ctx.addIssue({ code: 'custom', path: ['limit'], message: 'limit and used come exactly with below_in_use.' })
   }
 })
 export type BillingConflictDetails = z.infer<typeof billingConflictDetails>

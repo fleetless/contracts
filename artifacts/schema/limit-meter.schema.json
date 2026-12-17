@@ -59,8 +59,8 @@
         {
           "type": "string",
           "enum": [
-            "add_robot",
-            "upgrade_pro",
+            "tier",
+            "add_on",
             "enterprise",
             "extension"
           ]
@@ -69,7 +69,7 @@
           "type": "null"
         }
       ],
-      "description": "What lifts the limit for an owner; `null` when nothing is offered. `extension` (of the licence) is new in 24.0.0: a client on an earlier version refuses the whole answer when any meter carries it."
+      "description": "What lifts the limit for an owner: `tier`, `add_on`, `enterprise` or `extension` (of the licence); `null` when nothing is offered."
     },
     "by_app": {
       "anyOf": [

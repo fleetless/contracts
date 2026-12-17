@@ -30,8 +30,8 @@
  * route type into `any`: only a presence list sees it.
  *
  * **And a listing is not a package.** The last section installs the tarball
- * into a scratch project and imports it for real — the package root and a deep
- * `artifacts/*.json` path — because `exports`, `type`, `main` and `types` are
+ * into a scratch project and imports it for real — the package root, the
+ * `fixtures` subpath and a deep `artifacts/*.json` path — because `exports`, `type`, `main` and `types` are
  * fields no file listing can evaluate.
  *
  * What makes this fail: remove "artifacts" from `files`, or add "src", or
@@ -250,6 +250,11 @@ try {
   else fail('publishConfig.access is not "public" — a scoped package defaults to restricted')
   if (pkg.exports?.['./artifacts/*'] === './artifacts/*') pass('exports has ./artifacts/* — the deep path resolves')
   else fail('exports has no "./artifacts/*" entry; `@fleetless/contracts/artifacts/routes.json` would not resolve')
+  if (pkg.exports?.['./fixtures'] === './dist/fixtures/index.js') pass('exports has ./fixtures — the test fixtures resolve on their own subpath')
+  else fail('exports has no "./fixtures" entry; `@fleetless/contracts/fixtures` would not resolve')
+  // Without it a bundler keeps every module the barrel reaches, fixtures included, in every client chunk.
+  if (pkg.sideEffects === false) pass('sideEffects = false — a bundler may drop what a client does not import')
+  else fail(`package.json sideEffects is ${JSON.stringify(pkg.sideEffects)}, expected false`)
 
   // ---------------------------------------------------------------- licence
   //
@@ -311,13 +316,17 @@ try {
     // file exists — Node resolves an `export … from` lazily per binding only
     // for circular graphs, and eagerly here, but a module with no exported
     // binding used above would still not be reached. Import each one by its
-    // own specifier through the package root's graph instead: the package has
-    // no deep TypeScript exports, so the barrel is the only door, and the
-    // check that it opens onto everything is that the barrel's own namespace
-    // is not smaller than the module count.
+    // own specifier through the package root's graph instead: the barrel is
+    // the only door to the contracts, and the check that it opens onto
+    // everything is that the barrel's own namespace is not smaller than the
+    // module count. The fixtures have a door of their own, and only that one.
     "const ns = await import('@fleetless/contracts')",
     "if (Object.keys(ns).length < 200) throw new Error(`the barrel exports only ${Object.keys(ns).length} names; a module is missing from dist/`)",
-    "console.log(`imported: ${Object.keys(ns).length} exported names, ${routes.routes.length} routes`)",
+    "if ('billingFixtures' in ns || 'BILLING_FIXTURE_CASES' in ns) throw new Error('the barrel still exports the fixtures')",
+    "const fixtures = await import('@fleetless/contracts/fixtures')",
+    "if (!Array.isArray(fixtures.BILLING_FIXTURE_CASES) || fixtures.BILLING_FIXTURE_CASES.length < 50) throw new Error('@fleetless/contracts/fixtures did not resolve to the fixtures')",
+    "if (!Array.isArray(fixtures.CAPABILITIES_FIXTURE_CASES)) throw new Error('the capabilities fixtures are missing from @fleetless/contracts/fixtures')",
+    "console.log(`imported: ${Object.keys(ns).length} exported names, ${routes.routes.length} routes, ${fixtures.BILLING_FIXTURE_CASES.length} billing fixtures`)",
   ].join('\n'))
   try {
     const out = execFileSync('node', [probe], { cwd: consumer, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })

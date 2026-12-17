@@ -5,10 +5,10 @@
     "plan": {
       "type": "string",
       "enum": [
-        "plus",
-        "pro"
+        "core",
+        "team"
       ],
-      "description": "The plan after the change: the previewed `plan`."
+      "description": "The tier after the change: the previewed `plan`."
     },
     "cycle": {
       "type": "string",
@@ -17,6 +17,29 @@
         "yearly"
       ],
       "description": "The billing period after the change: the previewed `cycle`."
+    },
+    "add_ons": {
+      "type": "object",
+      "properties": {
+        "seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
+        },
+        "robot_packs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robot packs added, ten robots each."
+        }
+      },
+      "required": [
+        "seats",
+        "robot_packs"
+      ],
+      "additionalProperties": false,
+      "description": "The add-ons after the change: the previewed `add_ons`."
     },
     "proration_date": {
       "anyOf": [
@@ -103,6 +126,7 @@
   "required": [
     "plan",
     "cycle",
+    "add_ons",
     "proration_date",
     "operation_key",
     "confirmation_proof"

@@ -3,16 +3,14 @@ import { readFileSync } from 'node:fs'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
 import {
-  CAPABILITIES_FIXTURE_CASES,
   ROUTES,
-  capabilitiesFixtures as f,
   capabilityLimits,
   featureOffReason,
-  licenceFixtures,
   meteredLimitKey,
   orgCapabilities,
   planFeature,
 } from '../src/index.js'
+import { CAPABILITIES_FIXTURE_CASES, capabilitiesFixtures as f, licenceFixtures } from '../src/fixtures/index.js'
 import { exportedSchemas } from '../scripts/export-schemas.js'
 
 // Every format in these schemas carries its own pattern, which is checked.

@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Billing fixtures (fleetless/fleetless#1355): one for every billing request
- * and answer, and every state the billing page shows, all set in one
- * world (`world.ts`). The cloud's fake Stripe, the console's billing page and
- * their tests start from these instead of writing their own, so a shape
- * change breaks them here first. `BILLING_FIXTURE_CASES` pairs each fixture
- * with the schema it must parse with.
+ * Billing fixtures (fleetless/fleetless#1355; tiers since
+ * fleetless/fleetless#1494): one for every billing request and answer, and
+ * every state the billing page shows, all set in one world (`world.ts`). The
+ * cloud's fake Stripe, the console's billing page and their tests start from
+ * these instead of writing their own, so a shape change breaks them here
+ * first. `BILLING_FIXTURE_CASES` pairs each fixture with the schema it must
+ * parse with.
  */
 import type { z } from 'zod'
 import {
+  addOnsChangeRequest,
+  addOnsChangeResponse,
+  addOnsPreviewRequest,
+  addOnsPreviewResponse,
   billingCancelRequest,
   billingCancelResponse,
   billingConflictDetails,
@@ -22,19 +27,15 @@ import {
   checkoutSessionResponse,
   planChangeConfirmRequest,
   planChangeConfirmResponse,
-  planChangePrepareResponse,
   planPreviewRequest,
   planPreviewResponse,
-  robotsChangeRequest,
-  robotsChangeResponse,
-  robotsPreviewRequest,
-  robotsPreviewResponse,
   robotsRequestResponse,
   vatStatusResponse,
 } from '../../billing.js'
 import { changeDiscardResponse } from '../../billing-change-discard.js'
-import { paymentProviderUnavailableDetails, planLimitDetails, robotsAbovePlanMaxDetails } from '../../errors.js'
-import { limitsResponse, orgPlan } from '../../plans.js'
+import { paymentProviderUnavailableDetails, planLimitDetails } from '../../errors.js'
+import { limitsResponse } from '../../plans.js'
+import { orgPlan } from '../../org-plan.js'
 import * as actions from './actions.js'
 import * as states from './states.js'
 import * as world from './world.js'
@@ -43,34 +44,38 @@ import * as world from './world.js'
 export const billingFixtures = {
   world,
   orgPlan: {
-    basic: states.orgPlanBasic,
-    plus: states.orgPlanPlus,
-    pro: states.orgPlanPro,
+    trial: states.orgPlanTrial,
+    trialEnded: states.orgPlanTrialEnded,
+    core: states.orgPlanCore,
+    team: states.orgPlanTeam,
+    enterprise: states.orgPlanEnterprise,
     pastDue: states.orgPlanPastDue,
     locked: states.orgPlanLocked,
     planEnded: states.orgPlanPlanEnded,
-    cancelScheduled: states.orgPlanCancelScheduled,
+    operatorLocked: states.orgPlanOperatorLocked,
+    downgradeScheduled: states.orgPlanDowngradeScheduled,
     paidPlansClosed: states.orgPlanPaidPlansClosed,
   },
   limits: {
-    basic: states.limitsBasic,
+    trial: states.limitsTrial,
     near80: states.limitsNear80,
-    proNear80: states.limitsProNear80,
-    plusAppsReached: states.limitsPlusAppsReached,
+    coreReached: states.limitsCoreReached,
+    teamNear80: states.limitsTeamNear80,
     reached100: states.limitsReached100,
-    robotsAtPlanMax: states.limitsRobotsAtPlanMax,
+    enterprise: states.limitsEnterprise,
   },
   view: {
-    basic: states.billingViewBasic,
-    plus: states.billingViewPlus,
-    pro: states.billingViewPro,
-    proDeveloper: states.billingViewProDeveloper,
+    trial: states.billingViewTrial,
+    core: states.billingViewCore,
+    team: states.billingViewTeam,
+    teamDeveloper: states.billingViewTeamDeveloper,
+    enterprise: states.billingViewEnterprise,
     pastDue: states.billingViewPastDue,
     pastDueDeveloper: states.billingViewPastDueDeveloper,
     locked: states.billingViewLocked,
     planEnded: states.billingViewPlanEnded,
+    trialEnded: states.billingViewTrialEnded,
     vatUnconfirmed: states.billingViewVatUnconfirmed,
-    vatUnconfirmedWithinBasic: states.billingViewVatUnconfirmedWithinBasic,
     cancelScheduled: states.billingViewCancelScheduled,
     cycleScheduled: states.billingViewCycleScheduled,
     unavailable: states.billingViewUnavailable,
@@ -78,9 +83,10 @@ export const billingFixtures = {
     sepaChangeSettling: states.billingViewSepaChangeSettling,
   },
   checkout: {
-    request: actions.checkoutSessionRequestPro,
+    request: actions.checkoutSessionRequestTeam,
+    requestCore: actions.checkoutSessionRequestCore,
     response: actions.checkoutSessionResponseOk,
-    consent: actions.checkoutConsentPro,
+    consent: actions.checkoutConsentTeam,
   },
   vatStatus: {
     none: actions.vatStatusNone,
@@ -89,19 +95,21 @@ export const billingFixtures = {
     unverified: actions.vatStatusUnverified,
     unavailable: actions.vatStatusUnavailable,
   },
-  robots: {
-    previewRequestAdd: actions.robotsPreviewRequestAdd,
-    previewRequestRemove: actions.robotsPreviewRequestRemove,
-    previewAddDe: actions.robotsPreviewAddDe,
-    previewAddReverseCharge: actions.robotsPreviewAddReverseCharge,
-    previewAddOutsideEu: actions.robotsPreviewAddOutsideEu,
-    previewRemove: actions.robotsPreviewRemove,
-    changeRequest: actions.robotsChangeRequestAdd,
-    applied: actions.robotsChangeApplied,
-    actionRequired: actions.robotsChangeActionRequired,
-    failed: actions.robotsChangeFailed,
-    requestSent: actions.robotsRequestSent,
-    requestAlreadySent: actions.robotsRequestAlreadySent,
+  addOns: {
+    previewRequestAdd: actions.addOnsPreviewRequestAdd,
+    previewRequestRemove: actions.addOnsPreviewRequestRemove,
+    previewAddDe: actions.addOnsPreviewAddDe,
+    previewAddReverseCharge: actions.addOnsPreviewAddReverseCharge,
+    previewAddOutsideEu: actions.addOnsPreviewAddOutsideEu,
+    previewRemove: actions.addOnsPreviewRemove,
+    changeRequest: actions.addOnsChangeRequestAdd,
+    applied: actions.addOnsChangeApplied,
+    actionRequired: actions.addOnsChangeActionRequired,
+    failed: actions.addOnsChangeFailed,
+  },
+  ownersRequest: {
+    sent: actions.robotsRequestSent,
+    alreadySent: actions.robotsRequestAlreadySent,
   },
   plan: {
     previewRequestUpgrade: actions.planPreviewRequestUpgrade,
@@ -116,16 +124,13 @@ export const billingFixtures = {
     scheduled: actions.planChangeScheduled,
     actionRequired: actions.planChangeActionRequired,
     failed: actions.planChangeFailed,
-    prepareKeepBasic: actions.planChangePrepareKeepBasic,
   },
   cancel: {
-    previewRequest: actions.cancelPreviewRequestPro,
-    previewRequestWithinBasic: actions.cancelPreviewRequestWithinBasic,
-    preview: actions.cancelPreviewPro,
-    previewWithinBasic: actions.cancelPreviewWithinBasic,
-    request: actions.billingCancelRequestPro,
-    response: actions.billingCancelResponsePro,
-    resumeRequest: actions.billingResumeRequestPro,
+    previewRequest: actions.cancelPreviewRequestTeam,
+    preview: actions.cancelPreviewTeam,
+    request: actions.billingCancelRequestTeam,
+    response: actions.billingCancelResponseTeam,
+    resumeRequest: actions.billingResumeRequestTeam,
     resumeReleasedCancellation: actions.billingResumeReleasedCancellation,
     resumeReleasedSwitch: actions.billingResumeReleasedSwitch,
   },
@@ -135,14 +140,14 @@ export const billingFixtures = {
   },
   portal: actions.billingPortalResponseOk,
   refusals: {
-    belowRobotsInUse: actions.billingConflictBelowRobotsInUse,
+    belowInUse: actions.billingConflictBelowInUse,
     previewStale: actions.billingConflictPreviewStale,
     oneChangeAtATime: actions.billingConflictOneChangeAtATime,
     noCustomer: actions.billingConflictNoCustomer,
-    robotsAbovePlanMax: actions.robotsAbovePlanMax,
-    planLimitRobots: actions.planLimitRobots,
-    planLimitAppUsersPlus: actions.planLimitAppUsersPlus,
-    planLimitSeatsPro: actions.planLimitSeatsPro,
+    notSold: actions.billingConflictNotSold,
+    planLimitRobotsTeam: actions.planLimitRobotsTeam,
+    planLimitAppUsersCore: actions.planLimitAppUsersCore,
+    planLimitAppsTeam: actions.planLimitAppsTeam,
     stripeUnavailable: actions.stripeUnavailable,
   },
 } as const
@@ -164,17 +169,17 @@ export const BILLING_FIXTURE_CASES: readonly BillingFixtureCase[] = [
   ...group('orgPlan', orgPlan, f.orgPlan),
   ...group('limits', limitsResponse, f.limits),
   ...group('view', billingView, f.view),
-  { name: 'checkout.request', schema: checkoutSessionRequest, value: f.checkout.request },
+  ...group('checkout', checkoutSessionRequest, { request: f.checkout.request, requestCore: f.checkout.requestCore }),
   { name: 'checkout.response', schema: checkoutSessionResponse, value: f.checkout.response },
   ...group('vatStatus', vatStatusResponse, f.vatStatus),
-  ...group('robots', robotsPreviewRequest, { previewRequestAdd: f.robots.previewRequestAdd, previewRequestRemove: f.robots.previewRequestRemove }),
-  ...group('robots', robotsPreviewResponse, {
-    previewAddDe: f.robots.previewAddDe, previewAddReverseCharge: f.robots.previewAddReverseCharge,
-    previewAddOutsideEu: f.robots.previewAddOutsideEu, previewRemove: f.robots.previewRemove,
+  ...group('addOns', addOnsPreviewRequest, { previewRequestAdd: f.addOns.previewRequestAdd, previewRequestRemove: f.addOns.previewRequestRemove }),
+  ...group('addOns', addOnsPreviewResponse, {
+    previewAddDe: f.addOns.previewAddDe, previewAddReverseCharge: f.addOns.previewAddReverseCharge,
+    previewAddOutsideEu: f.addOns.previewAddOutsideEu, previewRemove: f.addOns.previewRemove,
   }),
-  { name: 'robots.changeRequest', schema: robotsChangeRequest, value: f.robots.changeRequest },
-  ...group('robots', robotsChangeResponse, { applied: f.robots.applied, actionRequired: f.robots.actionRequired, failed: f.robots.failed }),
-  ...group('robots', robotsRequestResponse, { requestSent: f.robots.requestSent, requestAlreadySent: f.robots.requestAlreadySent }),
+  { name: 'addOns.changeRequest', schema: addOnsChangeRequest, value: f.addOns.changeRequest },
+  ...group('addOns', addOnsChangeResponse, { applied: f.addOns.applied, actionRequired: f.addOns.actionRequired, failed: f.addOns.failed }),
+  ...group('ownersRequest', robotsRequestResponse, f.ownersRequest),
   ...group('plan', planPreviewRequest, { previewRequestUpgrade: f.plan.previewRequestUpgrade, previewRequestDowngrade: f.plan.previewRequestDowngrade }),
   ...group('plan', planPreviewResponse, {
     previewUpgrade: f.plan.previewUpgrade, previewDowngrade: f.plan.previewDowngrade, previewYearly: f.plan.previewYearly, previewMonthly: f.plan.previewMonthly,
@@ -183,9 +188,8 @@ export const BILLING_FIXTURE_CASES: readonly BillingFixtureCase[] = [
   ...group('plan', planChangeConfirmResponse, {
     applied: f.plan.applied, scheduled: f.plan.scheduled, actionRequired: f.plan.actionRequired, failed: f.plan.failed,
   }),
-  { name: 'plan.prepareKeepBasic', schema: planChangePrepareResponse, value: f.plan.prepareKeepBasic },
-  ...group('cancel', cancelPreviewRequest, { previewRequest: f.cancel.previewRequest, previewRequestWithinBasic: f.cancel.previewRequestWithinBasic }),
-  ...group('cancel', cancelPreviewResponse, { preview: f.cancel.preview, previewWithinBasic: f.cancel.previewWithinBasic }),
+  { name: 'cancel.previewRequest', schema: cancelPreviewRequest, value: f.cancel.previewRequest },
+  { name: 'cancel.preview', schema: cancelPreviewResponse, value: f.cancel.preview },
   { name: 'cancel.request', schema: billingCancelRequest, value: f.cancel.request },
   { name: 'cancel.response', schema: billingCancelResponse, value: f.cancel.response },
   { name: 'cancel.resumeRequest', schema: billingResumeRequest, value: f.cancel.resumeRequest },
@@ -195,12 +199,11 @@ export const BILLING_FIXTURE_CASES: readonly BillingFixtureCase[] = [
   ...group('discard', changeDiscardResponse, { discarded: f.discard.discarded, nothingWaiting: f.discard.nothingWaiting }),
   { name: 'portal', schema: billingPortalResponse, value: f.portal },
   ...group('refusals', billingConflictDetails, {
-    belowRobotsInUse: f.refusals.belowRobotsInUse, previewStale: f.refusals.previewStale, oneChangeAtATime: f.refusals.oneChangeAtATime,
-    noCustomer: f.refusals.noCustomer,
+    belowInUse: f.refusals.belowInUse, previewStale: f.refusals.previewStale, oneChangeAtATime: f.refusals.oneChangeAtATime,
+    noCustomer: f.refusals.noCustomer, notSold: f.refusals.notSold,
   }),
-  { name: 'refusals.robotsAbovePlanMax', schema: robotsAbovePlanMaxDetails, value: f.refusals.robotsAbovePlanMax },
   ...group('refusals', planLimitDetails, {
-    planLimitRobots: f.refusals.planLimitRobots, planLimitAppUsersPlus: f.refusals.planLimitAppUsersPlus, planLimitSeatsPro: f.refusals.planLimitSeatsPro,
+    planLimitRobotsTeam: f.refusals.planLimitRobotsTeam, planLimitAppUsersCore: f.refusals.planLimitAppUsersCore, planLimitAppsTeam: f.refusals.planLimitAppsTeam,
   }),
   { name: 'refusals.stripeUnavailable', schema: paymentProviderUnavailableDetails, value: f.refusals.stripeUnavailable },
 ]
