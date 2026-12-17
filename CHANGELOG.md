@@ -24,11 +24,13 @@ version.
     so `app_mcp`, `require_two_factor` and `audit_export` now come with it.
     `requiredPlanFor` names Team for those three and Core for the rest.
     `planSupport` is `community`, `email` or `contract`.
-  - Team takes two add-ons, listed in `ADD_ONS`: developer seats (one seat
-    each, 50 € a month) and robot packs (ten robots each, 100 € a month), at
-    twelve months a year when billed yearly. `planCatalogueEntry.add_ons`
-    names them. `addOnQuantities`, `addOnsAllowed`, `planLimitsFor(plan,
-    addOns)` and `periodNetCents` work with them.
+  - Team takes two add-ons, listed in `ADD_ONS` by their `addOnId`: `seats`
+    (one developer seat each, 50 € a month) and `robot_packs` (ten robots
+    each, 100 € a month), at twelve months a year when billed yearly. A
+    request names them as `add_ons: { seats, robot_packs }`.
+    `planCatalogueEntry.add_ons` lists the ones a tier takes.
+    `addOnQuantities`, `addOnsAllowed`, `planLimitsFor(plan, addOns)` and
+    `periodNetCents` work with them.
   - `SELF_HOSTED`: Core is free and needs no licence, Team needs a licence
     and is billed yearly (399 € a month), Enterprise goes by contract.
   - A new organization starts on a trial of `TRIAL_DAYS` (30) days with
@@ -46,7 +48,8 @@ version.
   take `add_ons` (`checkoutSessionRequest` drops `robots`), and the preview
   answers `add_ons` and `current_add_ons` instead of `robots`. A cycle change
   keeps the add-ons, and a move from Team to Core drops them. `turns_off` is
-  set for Team to Core only.
+  set for Team to Core only, and `planTurnsOff` drops `require_two_factor`
+  and `audit_export`, which Core keeps.
 - **Breaking:** `POST /api/billing/robots/preview` and `POST /api/billing/robots`
   are now `POST /api/billing/add-ons/preview` and `POST /api/billing/add-ons`,
   with `addOnsPreviewRequest`, `addOnsPreviewResponse`, `addOnsChangeRequest`
@@ -80,13 +83,13 @@ version.
   `robots`. `c4Values.cycle` is never `null`. The text ids are `C4-1494-*`.
 - The consent sentences of the `C4-1494-*` ids are provisional until 25.0.0.
 - **Breaking:** the `plan` of a price offer (`legalOfferSummary` of kind
-  `price`, and the display and decision snapshot built from it) is `core`,
-  `team` or `enterprise`; it was `plus` or `pro`. A stored offer that names
+  `price`, and the display and decision snapshot built from it) is a tier one
+  can buy, `core` or `team`; it was `plus` or `pro`. A stored offer that names
   Plus or Pro no longer parses.
-- **Breaking:** the route notes no longer name Basic, Plus or Pro. Every
-  organization, on the trial or on a tier, gets Terms notices, and every Terms
-  offer uses its published deadline. The app sign-in, OIDC provider and logo
-  notes say "below Team" where they said "below Pro".
+- The route notes no longer name Basic, Plus or Pro. Every organization, on
+  the trial or on a tier, gets Terms notices, and every Terms offer uses its
+  published deadline. The app sign-in, OIDC provider and logo notes say
+  "below Team" where they said "below Pro".
 - **Breaking: the fixtures moved to `@fleetless/contracts/fixtures`.**
   `billingFixtures`, `BILLING_FIXTURE_CASES`, `fixtureDisplay`,
   `capabilitiesFixtures`, `licenceFixtures` and `CAPABILITIES_FIXTURE_CASES`
