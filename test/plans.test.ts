@@ -259,6 +259,8 @@ describe('the lock (fleetless/fleetless#1494, P-27)', () => {
     expect(orgLockedDetails.safeParse({ reason: 'operator', since, kept_until: later }).success).toBe(false)
     expect(orgLockedDetails.safeParse({ reason: 'payment', since, kept_until: null }).success).toBe(false)
     expect(orgLockedDetails.safeParse({ reason: 'migration', since, kept_until: null }).success).toBe(false)
+    expect(orgLockedDetails.safeParse({ reason: 'payment', since, kept_until: since }).success).toBe(false)
+    expect(orgLockedDetails.safeParse({ reason: 'payment', since: later, kept_until: since }).success).toBe(false)
   })
   it('every lock fixture follows the rule', () => {
     expect(billingFixtures.orgPlan.operatorLocked.lock).toMatchObject({ reason: 'operator', kept_until: null })
