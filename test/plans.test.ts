@@ -155,7 +155,7 @@ describe('helpers', () => {
   })
 })
 
-describe('limits: the 80 % flag and the way out (E8)', () => {
+describe('limits: the 80 % flag and the way out', () => {
   it('turns amber from 80 % and is reached at the limit, in integers', () => {
     expect(LIMIT_NEAR_PERCENT).toBe(80)
     expect(limitState(39, 50)).toEqual({ percent: 78, near: false, reached: false })
@@ -236,7 +236,7 @@ describe("the organization's plan", () => {
   })
 })
 
-describe('the lock (fleetless/fleetless#1494, P-27)', () => {
+describe('the lock (fleetless/fleetless#1494)', () => {
   const since = '2027-01-16T09:00:00Z'
   const later = '2027-02-15T09:00:00Z'
   it('a lock of ours is called operator; migration is gone; the trial has its own', () => {

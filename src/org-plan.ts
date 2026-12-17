@@ -125,7 +125,7 @@ export const pendingPlanChange = z.object({
 export type PendingPlanChange = z.infer<typeof pendingPlanChange>
 
 /**
- * The words every exclusive end shares (fleetless/fleetless#1494, P-27): at
+ * The words every exclusive end shares (fleetless/fleetless#1494): at
  * the instant itself it is over, and a message names the calendar day of the
  * instant just before it, in Europe/Berlin.
  */
