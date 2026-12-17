@@ -542,8 +542,7 @@
           "type": "string",
           "enum": [
             "core",
-            "team",
-            "enterprise"
+            "team"
           ]
         },
         "cycle": {
