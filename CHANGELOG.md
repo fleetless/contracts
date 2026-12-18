@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [24.2.0] — 2026-12-18
+
 ### Added
 
 - **The License page** (fleetless/fleetless#1494): the page of the
