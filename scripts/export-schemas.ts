@@ -12,7 +12,7 @@ import { journalIntentV2Body, journalIntentV2 } from '../src/journal-intents.js'
 import { changeDiscardResponse } from '../src/billing-change-discard.js'
 import { capabilityLimits, edition, featureCapability, featureOffReason, featureWayOut, orgCapabilities } from '../src/capabilities.js'
 import { addInstallationAdministratorRequest, installationAccount, installationAccountsResponse, installationAdministrator, installationAdministratorsResponse, installationModule, installationModulesResponse, installationProofOptionsResponse, installationProofRequest, installationRole, installationSession, installationSessionOptionsResponse, openInstallationSessionRequest, openInstallationSessionResponse, passkeyAssertionRequired, passkeyEnrolmentProof } from '../src/installation.js'
-import { instanceId, licenceAreaResponse, licenceFileView, licenceRefusedError, uploadLicenceRequest, uploadLicenceResponse } from '../src/installation-licence.js'; import { installationTelemetryResponse, telemetryDayOutOfRangeDetails, telemetryFailure, telemetryIntakeResponse, telemetryReport } from '../src/telemetry.js'
+import { approveRegistrationRequestRequest, approveRegistrationRequestResponse, approvedRegistrationUser, instanceCounters, instanceMode, instanceResponse, instanceTier, instanceUsage, putInstanceRegistrationRequest, registrationRequest, registrationRequestListResponse, registrationRequestState } from '../src/instance.js'; import { instanceId, licenceAreaResponse, licenceFileView, licenceRefusedError, uploadLicenceRequest, uploadLicenceResponse } from '../src/installation-licence.js'; import { installationTelemetryResponse, telemetryDayOutOfRangeDetails, telemetryFailure, telemetryIntakeResponse, telemetryReport } from '../src/telemetry.js'
 import { licenceBaseClaims, licenceClaims, licenceExtensionClaims, licenceFileHeader, licenceFileText, licenceRefusalReason, licenceRefusedDetails, licenceTier } from '../src/licence.js'
 import { adaptivePricingResponse } from '../src/billing-adaptive-pricing.js'
 import { journalMirrorAttempt, journalExportItem, journalMixedExport, journalEvidenceRef, journalAccessProof, journalReplayReceiptBody, journalReplayReceipt } from '../src/journal-restore.js'
@@ -859,7 +859,7 @@ export const exportedSchemas = {
   // The Installation area (fleetless/fleetless#1494).
   'installation-role': installationRole, 'installation-session-options-response': installationSessionOptionsResponse, 'open-installation-session-request': openInstallationSessionRequest, 'open-installation-session-response': openInstallationSessionResponse, 'installation-session': installationSession, 'installation-proof-options-response': installationProofOptionsResponse, 'installation-proof-request': installationProofRequest, 'passkey-assertion-required': passkeyAssertionRequired,
   'passkey-enrolment-proof': passkeyEnrolmentProof, 'installation-administrator': installationAdministrator, 'installation-administrators-response': installationAdministratorsResponse, 'add-installation-administrator-request': addInstallationAdministratorRequest, 'installation-module': installationModule, 'installation-modules-response': installationModulesResponse, 'installation-account': installationAccount, 'installation-accounts-response': installationAccountsResponse,
-  'instance-id': instanceId, 'licence-file-view': licenceFileView, 'licence-area-response': licenceAreaResponse, 'upload-licence-request': uploadLicenceRequest, 'upload-licence-response': uploadLicenceResponse, 'licence-refused-error': licenceRefusedError, 'telemetry-report': telemetryReport, 'telemetry-failure': telemetryFailure, 'installation-telemetry-response': installationTelemetryResponse, 'telemetry-intake-response': telemetryIntakeResponse, 'telemetry-day-out-of-range-details': telemetryDayOutOfRangeDetails,
+  'instance-id': instanceId, 'licence-file-view': licenceFileView, 'licence-area-response': licenceAreaResponse, 'upload-licence-request': uploadLicenceRequest, 'upload-licence-response': uploadLicenceResponse, 'licence-refused-error': licenceRefusedError, 'telemetry-report': telemetryReport, 'telemetry-failure': telemetryFailure, 'installation-telemetry-response': installationTelemetryResponse, 'telemetry-intake-response': telemetryIntakeResponse, 'telemetry-day-out-of-range-details': telemetryDayOutOfRangeDetails, 'instance-mode': instanceMode, 'instance-counters': instanceCounters, 'instance-usage': instanceUsage, 'instance-response': instanceResponse, 'put-instance-registration-request': putInstanceRegistrationRequest, 'instance-tier': instanceTier, 'registration-request-state': registrationRequestState, 'registration-request': registrationRequest, 'registration-request-list-response': registrationRequestListResponse, 'approve-registration-request-request': approveRegistrationRequestRequest, 'approved-registration-user': approvedRegistrationUser, 'approve-registration-request-response': approveRegistrationRequestResponse,
   'file-too-large-details': fileTooLargeDetails,
   'camera-offline-details': cameraOfflineDetails,
 
@@ -1243,7 +1243,7 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   // An answer, but one that grows: a reader must accept the fields a later server adds.
   'feature-capability', 'capability-limits', 'org-capabilities',
   // The Installation area: the requests a server reads, and the telemetry report the intake reads.
-  'open-installation-session-request', 'installation-proof-request', 'passkey-enrolment-proof', 'add-installation-administrator-request', 'upload-licence-request', 'telemetry-report',
+  'open-installation-session-request', 'installation-proof-request', 'passkey-enrolment-proof', 'add-installation-administrator-request', 'upload-licence-request', 'telemetry-report', 'put-instance-registration-request', 'approve-registration-request-request',
 
   // --- REST request bodies and queries -------------------------------------
   'create-robot-request', 'waitlist-request',
@@ -1496,7 +1496,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'installation-proof-options-response', 'passkey-assertion-required', 'installation-administrator',
   'installation-administrators-response', 'installation-module', 'installation-modules-response',
   'installation-account', 'installation-accounts-response',
-  'instance-id', 'licence-file-view', 'licence-area-response', 'upload-licence-response', 'licence-refused-error', 'telemetry-failure', 'installation-telemetry-response', 'telemetry-intake-response', 'telemetry-day-out-of-range-details',
+  'instance-id', 'licence-file-view', 'licence-area-response', 'upload-licence-response', 'licence-refused-error', 'telemetry-failure', 'installation-telemetry-response', 'telemetry-intake-response', 'telemetry-day-out-of-range-details', 'instance-mode', 'instance-counters', 'instance-usage', 'instance-tier', 'registration-request-state', 'instance-response', 'registration-request', 'registration-request-list-response', 'approved-registration-user', 'approve-registration-request-response',
 ]
 
 const INPUT = new Set(SCHEMA_IO_INPUT)
