@@ -5,12 +5,12 @@
     "reason": {
       "type": "string",
       "enum": [
-        "payment",
+        "overdue",
         "plan_ended",
         "trial_ended",
         "operator"
       ],
-      "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
+      "description": "`overdue`: a tier's period fee is still unpaid on day 30. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
     },
     "since": {
       "type": "string",
@@ -29,7 +29,7 @@
           "type": "null"
         }
       ],
-      "description": "Until when everything of the org is kept; then, still locked, it is deleted. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then."
+      "description": "Until when everything of the org is kept at least; after it a person may delete the org. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then. For `overdue` it is `since`: the org may be deleted from the lock's start."
     }
   },
   "required": [

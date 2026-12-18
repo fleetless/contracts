@@ -368,8 +368,10 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
       "The one read every feature gate and upgrade prompt draws from — nothing else computes `limits` on its own. `limits` is already the " +
       'effective ceiling: the tier\'s with the add-ons on top, Enterprise\'s by contract, with the operator\'s override in its place. ' +
       '`usage` is counted fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook ' +
-      'last wrote it. `trial` names when the trial ends, and `lock.kept_until` until when a locked org is kept before it is deleted ' +
-      '(`null` for a lock Fleetless set itself): both are instants the server worked out, so no client adds up days.',
+      'last wrote it. `trial` names when the trial ends, and `lock.kept_until` until when a locked org is kept at least before a person ' +
+      'may delete it (`null` for a lock Fleetless set itself). `overdue` names the open invoice of an overdue org, its stage and the ' +
+      'instants of day 10 and day 30. All are instants the server worked out, so no client adds up days. From day 10 an owner still ' +
+      'reads this route; everyone else is refused `403 org_console_locked`.',
   },
   {
     method: 'GET', path: '/api/org/capabilities', section: 'org',

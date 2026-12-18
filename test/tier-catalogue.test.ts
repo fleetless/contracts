@@ -40,7 +40,7 @@ describe('the tier catalogue, number by number', () => {
   it('the trial, the lock and the ways out', () => {
     expect(TRIAL_DAYS).toBe(30)
     expect(TRIAL_PLAN).toBe('core')
-    expect(orgLock.shape.reason.options).toEqual(['payment', 'plan_ended', 'trial_ended', 'operator'])
+    expect(orgLock.shape.reason.options).toEqual(['overdue', 'plan_ended', 'trial_ended', 'operator'])
     expect(limitWayOutFor('core', 'seats')).toBe('tier')
     expect(limitWayOutFor('team', 'robots')).toBe('add_on')
     expect(limitWayOutFor('team', 'apps')).toBe('enterprise')

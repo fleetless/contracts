@@ -7,7 +7,7 @@ import { LICENCE_ERROR_CODES } from './installation-licence.js'
 import { MAIL_ERROR_CODES, SETUP_ERROR_CODES } from './setup.js'; import { TELEMETRY_ERROR_CODES } from './telemetry.js'
 import { isoDateTime } from './common.js'
 import { limitWayOut, planFeature, planId, planLimitKey } from './plans.js'
-import { orgLockReason } from './org-plan.js'
+import { checkOrgLock, orgLockFields } from './org-plan.js'
 import { bridgeCancelResultEntry } from './protocol.js'
 export { fileTooLargeDetails, type FileTooLargeDetails } from './file-too-large-details.js'
 export { cameraOfflineDetails } from './live-start-refusal.js'
@@ -158,30 +158,23 @@ export const planRequiredDetails = z.object({
 export type PlanRequiredDetails = z.infer<typeof planRequiredDetails>
 
 /**
- * The `details` of a `403 org_locked` refusal: why the org is locked, since when and until when it is kept, matching `orgLock`. The sign-in pages
- * name the day of `kept_until` from here.
+ * The `details` of a `403 org_locked` refusal: why the org is locked, since when and until when it is kept at least, with `orgLock`'s fields and
+ * rules. The sign-in pages name the day of `kept_until` from here.
  */
-export const orgLockedDetails = z.object({
-  reason: orgLockReason.meta({
-    description:
-      '`payment`: an invoice is unpaid. `plan_ended`: the tier ended. `trial_ended`: the trial ended without a tier. `operator`: Fleetless ' +
-      'locked the org.',
-  }),
-  since: isoDateTime().meta({ description: 'When the org was locked.' }),
-  kept_until: isoDateTime().nullable().meta({
-    description:
-      'Until when everything is kept; then, still locked, the org is deleted. Exclusive: the last day is the calendar day of the instant just ' +
-      'before it, in Europe/Berlin. `null` exactly for `operator`.',
-  }),
-}).superRefine((value, ctx) => {
-  if ((value.kept_until === null) !== (value.reason === 'operator')) {
-    ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until is null exactly for a lock Fleetless set itself (operator).' })
-  }
-  if (value.kept_until !== null && Date.parse(value.kept_until) <= Date.parse(value.since)) {
-    ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until lies after since.' })
-  }
-})
+export const orgLockedDetails = z.object(orgLockFields).superRefine(checkOrgLock)
 export type OrgLockedDetails = z.infer<typeof orgLockedDetails>
+
+/**
+ * The `details` of a `403 org_console_locked` refusal: since when the org is overdue, from when it locks entirely, and an owner's way to pay.
+ */
+export const orgConsoleLockedDetails = z.object({
+  since: isoDateTime().meta({ description: 'When the period fell due: `orgPlan.overdue.since`.' }),
+  lock_at: isoDateTime().meta({ description: 'Day 30, from when robots and apps are locked too: `orgPlan.overdue.lock_at`.' }),
+  hosted_invoice_url: z.url().nullable().meta({ description: 'Stripe\'s page for the open invoice (`Pay now`); `null` for everyone but owners.' }),
+}).superRefine((value, ctx) => {
+  if (Date.parse(value.lock_at) <= Date.parse(value.since)) ctx.addIssue({ code: 'custom', path: ['lock_at'], message: 'lock_at lies after since.' })
+})
+export type OrgConsoleLockedDetails = z.infer<typeof orgConsoleLockedDetails>
 
 /**
  * The `details` of a `502 payment_provider_unavailable` refusal (2026-10-04;
@@ -1206,11 +1199,19 @@ export const ERROR_CODES = [
    * refused, except an owner's, so an owner can still sign in and settle
    * it; the sign-in pages render this refusal. A bridge's `hello` is
    * refused with this code as well. `details` is `orgLockedDetails`, naming
-   * why — an unpaid invoice, a tier or a trial that ended, or Fleetless's own
-   * lock — since when, and until when everything is kept before the org is
-   * deleted.
+   * why (a period fee unpaid on day 30, a tier or a trial that ended, or
+   * Fleetless's own lock), since when, and until when everything is kept at
+   * least.
    */
   'org_locked',
+  /**
+   * `403`: the org is overdue since day 10. The
+   * team's console routes, a member's MCP sign-in and token, and the org's
+   * deploy tokens are refused; an owner keeps Usage & billing (pay, Stripe's
+   * portal, invoices) and the export. Robots, apps, their users and an app's
+   * MCP for them run on. `details` is `orgConsoleLockedDetails`.
+   */
+  'org_console_locked',
   // 2026-10-03 — the per-file asset limit.
   /**
    * `413`: one asset file is larger than `ASSET_FILE_MAX_BYTES`. Refused on

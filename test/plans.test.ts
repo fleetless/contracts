@@ -207,8 +207,8 @@ describe("the organization's plan", () => {
     expect(orgPlan.safeParse({ ...team, limits: { ...team.limits, robots: 25 } }).success).toBe(false)
     expect(orgPlan.safeParse({ ...team, limits: { ...team.limits, seats: 10 } }).success).toBe(false)
     expect(orgPlan.safeParse({ ...billingFixtures.orgPlan.core, add_ons: { seats: 1, robot_packs: 0 } }).success).toBe(false)
-    expect(orgPlan.safeParse({ ...team, billing_status: 'unpaid' }).success).toBe(false)
-    expect(orgPlan.safeParse(billingFixtures.orgPlan.locked).success).toBe(true)
+    expect(orgPlan.safeParse({ ...team, billing_status: 'unpaid' }).success).toBe(true)
+    expect(orgPlan.safeParse(billingFixtures.orgPlan.overdueLocked).success).toBe(true)
   })
 
   it('has no switch and no robots paid for any more', () => {
@@ -239,32 +239,39 @@ describe("the organization's plan", () => {
 describe('the lock (fleetless/fleetless#1494)', () => {
   const since = '2027-01-16T09:00:00Z'
   const later = '2027-02-15T09:00:00Z'
-  it('a lock of ours is called operator; migration is gone; the trial has its own', () => {
-    expect(orgLock.shape.reason.options).toEqual(['payment', 'plan_ended', 'trial_ended', 'operator'])
+  it('a lock of ours is called operator; migration and payment are gone; the trial and an overdue org have their own', () => {
+    expect(orgLock.shape.reason.options).toEqual(['overdue', 'plan_ended', 'trial_ended', 'operator'])
+    expect(orgLock.safeParse({ reason: 'payment', since, kept_until: later }).success).toBe(false)
     expect(orgLock.safeParse({ reason: 'migration', since, kept_until: later }).success).toBe(false)
   })
   it('names until when everything is kept, as an instant after the lock, and nothing for our own lock', () => {
-    for (const reason of ['payment', 'plan_ended', 'trial_ended'] as const) {
+    for (const reason of ['plan_ended', 'trial_ended'] as const) {
       expect(orgLock.safeParse({ reason, since, kept_until: later }).success, reason).toBe(true)
       expect(orgLock.safeParse({ reason, since, kept_until: null }).success, `${reason} without a day`).toBe(false)
       expect(orgLock.safeParse({ reason, since, kept_until: since }).success, `${reason} kept until the lock`).toBe(false)
     }
     expect(orgLock.safeParse({ reason: 'operator', since, kept_until: null }).success).toBe(true)
     expect(orgLock.safeParse({ reason: 'operator', since, kept_until: later }).success).toBe(false)
-    expect(orgLock.safeParse({ reason: 'payment', since }).success).toBe(false)
+    expect(orgLock.safeParse({ reason: 'plan_ended', since }).success).toBe(false)
+  })
+  it('an overdue lock is kept from its start: kept_until is since, and nothing else', () => {
+    expect(orgLock.safeParse({ reason: 'overdue', since, kept_until: since }).success).toBe(true)
+    expect(orgLock.safeParse({ reason: 'overdue', since, kept_until: later }).success).toBe(false)
+    expect(orgLock.safeParse({ reason: 'overdue', since, kept_until: null }).success).toBe(false)
   })
   it('the org_locked refusal says the same', () => {
     expect(orgLockedDetails.safeParse({ reason: 'trial_ended', since, kept_until: later }).success).toBe(true)
     expect(orgLockedDetails.safeParse({ reason: 'operator', since, kept_until: null }).success).toBe(true)
     expect(orgLockedDetails.safeParse({ reason: 'operator', since, kept_until: later }).success).toBe(false)
-    expect(orgLockedDetails.safeParse({ reason: 'payment', since, kept_until: null }).success).toBe(false)
+    expect(orgLockedDetails.safeParse({ reason: 'payment', since, kept_until: later }).success).toBe(false)
     expect(orgLockedDetails.safeParse({ reason: 'migration', since, kept_until: null }).success).toBe(false)
-    expect(orgLockedDetails.safeParse({ reason: 'payment', since, kept_until: since }).success).toBe(false)
-    expect(orgLockedDetails.safeParse({ reason: 'payment', since: later, kept_until: since }).success).toBe(false)
+    expect(orgLockedDetails.safeParse({ reason: 'overdue', since, kept_until: since }).success).toBe(true)
+    expect(orgLockedDetails.safeParse({ reason: 'plan_ended', since, kept_until: since }).success).toBe(false)
+    expect(orgLockedDetails.safeParse({ reason: 'plan_ended', since: later, kept_until: since }).success).toBe(false)
   })
   it('every lock fixture follows the rule', () => {
     expect(billingFixtures.orgPlan.operatorLocked.lock).toMatchObject({ reason: 'operator', kept_until: null })
-    for (const name of ['locked', 'planEnded', 'trialEnded'] as const) expect(billingFixtures.orgPlan[name].lock!.kept_until, name).not.toBeNull()
+    for (const name of ['overdueLocked', 'planEnded', 'trialEnded'] as const) expect(billingFixtures.orgPlan[name].lock!.kept_until, name).not.toBeNull()
   })
 })
 
@@ -290,7 +297,7 @@ describe('the admin request and plan errors', () => {
   })
 
   it('knows the codes, reason and actor; the robot ceiling is gone', () => {
-    for (const c of ['plan_limit', 'plan_required', 'org_locked']) expect(ERROR_CODES).toContain(c)
+    for (const c of ['plan_limit', 'plan_required', 'org_locked', 'org_console_locked']) expect(ERROR_CODES).toContain(c)
     expect(ERROR_CODES).not.toContain('robots_above_plan_max')
     expect(ERROR_CODES).not.toContain('billing_documents_unavailable')
     expect(liveSessionEndReason.options).toContain('plan_limit')

@@ -82,11 +82,12 @@ describe('a refusal a licence decides', () => {
 
   it('org_locked names the lock and until when the org is kept', () => {
     const since = '2027-01-16T09:00:00Z'
-    for (const reason of ['payment', 'plan_ended', 'trial_ended']) {
+    for (const reason of ['plan_ended', 'trial_ended']) {
       expect(orgLockedDetails.safeParse({ reason, since, kept_until: '2027-02-15T09:00:00Z' }).success, reason).toBe(true)
     }
     expect(orgLockedDetails.safeParse({ reason: 'operator', since, kept_until: null }).success).toBe(true)
-    expect(orgLockedDetails.safeParse({ reason: 'payment' }).success).toBe(false)
+    expect(orgLockedDetails.safeParse({ reason: 'overdue', since, kept_until: since }).success).toBe(true)
+    expect(orgLockedDetails.safeParse({ reason: 'payment', since, kept_until: '2027-02-15T09:00:00Z' }).success).toBe(false)
     expect(orgLockedDetails.safeParse({}).success).toBe(false)
   })
 })

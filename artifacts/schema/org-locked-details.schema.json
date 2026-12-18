@@ -5,18 +5,18 @@
     "reason": {
       "type": "string",
       "enum": [
-        "payment",
+        "overdue",
         "plan_ended",
         "trial_ended",
         "operator"
       ],
-      "description": "`payment`: an invoice is unpaid. `plan_ended`: the tier ended. `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
+      "description": "`overdue`: a tier's period fee is still unpaid on day 30. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
     },
     "since": {
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-      "description": "When the org was locked."
+      "description": "When the org was locked. A lock whose reason changes keeps it."
     },
     "kept_until": {
       "anyOf": [
@@ -29,7 +29,7 @@
           "type": "null"
         }
       ],
-      "description": "Until when everything is kept; then, still locked, the org is deleted. Exclusive: the last day is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`."
+      "description": "Until when everything of the org is kept at least; after it a person may delete the org. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then. For `overdue` it is `since`: the org may be deleted from the lock's start."
     }
   },
   "required": [

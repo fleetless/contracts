@@ -52,12 +52,12 @@ export const orgPlanUsage = z.object({
 export type OrgPlanUsage = z.infer<typeof orgPlanUsage>
 
 /**
- * The org's Stripe subscription as the plan sees it:
+ * The org's Stripe subscription as the plan sees it, in Stripe's words:
  * `none` without a subscription (the trial, Enterprise by contract, a tier
  * that ended, or an operator assignment); `active` while Stripe says `active`
- * or `trialing`; `past_due` after a failed payment, while Stripe retries;
- * `unpaid` after the retries, and then the org is locked (`lock.reason:
- * payment`).
+ * or `trialing`; `past_due` and `unpaid` while a renewal is not paid. Neither
+ * locks anything by itself: an unpaid renewal makes the org overdue
+ * (`orgPlan.overdue`), and its stages lock it.
  */
 export const billingStatus = z.enum(['none', 'active', 'past_due', 'unpaid'])
 export type BillingStatus = z.infer<typeof billingStatus>
@@ -147,41 +147,104 @@ export type OrgTrial = z.infer<typeof orgTrial>
  * answers `403 org_locked`, and its bridges are refused. Owners still sign
  * in, export and buy or pay.
  *
- * - `payment`: Stripe marked the subscription `unpaid` after two weeks of
- *   retries; paying the open invoice lifts it.
+ * - `overdue`: a tier's period fee is still unpaid on day 30
+ *   (`overdue.lock_at`); paying it lifts the lock at once.
  * - `plan_ended`: the tier ended: a cancellation took effect, the VAT ID
  *   deadline passed, or a contract ended. Buying a tier lifts it.
  * - `trial_ended`: the trial ended without a tier bought. Buying one lifts it.
  * - `operator`: Fleetless locked the org itself. Nothing is deleted, and no
  *   day is named.
  *
- * Every lock but `operator` is kept until `kept_until`, then the org is
- * deleted; the server works the instant out, so no client adds up days.
+ * Every lock but `operator` keeps everything at least until `kept_until`;
+ * after it a person may delete the org, and nothing deletes it on its own.
+ * The server works the instant out, so no client adds up days.
  */
-export const orgLockReason = z.enum(['payment', 'plan_ended', 'trial_ended', 'operator'])
+export const orgLockReason = z.enum(['overdue', 'plan_ended', 'trial_ended', 'operator'])
 export type OrgLockReason = z.infer<typeof orgLockReason>
 
-export const orgLock = z.object({
+/** The fields of a lock, shared by `orgLock` and the `details` of `403 org_locked`. */
+export const orgLockFields = {
   reason: orgLockReason.meta({
     description:
-      '`payment`: an invoice is unpaid after Stripe\'s retries. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a ' +
+      '`overdue`: a tier\'s period fee is still unpaid on day 30. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a ' +
       'contract\'s end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org.',
   }),
   since: isoDateTime().meta({ description: 'When the org was locked. A lock whose reason changes keeps it.' }),
   kept_until: isoDateTime().nullable().meta({
     description:
-      `Until when everything of the org is kept; then, still locked, it is deleted. ${EXCLUSIVE_END} \`null\` exactly for \`operator\`: ` +
-      'nothing is deleted then.',
+      `Until when everything of the org is kept at least; after it a person may delete the org. ${EXCLUSIVE_END} \`null\` exactly for ` +
+      '`operator`: nothing is deleted then. For `overdue` it is `since`: the org may be deleted from the lock\'s start.',
   }),
-}).strict().superRefine((value, ctx) => {
+}
+
+/** The rules of a lock: `kept_until` is `null` exactly for `operator`, `since` for `overdue`, and after `since` otherwise. */
+export function checkOrgLock(value: { reason: OrgLockReason, since: string, kept_until: string | null }, ctx: z.RefinementCtx): void {
   if ((value.kept_until === null) !== (value.reason === 'operator')) {
     ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until is null exactly for a lock Fleetless set itself (operator).' })
   }
-  if (value.kept_until !== null && Date.parse(value.kept_until) <= Date.parse(value.since)) {
-    ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until lies after since.' })
+  if (value.kept_until === null) return
+  const kept = Date.parse(value.kept_until)
+  const since = Date.parse(value.since)
+  if (value.reason === 'overdue' ? kept !== since : kept <= since) {
+    ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until is since for an overdue lock, and lies after since for any other.' })
+  }
+}
+
+export const orgLock = z.object(orgLockFields).strict().superRefine(checkOrgLock)
+export type OrgLock = z.infer<typeof orgLock>
+
+/**
+ * How far an overdue org has gone, by the server's clock: `overdue` from the
+ * day the period fell due (everything runs), `console_locked` from day 10
+ * (the team's console, MCP sign-ins and deploy tokens answer
+ * `403 org_console_locked`; robots, apps and their users run), `locked` from
+ * day 30 (`lock.reason: overdue`).
+ */
+export const overdueStage = z.enum(['overdue', 'console_locked', 'locked'])
+export type OverdueStage = z.infer<typeof overdueStage>
+
+/**
+ * An org whose payment is overdue (fleetless/fleetless#1494): the renewal
+ * of its tier was not paid, and the tier runs on with its invoice open.
+ * Days are calendar days in Europe/Berlin after the day the period fell due;
+ * day N begins at 00:00 on the Nth day after it. The server works both
+ * instants out in one place, so no client adds up days. Paying the invoice
+ * ends the state at once, and `overdue` is `null` again.
+ */
+export const orgOverdue = z.object({
+  since: isoDateTime().meta({
+    description: 'When the period fell due, or when a debit that had succeeded was returned. Day 0 is its calendar day in Europe/Berlin.',
+  }),
+  invoice_number: z.string().min(1).meta({ description: 'The open invoice (`FL-…`).' }),
+  amount_cents: z.number().int().positive().meta({ description: 'What is open, VAT included, in integer cents.' }),
+  hosted_invoice_url: z.url().nullable().meta({
+    description: 'Stripe\'s page for the invoice, where it is paid without a sign-in (`Pay now`); `null` for everyone but owners.',
+  }),
+  locks: z.boolean().meta({
+    description:
+      'Whether the open amount is a tier\'s period fee, which brings the stages. `false` for any other amount owed: then neither ' +
+      'instant is set and the org never locks for it.',
+  }),
+  console_lock_at: isoDateTime().nullable().meta({
+    description: 'Day 10, from when the team\'s console, MCP sign-ins and deploy tokens are locked. `null` exactly when `locks` is `false`.',
+  }),
+  lock_at: isoDateTime().nullable().meta({
+    description:
+      'Day 30, from when the org is locked (`lock.reason: overdue`) and a person may delete it. `null` exactly when `locks` is `false`.',
+  }),
+  stage: overdueStage.meta({ description: 'How far it has gone, by the server\'s clock: `overdue`, `console_locked` or `locked`.' }),
+}).strict().superRefine((value, ctx) => {
+  const instants = [value.console_lock_at, value.lock_at]
+  if (instants.some((at) => (at === null) === value.locks)) {
+    ctx.addIssue({ code: 'custom', path: ['locks'], message: 'console_lock_at and lock_at are set exactly when the amount locks.' })
+  }
+  if (!value.locks && value.stage !== 'overdue') ctx.addIssue({ code: 'custom', path: ['stage'], message: 'An amount that does not lock stays at overdue.' })
+  if (value.console_lock_at !== null && value.lock_at !== null) {
+    const [since, day10, day30] = [value.since, value.console_lock_at, value.lock_at].map((at) => Date.parse(at))
+    if (!(since < day10 && day10 < day30)) ctx.addIssue({ code: 'custom', path: ['lock_at'], message: 'since, console_lock_at and lock_at follow each other.' })
   }
 })
-export type OrgLock = z.infer<typeof orgLock>
+export type OrgOverdue = z.infer<typeof orgOverdue>
 
 /**
  * **The one read everything about an org's plan comes from**: the console's
@@ -212,6 +275,9 @@ const orgPlanShape = {
   usage: orgPlanUsage.meta({ description: 'What the org uses now, counted the way each limit counts it.' }),
   pending_change: pendingPlanChange.nullable().meta({ description: 'A move to a lower tier that has not taken effect yet, or `null`.' }),
   lock: orgLock.nullable().meta({ description: 'Why and since when the org is locked, and until when it is kept, or `null` when it is not locked.' }),
+  overdue: orgOverdue.nullable().meta({
+    description: 'The open invoice of an overdue org, its stages and their instants, or `null` when nothing is overdue.',
+  }),
   trial: orgTrial.nullable().meta({ description: 'The org\'s trial, running or ended; `null` once a tier is bought, and for an org that never had one.' }),
   paid_plans: z.enum(['open', 'closed']).meta({
     description:
@@ -222,9 +288,9 @@ const orgPlanShape = {
 }
 type OrgPlanShape = z.infer<z.ZodObject<typeof orgPlanShape>>
 
-type OrgPlanCheck = Pick<OrgPlanShape, 'plan' | 'cycle' | 'add_ons' | 'robots_in_use' | 'billing_status' | 'limits' | 'usage' | 'lock' | 'trial'>
+type OrgPlanCheck = Pick<OrgPlanShape, 'plan' | 'cycle' | 'add_ons' | 'robots_in_use' | 'billing_status' | 'limits' | 'usage' | 'lock' | 'trial' | 'overdue'>
 
-/** The subscription's side of `orgPlan`: robots in use, cycle, add-ons and the lock of an unpaid invoice. */
+/** The subscription's side of `orgPlan`: robots in use, cycle and add-ons. */
 function checkOrgPlanSubscription(value: OrgPlanCheck, ctx: z.RefinementCtx): void {
   if (value.robots_in_use !== value.usage.robots) ctx.addIssue({ code: 'custom', path: ['robots_in_use'], message: 'robots_in_use is usage.robots.' })
   if ((value.billing_status === 'none') !== (value.cycle === null)) {
@@ -237,8 +303,25 @@ function checkOrgPlanSubscription(value: OrgPlanCheck, ctx: z.RefinementCtx): vo
       ctx.addIssue({ code: 'custom', path: ['limits'], message: 'Team\'s seats and robots are the tier\'s with the add-ons on top.' })
     }
   }
-  if (value.billing_status === 'unpaid' && value.lock?.reason !== 'payment') {
-    ctx.addIssue({ code: 'custom', path: ['lock'], message: 'An unpaid subscription locks the org for payment.' })
+}
+
+/** The overdue side of `orgPlan`: only a tier that runs is overdue. */
+function checkOrgPlanOverdue(value: OrgPlanCheck, ctx: z.RefinementCtx): void {
+  if (value.overdue !== null && (value.billing_status === 'none' || value.trial !== null)) {
+    ctx.addIssue({ code: 'custom', path: ['overdue'], message: 'Only a tier with a subscription is overdue.' })
+  }
+}
+
+/** The lock of day 30: with the stage `locked`, starting at `lock_at`. */
+function checkOrgPlanOverdueLock(value: OrgPlanCheck, ctx: z.RefinementCtx): void {
+  if (value.lock?.reason === 'overdue' && value.overdue?.stage !== 'locked') {
+    ctx.addIssue({ code: 'custom', path: ['lock'], message: 'An overdue lock comes with the stage locked.' })
+  }
+  if (value.overdue?.stage === 'locked' && value.lock === null) {
+    ctx.addIssue({ code: 'custom', path: ['lock'], message: 'The stage locked locks the org.' })
+  }
+  if (value.lock?.reason === 'overdue' && Date.parse(value.lock.since) !== Date.parse(value.overdue?.lock_at ?? '')) {
+    ctx.addIssue({ code: 'custom', path: ['lock', 'since'], message: 'An overdue lock starts at overdue.lock_at.' })
   }
 }
 
@@ -259,6 +342,8 @@ function checkOrgPlanTrial(value: OrgPlanCheck, ctx: z.RefinementCtx): void {
 export const orgPlan = z.object(orgPlanShape).superRefine((value, ctx) => {
   checkOrgPlanSubscription(value, ctx)
   checkOrgPlanTrial(value, ctx)
+  checkOrgPlanOverdue(value, ctx)
+  checkOrgPlanOverdueLock(value, ctx)
 })
 export type OrgPlan = z.infer<typeof orgPlan>
 
