@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [24.4.0] — 2026-12-18
+
 ### Added
 
 - The instance: a server started with `INSTANCE_MODE=single_org` serves one
