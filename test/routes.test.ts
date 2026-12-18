@@ -391,7 +391,7 @@ describe('the route artifacts', () => {
       'cloud-type-request': 'a bridge protocol frame, as above',
       'put-datapoint-display-request':
         'PUT /api/robots/:id/datapoints/:slug/display is designed and not implemented: no cloud route serves it, so there is no manifest entry to name the shape from',
-      ...Object.fromEntries(['open-installation-session-request', 'installation-proof-request', 'add-installation-administrator-request', 'upload-licence-request'].map((n) => [n, 'a route of the Installation area: INSTALLATION_ROUTES or LICENCE_ROUTES lists it, apart from the public manifest'])),
+      ...Object.fromEntries(['open-installation-session-request', 'installation-proof-request', 'add-installation-administrator-request', 'upload-licence-request'].map((n) => [n, 'a route of the Installation area: INSTALLATION_ROUTES or LICENCE_ROUTES lists it, apart from the public manifest'])), ...Object.fromEntries(['put-instance-registration-request', 'approve-registration-request-request'].map((n) => [n, 'an instance route: INSTANCE_ROUTES lists it, apart from the public manifest'])), 'registration-request': 'an answer, not a body: one request to join an instance, as GET /api/instance/registration-requests lists them',
     }
 
     const referenced = () => {

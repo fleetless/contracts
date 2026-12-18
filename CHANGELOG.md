@@ -9,6 +9,30 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- The instance: a server started with `INSTANCE_MODE=single_org` serves one
+  organization. `INSTANCE_MODES` and `instanceMode` name the two modes.
+  `INSTANCE_ROUTES` lists the five routes only an instance answers, apart
+  from `ROUTES`: the instance read (`instanceResponse`), opening and closing
+  registration (`putInstanceRegistrationRequest`), and the list, approval
+  and rejection of registration requests (`registrationRequest`,
+  `registrationRequestListResponse`, `approveRegistrationRequestRequest`,
+  `approveRegistrationRequestResponse`). At most
+  `REGISTRATION_REQUESTS_MAX_PENDING`, 50, wait at once. `isInstancePath`
+  goes by whole path segments: `/api/instance/registration` is an instance
+  path, `/api/instances` is not. `instanceUsage` holds the installation's six
+  counts (`instanceCounters`) as sampled, or `unavailable` when counting
+  failed; a failed count is never sent as zero. These are the shapes servers
+  already answer, so nothing on the wire changes.
+
+### Changed
+
+- `package.json` sets `"sideEffects": false`, so a bundler leaves out what a
+  consumer does not import. Until now the billing fixtures
+  (`billingFixtures`) went into every bundle that imported anything from the
+  package.
+
 ## [24.3.1] — 2026-12-18
 
 ### Fixed
