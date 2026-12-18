@@ -87,7 +87,7 @@ describe('naming a job', () => {
     expect(cloudCancel.safeParse({ type: 'cancel', request_id: '', slug: 'drive_to', job_id: null }).success).toBe(false)
   })
 
-  it('lets a cancel say it may only stop an own job, and only a boolean says so (fleetless#84)', () => {
+  it('lets a cancel say it may only stop an own job, and only a boolean says so', () => {
     // Absent is `false`, today's meaning: a user's cancel never carries the
     // key, so it must stay optional — unlike `job_id`, whose absence
     // would mean different things to different readers.

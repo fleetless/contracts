@@ -111,7 +111,7 @@ export const journalMixedExport = z.strictObject({
       }
     }
   })
-}).describe('JSON Schema consumers must also verify ordered C0/transition receipts, seal anchors, original v1 bytes, mirror coverage, standby and #844 copy inventory.')
+}).describe('JSON Schema consumers must also verify ordered C0/transition receipts, seal anchors, original v1 bytes, mirror coverage, standby and the copy inventory.')
 export type JournalMixedExport = z.infer<typeof journalMixedExport>
 
 const evidenceCommon = {

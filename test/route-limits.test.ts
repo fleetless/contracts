@@ -4,7 +4,7 @@ import { MCP_APP_PATHS } from '../src/index.js'
 import { ROUTES } from '../src/routes.js'
 
 /**
- * **The routes fleetless/fleetless#1418 put behind a limiter.** Each row says
+ * **The routes behind a limiter.** Each row says
  * `rateLimited`, names `rate_limited` among its errors (the one `apiError` a
  * token endpoint answers), and states its limit in its notes, so the generated
  * reference tells a caller what it meets.
@@ -26,7 +26,7 @@ const LIMITED = [
 
 const key = (r: { method: string; path: string }): string => `${r.method} ${r.path}`
 
-describe('the limits of fleetless/fleetless#1418', () => {
+describe('the route limits', () => {
   it.each(LIMITED)('%s is limited, says so and names the answer', (k) => {
     const row = ROUTES.find((r) => key(r) === k)
     expect(row, `${k} is not in the manifest`).toBeDefined()

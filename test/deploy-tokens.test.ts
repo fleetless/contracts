@@ -38,7 +38,7 @@ const token = {
 
 const key = (r: { method: string; path: string }) => `${r.method} ${r.path}`
 
-describe('deploy tokens (fleetless/fleetless#896)', () => {
+describe('deploy tokens', () => {
   it('the listing shape carries no value and no hash: a stray field fails it', () => {
     expect(deployToken.safeParse(token).success).toBe(true)
     expect(deployToken.safeParse({ ...token, token: `${DEPLOY_TOKEN_PREFIX}abc` }).success).toBe(false)

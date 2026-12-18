@@ -6,7 +6,7 @@ import { z } from 'zod'
  * billing period that waits for its payment (a declined card, 3-D Secure not
  * given). The cloud voids the open invoice of the change at Stripe, which
  * discards Stripe's pending update: nothing changes, nothing is charged. A
- * change counts only when its payment succeeded (fleetless/fleetless#1355).
+ * change counts only when its payment succeeded.
  */
 export const changeDiscardResponse = z.object({
   state: z.enum(['discarded', 'nothing_waiting']).meta({
@@ -23,6 +23,6 @@ export type ChangeDiscardResponse = z.infer<typeof changeDiscardResponse>
  */
 export const waitingChangeInvoice = z.string().regex(/^in_[A-Za-z0-9]+$/).nullable().meta({
   description:
-    'The open invoice of a change that waits for its payment; `null` when none waits (fleetless/fleetless#1355). An applied ' +
+    'The open invoice of a change that waits for its payment; `null` when none waits. An applied ' +
     'change whose SEPA debit still runs is an ordinary open invoice and not this.',
 })

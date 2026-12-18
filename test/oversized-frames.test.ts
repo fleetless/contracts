@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * fleetless/fleetless#1222: no bridge text frame over `BRIDGE_FRAME_MAX_BYTES`.
+ * No bridge text frame over `BRIDGE_FRAME_MAX_BYTES`.
  * The limit, the `datapoint_dropped` frame, `result_omitted` on the job
  * shapes, `rosGraph.omitted`, the datapoint health kind and `too_large`, and
  * the validation code.
@@ -229,7 +229,7 @@ describe('datapoint_large_message', () => {
   })
 })
 
-describe('result_omitted: not_kept (fleetless/fleetless#1487)', () => {
+describe('result_omitted: not_kept', () => {
   const update = {
     type: 'job_update',
     job_id: JOB,

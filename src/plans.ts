@@ -5,7 +5,7 @@ import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
 
 /**
- * The plan catalogue (fleetless/fleetless#1355, Stripe billing).
+ * The plan catalogue (Stripe billing).
  *
  * Four plans, cheapest first: `basic` (free, one robot), `plus` and `pro`
  * (priced per robot, 1 to `PLAN_ROBOTS_MAX` robots, no base fee) and
@@ -98,7 +98,7 @@ export type PlanLimits = z.infer<typeof planLimits>
  * to an external IdP), `hosted_logo` (a custom logo on the app's hosted
  * pages), `audit_export` (the audit log's CSV export) and `deploy_tokens` (an
  * owner may make tokens that save and publish a robot's configuration from
- * CI; fleetless/fleetless#896). The last five are Pro and Enterprise only.
+ * CI). The last five are Pro and Enterprise only.
  * A move below Pro revokes every live deploy token and turns the
  * others off; an upgrade revives no token.
  */
@@ -167,7 +167,7 @@ const HOUR_MS = 3_600_000
 const GB = 1_000_000_000
 
 /**
- * The catalogue (fleetless/fleetless#1355): Plus 19 € and Pro 29 € per
+ * The catalogue: Plus 19 € and Pro 29 € per
  * robot and month, yearly −15 % (193.80 € and 295.80 € per robot and year);
  * every limit but the robots per organization; OIDC, the hosted logo, deploy
  * tokens, the team two-factor rule and the audit export on Pro and
@@ -442,8 +442,8 @@ export type LimitsResponse = z.infer<typeof limitsResponse>
 
 /*
  * ---------------------------------------------------------------------------
- * The organization's plan (2026-10-02, fleetless/fleetless#103; Stripe since
- * fleetless/fleetless#1355).
+ * The organization's plan (2026-10-02; Stripe since
+ * 21.0.0).
  *
  * Everything above is the catalogue: the same four rows for every org. What
  * follows is one org's position in it — what it pays for, what it is using,
@@ -691,7 +691,7 @@ export type PlanChangeDecisionStatusResponse = z.infer<typeof planChangeDecision
 
 /**
  * An operator's per-org replacement of a catalogue limit: since
- * fleetless/fleetless#1355 only `asset_bytes_per_robot`, the goodwill
+ * Stripe billing only `asset_bytes_per_robot`, the goodwill
  * exception that no text communicates. A key present with `null`
  * clears an earlier override back to the plan's own number, so the value is
  * nullable as well as optional — omitted and `null` are two different

@@ -6,11 +6,11 @@ import type { ErrorCode } from '../errors.js'
 export type RouteMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export type RouteAudience = 'developer' | 'client' | 'internal'
 /**
- * `ops` (2026-10-02, fleetless/fleetless#103): a bearer token the operator
+ * `ops` (2026-10-02): a bearer token the operator
  * holds (`OPS_API_TOKEN`); never reachable through a public host.
  */
 /**
- * `developer_or_deploy_token` (fleetless/fleetless#896): a developer session,
+ * `developer_or_deploy_token`: a developer session,
  * or a deploy token (`fld_…`) naming the robot in the path. Four routes carry
  * it: the configuration draft's read and save, validate and publish. A deploy
  * token anywhere else meets the developer guard and answers `401 unauthorized`.

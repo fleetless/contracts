@@ -2,7 +2,7 @@
 import { formatBillingDate } from './billing.js'
 
 /**
- * **The day a message names for an instant** (fleetless/fleetless#1494). An
+ * **The day a message names for an instant**. An
  * end is exclusive: at `ends_at` a licence, a trial or the time an organization
  * is kept is over, so the last day, the one a message names, is the calendar
  * day of the instant just before it. A start names the day of the instant

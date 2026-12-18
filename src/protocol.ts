@@ -19,8 +19,8 @@ import { rosTypeName } from './common.js'
  * naming the bridge version to install, for a version below the window.
  *
  * **5 (2026-09-29):** a hard cut, not a window — protocols 2, 3 and 4 are
- * unsupported from this release on, with no sunset (André, 2026-09-29: "we
- * are still building up and need not take care"), so `PROTOCOL_VERSIONS`
+ * unsupported from this release on, with no sunset (decided 2026-09-29: the
+ * platform was still being built up), so `PROTOCOL_VERSIONS`
  * holds one entry. The bridge tracks every goal on a published action by
  * goal id — its own and anyone else's — and reports them through
  * `job_update`, which gains a required `origin` and `goal_id`: a goal it did
@@ -377,7 +377,7 @@ export type DatapointFrame = z.infer<typeof datapointFrame>
 
 /**
  * The bridge dropped a datapoint value because its `datapoint` frame would
- * have exceeded `BRIDGE_FRAME_MAX_BYTES` (fleetless/fleetless#1222).
+ * have exceeded `BRIDGE_FRAME_MAX_BYTES`.
  *
  * A value that large is a whole message — a map, a point cloud, an image —
  * exposed without a `field`. Sending it would close the robot's socket (the
@@ -388,7 +388,7 @@ export type DatapointFrame = z.infer<typeof datapointFrame>
  * the telemetry tier, never behind buffered history. The cloud shows it as
  * the datapoint's resource health (`state: 'too_large'`) when the dropped
  * value is the newest it has heard of, until a value captured after it
- * arrives (fleetless/fleetless#1301).
+ * arrives.
  *
  * Always sent; an older cloud ignores a frame type it does not know.
  * `reason` is an enum of one so a later reason is additive.
@@ -590,7 +590,7 @@ export type CloudInvoke = z.infer<typeof cloudInvoke>
  * goal's `CancelGoal` return code; the cloud answers its caller only from
  * that.
  *
- * `own_only` (fleetless#84) limits a cancel to a job the bridge started
+ * `own_only` limits a cancel to a job the bridge started
  * itself and holds. `true`: the bridge cancels the named job only if it is
  * its own; a `job_id` it does not hold, or holds as an external goal,
  * cancels **nothing** and is answered `goals: []`. The cloud sets it on the
@@ -903,7 +903,7 @@ export const SNAPSHOT_MAX_BYTES = 1_572_864 // 1.5 MiB, against a 2 MiB socket c
 
 /**
  * The largest a **text** frame from the bridge may be on the `/bridge`
- * socket: the serialised UTF-8 bytes of the whole frame (fleetless/fleetless#1222).
+ * socket: the serialised UTF-8 bytes of the whole frame.
  *
  * The same 2 MiB ceiling `SNAPSHOT_MAX_BYTES` keeps its margin to, and the
  * same failure: the cloud's `ws` enforces `MAX_WS_PAYLOAD_BYTES` before the

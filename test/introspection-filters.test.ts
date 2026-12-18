@@ -17,7 +17,7 @@ import {
   typesResponse,
 } from '../src/index.js'
 
-// fleetless/fleetless#897: filters, pages and a summary over the stored graph
+// Filters, pages and a summary over the stored graph
 // and types. A REST query string and an MCP argument object both parse here.
 
 const GRAPH = { topics: [{ name: '/arm/joint_states', types: ['sensor_msgs/msg/JointState'] }], services: [], actions: [], captured_at_ms: 1 }

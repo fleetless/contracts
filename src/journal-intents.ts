@@ -95,10 +95,10 @@ const branches = [
   captured('mcp_central_client.expire', z.strictObject(batch)),
   captured('console_interaction.expire', z.strictObject(batch)),
   captured('console_code.expire', z.strictObject(batch)),
-  // Expired app-user tokens (fleetless/fleetless#1418): invitations, verifications, resets, sign-in codes, two-factor
+  // Expired app-user tokens: invitations, verifications, resets, sign-in codes, two-factor
   // challenges and the password-failure ledger, a day after they were written at the earliest, per organization.
   captured('app_user_token.expire', z.strictObject({ ...org, ...batch })),
-  // Expired console and MCP sign-in codes of developers (fleetless/fleetless#1418), an address with no account
+  // Expired console and MCP sign-in codes of developers, an address with no account
   // included, a day after they were written at the earliest. They belong to no organization.
   captured('developer_login_code.expire', z.strictObject(batch)),
   plain('instance.serial_lock', serial),
@@ -106,7 +106,7 @@ const branches = [
   plain('instance.license_revoke', z.strictObject({ instance_id: uuid, license_id: uuid })),
   plain('instance.reporter_key_revoke', z.strictObject({ instance_id: uuid, reporter_key_id: uuid })),
   plain('instance.instance_key_revoke', z.strictObject({ instance_id: uuid, instance_key_binding_id: uuid, instance_key_binding_generation: positiveInteger })),
-  // Deploy tokens (fleetless/fleetless#896): a revoke (an Owner's, or a plan without deploy tokens), and a
+  // Deploy tokens: a revoke (an Owner's, or a plan without deploy tokens), and a
   // rotation, which ends the old value. A restore must not bring back a revoked token, nor the hash a rotation
   // replaced: the replay revokes a token that still carries `old_hash_generation`, so it fails closed.
   plain('deploy_token.revoke', z.strictObject({ ...org, token_id: uuid, reason: z.enum(['owner', 'plan']) })),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * **Writes `src/app-mail-html.ts` from the cloud's printer**
- * (fleetless/fleetless#1155). One pipe:
+ * **Writes `src/app-mail-html.ts` from the cloud's printer**.
+ * One pipe:
  *
  *     pnpm --dir <cloud> exec tsx scripts/print-app-mail-defaults.ts \
  *       | pnpm exec tsx scripts/write-app-mail-html.ts \

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The world every billing fixture is set in (fleetless/fleetless#1355). Northwind Robotics pays
+ * The world every billing fixture is set in. Northwind Robotics pays
  * for 4 Pro robots, monthly; the period runs from Dec 2, 2026 to Jan 2,
  * 2027; today is Dec 18, 2026, 15 of 31 days left. Every id, key and URL is
  * made up and obviously so: none of them names a real Stripe object.

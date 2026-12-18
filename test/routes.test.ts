@@ -104,13 +104,13 @@ describe('the route manifest', () => {
   })
 
   it('keeps internal entries to the sections where browser pages, machine hooks, the bridge and the operator live', () => {
-    // 'org' joined this set 2026-10-02 (fleetless/fleetless#103): the operator
+    // 'org' joined this set 2026-10-02: the operator
     // route `PATCH /api/admin/orgs/:id/plan` is internal audience, `auth: 'ops'`
     // — a machine credential nobody but the operator holds — and lives beside
     // the other org-plan routes rather than carving out a section of its own
     // for one entry.
-    // 'billing' joined this set 2026-10-04 (fleetless/fleetless#104): the
-    // payment provider's webhook (Stripe's since fleetless/fleetless#1355) is
+    // 'billing' joined this set 2026-10-04: the
+    // payment provider's webhook (Stripe's since 21.0.0) is
     // internal audience, `auth: 'none'` — a machine notification nobody but
     // the provider sends — and lives beside the other
     // billing routes rather than carving out a section of its own for one
@@ -147,9 +147,9 @@ describe('the route manifest', () => {
   it('writes notes the docs style check reads as what they are', () => {
     // The docs render every note onto `reference/api/routes`, and their style
     // check (`site/scripts/check-style.mjs`) reads `#` plus three to eight hex
-    // digits as a colour literal — `#103` was one — and a bare number set in
-    // bold or italics as a machine value outside mono. An issue is named as
-    // `fleetless/fleetless issue 103`, a number goes in code.
+    // digits as a colour literal, as an issue number once was, and a bare number
+    // set in bold or italics as a machine value outside mono. A number goes in
+    // code.
     for (const r of ROUTES) {
       const notes = r.notes ?? ''
       expect(notes, `${key(r)} has a # the docs read as a colour`).not.toMatch(/#[0-9a-f]{3,8}\b/i)
@@ -252,7 +252,7 @@ describe('the route manifest', () => {
   })
 
   /**
-   * **#98: developers sign in by emailed code or passkey, and no password
+   * **Developers sign in by emailed code or passkey, and no password
    * route is left.** A manifest that still listed one would make the cloud's
    * set-equality test demand a handler for a door that must not exist.
    */
@@ -616,7 +616,7 @@ describe('the app-user auth surface', () => {
    */
   const PUBLIC_CLIENT = [
     'POST /api/client/login',
-    // #98: the emailed code and the answer to a two-factor challenge. Both
+    // The emailed code and the answer to a two-factor challenge. Both
     // spend a credential a stranger could guess at, so both are limited.
     'POST /api/client/login/code',
     'POST /api/client/login/code/verify',
@@ -793,7 +793,7 @@ describe('the app-user auth surface', () => {
   })
 
   /**
-   * **Pinned whole, not with `toContain`** (fleetless/fleetless#1155). The
+   * **Pinned whole, not with `toContain`**. The
    * cloud began answering this route with `429` and two `503`s while the entry
    * still said `rateLimited: false` and listed neither, and nothing here could
    * see it: a manifest test checks that a declared code exists, never that a
@@ -1302,8 +1302,8 @@ describe('the per-app OIDC surface', () => {
  *
  * Eleven rows: eight under the app's own MCP server — the transport's three
  * verbs, its two discovery documents and its three OAuth endpoints — and three
- * under `/api/client/mcp`, which is the app's half of the delegated consent
- *. The cloud registers exactly these, and its
+ * under `/api/client/mcp`, which is the app's half of the delegated consent.
+ * The cloud registers exactly these, and its
  * `route-manifest.test.ts` asserts set equality with `ROUTES` in both
  * directions.
  *
@@ -1541,7 +1541,7 @@ describe('the per-app MCP surface', () => {
     const r = ROUTES.find((x) => key(x) === `GET ${APP_PATHS.authorize}`)!
     expect(r.status, 'the authorize route answers a redirect on the happy path').toBe(302)
     expect(r.response, 'a 302 carries no body').toBeNull()
-    // #98: an unset `mcp_login_url` falls back to the hosted sign-in, so the
+    // An unset `mcp_login_url` falls back to the hosted sign-in, so the
     // `409 target_state_conflict` for a missing URL is gone.
     expect([...r.errors].sort()).toEqual(['not_found', 'rate_limited'])
     expect(r.notes ?? '', 'the row does not name the hosted fallback').toContain('/app/:appIdentifier/mcp/:interaction')
@@ -1553,7 +1553,7 @@ describe('the per-app MCP surface', () => {
   })
 
   /**
-   * **The token row lists the limiter's code only (#1418), and that is a claim.**
+   * **The token row lists the limiter's code only, and that is a claim.**
    * Every other refusal it makes is RFC 6749 §5.2's flat shape, the app-level
    * ones included — so the row has to say so, or a reader cannot tell a
    * deliberate silence from a row somebody forgot to fill in. This is the pair
@@ -2194,7 +2194,7 @@ describe('the robot-detail routes phase 4 adds', () => {
   })
 })
 
-describe('the Fleetless-hosted app pages (#98)', () => {
+describe('the Fleetless-hosted app pages', () => {
   const HOSTED = [
     'GET /logo', 'GET /mcp/:interaction', 'POST /mcp/:interaction/password', 'POST /mcp/:interaction/code',
     'POST /mcp/:interaction/code/verify', 'POST /mcp/:interaction/consent', 'POST /two-factor',
@@ -2228,7 +2228,7 @@ describe('the Fleetless-hosted app pages (#98)', () => {
   })
 })
 
-describe("the organization's plan routes (2026-10-02, fleetless/fleetless#103)", () => {
+describe("the organization's plan routes (2026-10-02)", () => {
   it('reads, changes and cancels the plan with the right auth and response shapes', () => {
     const r = (m: string, p: string) => ROUTES.find((x) => x.method === m && x.path === p)
     expect(r('GET', '/api/org/plan')?.response).toBe(orgPlan)
@@ -2252,7 +2252,7 @@ describe("the organization's plan routes (2026-10-02, fleetless/fleetless#103)",
   })
 })
 
-describe('billing through Stripe (fleetless/fleetless#1355)', () => {
+describe('billing through Stripe', () => {
   const r = (k: string) => {
     const route = ROUTES.find((x) => key(x) === k)
     if (!route) throw new Error(`No route ${k}`)
@@ -2458,7 +2458,7 @@ describe('billing through Stripe (fleetless/fleetless#1355)', () => {
   })
 })
 
-describe('the slug rename during the history migration (2026-10-05, fleetless/fleetless#185)', () => {
+describe('the slug rename during the history migration (2026-10-05)', () => {
   it('can refuse while recorded history is migrating, and no longer claims to rewrite history rows', () => {
     const rename = ROUTES.find((r) => key(r) === 'POST /api/robots/:id/config/rename-slug')!
     expect(rename.errors).toContain('history_migrating')

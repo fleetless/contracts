@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * **The first start of a self-hosted installation** (fleetless/fleetless#1494):
+ * **The first start of a self-hosted installation**:
  * the setup page of the sign-in portal, and the page with the licence text
  * the image carries. While no owner exists, every address of the console and
  * the portal leads to `/setup`; the licence text's page is the one that opens

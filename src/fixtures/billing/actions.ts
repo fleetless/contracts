@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Every billing request and answer of fleetless/fleetless#1355 in the fixtures'
+ * Every billing request and answer of Stripe billing in the fixtures'
  * world, with amounts as Stripe would preview them: Pro at 29 € and Plus at
  * 19 € per robot and month, 15 of 31 days left, 19 % German VAT unless the
  * fixture says otherwise. Each C.4 display is built with `c4Declaration`, so

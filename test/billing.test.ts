@@ -138,7 +138,7 @@ describe('tax', () => {
   })
 })
 
-describe('the C.4 sentences (fleetless/fleetless#1168, #1355)', () => {
+describe('the C.4 sentences', () => {
   const values = (over: Partial<C4Values>): C4Values => ({
     org: ORG, plan: 'pro', robots: 5, current_robots: 4, cycle: 'monthly', due_today_gross_cents: 1670, period_gross_cents: 17255, from: '2027-01-02', ...over,
   })

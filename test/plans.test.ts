@@ -34,7 +34,7 @@ import { billingFixtures } from '../src/index.js'
 const HOUR_MS = 3_600_000
 const GB = 1_000_000_000
 
-describe('the plan catalogue per robot (fleetless/fleetless#1355)', () => {
+describe('the plan catalogue per robot', () => {
   it('limits per organization; the robots are the most a plan sells', () => {
     expect(PLANS.basic.limits).toEqual({
       seats: 1, robots: 1, apps: 1, app_users: 10, live_video_ms_per_month: 10 * HOUR_MS, asset_bytes_per_robot: GB, history_days: 7, collection_bytes: GB,

@@ -9,6 +9,11 @@ version.
 
 ## [Unreleased]
 
+### Changed
+
+- Schema descriptions and route notes no longer cite issues that readers of
+  this repository cannot open. Nothing on the wire changes.
+
 ## [24.4.0] — 2026-12-18
 
 ### Added
@@ -96,7 +101,7 @@ version.
 
 ### Added
 
-- **The License page** (fleetless/fleetless#1494): the page of the
+- **The License page**: the page of the
   Installation area where an `admin` of a self-hosted installation sees what
   it is licensed for and uploads a licence file. `LICENCE_ROUTES` lists its
   two routes, apart from `ROUTES` and `INSTALLATION_ROUTES`; our cloud has
@@ -133,7 +138,7 @@ version.
 
 ### Added
 
-- **The Installation area** (fleetless/fleetless#1494): the part of the console
+- **The Installation area**: the part of the console
   that belongs to the installation and opens only with a passkey. Its routes
   take a session of their own, `Authorization: Bearer flis_…`, and are listed
   in `INSTALLATION_ROUTES`, apart from `ROUTES`.
@@ -166,7 +171,7 @@ version.
 
 ### Added
 
-- **`GET /api/org/capabilities`** (fleetless/fleetless#1494): what the caller's
+- **`GET /api/org/capabilities`**: what the caller's
   organization can do on this installation. Every signed-in member reads it,
   and it answers `orgCapabilities`:
   - `edition` is `community`, `licensed` or `cloud`. `tier` (`id` and `name`)
@@ -240,7 +245,7 @@ version.
 ### Removed
 
 - **Breaking:** `usdCentsFromEurCents`, which converted euro prices to dollars
-  for the price list before 7.0.0 (fleetless/fleetless#1355). 7.0.0 removed the
+  for the price list before 7.0.0. 7.0.0 removed the
   dollar prices, and nothing has called it since. No wire shape, route or
   artifact changes. `planCurrency` keeps `usd`, because recorded amounts still
   carry it.
@@ -249,7 +254,7 @@ version.
 
 ### Added
 
-- **Fleetless Academic** (fleetless/fleetless#1458): Pro's features with
+- **Fleetless Academic**: Pro's features with
   `ACADEMIC_ROBOTS` (3) robots, free of charge, for 12 months, for an
   organization on Basic whose owner signs in with the address of a research
   institution. Seven routes, owner tier but for the read, each write refused
@@ -331,7 +336,7 @@ version.
 
 ### Added
 
-- **`result_omitted.reason: 'not_kept'`** (fleetless/fleetless#1487): the
+- **`result_omitted.reason: 'not_kept'`**: the
   bridge restarted after the goal ended, and the action server no longer had
   its result. The bridge reports the end it stored (`succeeded`, `cancelled`,
   or `failed` with `action_failed`) beside a `null` result. `resultOmitted` is
@@ -343,26 +348,26 @@ version.
 
 ### Added
 
-- **`GET /api/billing/adaptive-pricing`** (fleetless/fleetless#1474): whether
+- **`GET /api/billing/adaptive-pricing`**: whether
   the owner's purchase now may offer Stripe's Adaptive Pricing. Owner tier;
   answers `adaptivePricingResponse` (`{ adaptive_pricing: boolean }`), `true`
   only while the cloud's switch is on and the console's own server names a
   buyer country outside the EU and the EEA.
-- **`BUYER_COUNTRY_HEADER`** (fleetless/fleetless#1474):
+- **`BUYER_COUNTRY_HEADER`**:
   `fleetless-buyer-country`, the buyer's country that only the console's
   server sends, from Cloudflare's `CF-IPCountry`. The cloud ignores it on a
   request that carries `X-Forwarded-Host`, so a call through `api.` offers no
   Adaptive Pricing.
-- **`payload_too_large`** (fleetless/fleetless#1474): `413`, answered by the
+- **`payload_too_large`**: `413`, answered by the
   console's own server on the checkout it forwards to the cloud, for a body
   above 16 KiB, before the cloud is called.
-- **`cloud_unreachable`** (fleetless/fleetless#1474): `502`, answered by the
+- **`cloud_unreachable`**: `502`, answered by the
   console's own server on both routes it forwards to the cloud, when the cloud
   did not answer within 15 s.
 
 ### Changed
 
-- **`POST /api/billing/checkout/session`** (fleetless/fleetless#1474): the
+- **`POST /api/billing/checkout/session`**: the
   session states `adaptive_pricing.enabled` by the same rule as
   `GET /api/billing/adaptive-pricing`.
 
@@ -370,13 +375,13 @@ version.
 
 ### Added
 
-- **`POST /api/billing/change/discard`** (fleetless/fleetless#1355): a change
+- **`POST /api/billing/change/discard`**: a change
   of robots, plan or billing period counts only when its payment succeeded.
   When the charge is declined, or 3-D Secure fails or is cancelled, the
   console discards the waiting change; the cloud voids its open invoice at
   Stripe, which discards Stripe's pending update. Owner tier; answers
   `changeDiscardResponse` (`discarded` or `nothing_waiting`).
-- **`billingView.waiting_change_invoice`** (fleetless/fleetless#1355): the
+- **`billingView.waiting_change_invoice`**: the
   open invoice of a change that waits for its payment, or `null` when none
   waits. An applied change whose SEPA debit still runs is an ordinary open
   invoice and not this. Fixtures `view.changeWaiting` and
@@ -384,8 +389,8 @@ version.
 
 ### Changed
 
-- **A waiting change no longer refuses the next one**
-  (fleetless/fleetless#1355): the robots and plan previews and changes drop
+- **A waiting change no longer refuses the next one**:
+  the robots and plan previews and changes drop
   `one_change_at_a_time` for a change that waits for its payment; the new
   change replaces it. The rule stays for its other cases.
 
@@ -393,21 +398,21 @@ version.
 
 ### Added
 
-- **`app_user_token.expire`, a deletion journal kind** (fleetless/fleetless#1418):
+- **`app_user_token.expire`, a deletion journal kind**:
   the cloud's sweep of expired app-user tokens (invitations, verifications,
   resets, sign-in codes, two-factor challenges and the password-failure
   ledger) journals each batch per organization, as `oidc_interaction.expire`
   does. Its manifest names `uuid_row` members of the new table value
   `app_user_tokens`.
-- **`developer_login_code.expire`, a deletion journal kind**
-  (fleetless/fleetless#1418): the cloud's sweep of expired console and MCP
+- **`developer_login_code.expire`, a deletion journal kind**:
+  the cloud's sweep of expired console and MCP
   sign-in codes journals each batch, as `console_code.expire` does, in the
   `console_oauth` scope with no organization. Its manifest names `uuid_row`
   members of the new table value `developer_login_codes`.
 
 ### Changed
 
-- **Limits on eight more routes** (fleetless/fleetless#1418). `POST /mcp`
+- **Limits on eight more routes**. `POST /mcp`
   and `POST /mcp/:appIdentifier`, the three OAuth authorize routes, the three
   OAuth token routes and the `/realtime` and `/bridge` upgrades now say
   `rateLimited: true`, name `rate_limited` among their errors, and state the
@@ -420,7 +425,7 @@ version.
   envelope, as `register` already did. On `/bridge` a frame past its type's budget is read later, not
   dropped, and a frame of a type the cloud does not know is ignored on a
   budget of its own.
-- **`POST /api/client/login`'s note** (fleetless/fleetless#1418): ten wrong
+- **`POST /api/client/login`'s note**: ten wrong
   passwords in an hour, or thirty in a day, pause an account's password
   sign-in; the answer stays `401 invalid_credentials`, for the right password
   too, until the window empties or a reset or password change ends it. Every
@@ -428,10 +433,10 @@ version.
   An address with no account has a budget of its own, kept under a keyed hash
   of the address, so each count reads only its own address's or account's
   attempts.
-- **`rate_limited` says when in the header too** (fleetless/fleetless#1418):
+- **`rate_limited` says when in the header too**:
   where its details carry `retry_after_ms`, a `Retry-After` header carries
   the same wait in whole seconds, rounded up.
-- **`GET /healthz`'s note** (fleetless/fleetless#1418): the body names the
+- **`GET /healthz`'s note**: the body names the
   database only among the dependencies, and an Enterprise instance leaves out
   the release (`environment`, `version`, `commit`); the probes run at most
   once every 5 seconds.
@@ -440,7 +445,7 @@ version.
 
 ### Added
 
-- **`isoDateTime()`** (fleetless/fleetless#1386). The UTC timestamp schema of
+- **`isoDateTime()`**. The UTC timestamp schema of
   every timestamp field without a fixed precision: `format: date-time`, `Z`
   required, seconds and fractional seconds optional. It accepts what
   `z.iso.datetime()` accepted up to zod 4.4, so `2026-12-04T10:00Z` stays valid
@@ -448,7 +453,7 @@ version.
 
 ### Changed
 
-- **zod 4.6.7** (fleetless/fleetless#1386). Dependency update: the package
+- **zod 4.6.7**. Dependency update: the package
   requires zod `^4.6.7`. A project with zod of its own updates it to 4.6.7 as
   well, so that one copy is installed; with two, its type check can run out of
   memory. **Breaking (major):** some values change with it.
@@ -484,8 +489,8 @@ version.
 
 ### Fixed
 
-- **`GET /api/audit` names the one detail the org does not read**
-  (fleetless/fleetless#1355). A cancellation reason the owner typed
+- **`GET /api/audit` names the one detail the org does not read**.
+  A cancellation reason the owner typed
   (`billing.canceled`, `details.reason`) is withheld from every read the org
   makes; only Fleetless reads it. Everything else still comes back as the
   call site wrote it. The route note and the doc comments on
@@ -497,7 +502,7 @@ version.
 ### Fixed
 
 - **`DELETE /api/org/plan/change` and `downgrade_scheduled` say when a
-  dated downgrade is refused** (fleetless/fleetless#1355). A dated
+  dated downgrade is refused**. A dated
   `downgrade` (one stored before Stripe) is withdrawn as before while it is
   neither due nor partly applied; one that is due or partly applied is being
   applied and answers `409 target_state_conflict` with rule
@@ -508,7 +513,7 @@ version.
 
 ## [21.0.0] — 2026-12-03
 
-Billing moves from Mollie to Stripe (fleetless/fleetless#1355). Breaking
+Billing moves from Mollie to Stripe. Breaking
 (major): plans are priced per robot, Stripe computes every amount, and every
 Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
@@ -761,7 +766,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **Deploy tokens** (fleetless/fleetless#896). A CI job or a deploy script
+- **Deploy tokens**. A CI job or a deploy script
   saves and publishes a robot's `fleetless.yaml` without a person's session.
   `deployToken` is the metadata every developer may list (`robot_ids`,
   `expires_at`, `last_used_at`, `revoked_at`, `revoked_reason`); it is strict
@@ -782,7 +787,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   stores nothing. It answers `configValidateResponse`
   (`{ doc, issues, publishable }`), and, as a draft save does, first reads
   the message types the source names and the cloud lacks, saying so in an
-  optional `type_fetch` (`configDraftTypeFetch`, fleetless/fleetless#898).
+  optional `type_fetch` (`configDraftTypeFetch`).
 - **`configAuthor.kind`**, optional: `member` or `deploy_token`. Absent means
   a member. For a token, `id` and `name` are the token's.
 - **`validationIssue` describes its fields**: `path`, `slug`, `code`,
@@ -812,7 +817,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **`type_fetch` on a draft answer** (fleetless/fleetless#898).
+- **`type_fetch` on a draft answer**.
   `configDraftResponse` gains an optional `type_fetch`
   (`configDraftTypeFetch`): `fetched`, `unresolved` and `pending` list the
   message types the draft names that the cloud had not stored, by what the
@@ -823,7 +828,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 ### Changed
 
 - **`bridgeFailsafeWatchdog`'s `self_test` covers publishers that were not
-  ready** (fleetless/fleetless#1124). The `reason` and `lateness_ms`
+  ready**. The `reason` and `lateness_ms`
   descriptions add a failsafe process that did not get its publishers ready
   within 20 s, and `state`'s `ok` says it got them ready. Text only; no shape
   changed.
@@ -837,7 +842,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **Overview settings per robot** (fleetless/fleetless#1336).
+- **Overview settings per robot**.
   `GET /api/robots/:id/overview-settings` and
   `PATCH /api/robots/:id/overview-settings` read and change what the
   Console's Overview of a robot shows, once for the whole organization:
@@ -846,7 +851,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   `patchRobotOverviewSettingsRequest` (every key optional, strict). Slugs are
   not checked against the published configuration, so an unpublished one is
   kept.
-- **Built-in alerts on `bridge_state`** (fleetless/fleetless#1336).
+- **Built-in alerts on `bridge_state`**.
   `datapointAlertRow` gains `built_in` and `field`, and
   `orgFiringAlertsResponse` with it. Every robot has two built-in alerts on
   `bridge_state`, defined by the cloud and not by the configuration: "Robot
@@ -861,20 +866,20 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **`LATEST_BRIDGE_VERSION` is 6.6.4** (fleetless/fleetless#1222), the newest
+- **`LATEST_BRIDGE_VERSION` is 6.6.4**, the newest
   bridge. Its failsafe goes out from a process of its own (6.6.2). A value too
   large to send no longer holds back the report of a newer one (6.6.4).
   Protocol stays 5.
 
 ### Fixed
 
-- **`configState.applied_version` names its exception**
-  (fleetless/fleetless#1302). While a version that changes what the robot acts
+- **`configState.applied_version` names its exception**.
+  While a version that changes what the robot acts
   on is pending, it is the version the bridge last reported. A later
   cloud-only version does not count as running before the robot has applied
   the one ahead of it. Description only; no shape changed.
-- **`TERMS_VERSION` and `DPA_VERSION` say they are the first versions**
-  (fleetless/fleetless#1322). They name Terms 1.0 and DPA 1.0, effective
+- **`TERMS_VERSION` and `DPA_VERSION` say they are the first versions**.
+  They name Terms 1.0 and DPA 1.0, effective
   1 November 2026, not the current versions; the cloud names those, and each
   stored acceptance carries its own reference. Comment only; no value changed.
 
@@ -882,7 +887,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Fixed
 
-- **The default app-mail wording** (fleetless/fleetless#1322).
+- **The default app-mail wording**.
   `DEFAULT_MAIL_TEMPLATES.invite` says "The invitation is from
   {{ org.name }}. Accept it to join {{ app.name }} as {{ role.name }}."
   instead of "{{ org.name }} has invited you to {{ app.name }} as
@@ -898,8 +903,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **`legal_acceptance_required`, a refusal the cloud already answered**
-  (fleetless/fleetless#1291). `403`: an Owner must accept the current Terms
+- **`legal_acceptance_required`, a refusal the cloud already answered**.
+  `403`: an Owner must accept the current Terms
   first. Listed on `POST /api/billing/checkout`,
   `POST /api/billing/intents/:id/display` and `/confirm`,
   `POST /api/billing/change`, `POST /api/org/plan/change/prepare`,
@@ -911,7 +916,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   on the checkout, `support_read_only` on `PATCH /api/billing/details`, and
   `plan_limit`, `forbidden`, `support_forbidden` and `support_read_only` on
   `POST /api/org/invitations`.
-- **Introspection answers narrow questions** (fleetless/fleetless#897). All
+- **Introspection answers narrow questions**. All
   of it is additive: a read without parameters answers what it answered
   before.
   - `introspectionQuery` on `GET /api/robots/:id/introspection`: `prefix`,
@@ -938,17 +943,17 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Fixed
 
-- **The billing-details and checkout routes name their `400` rules**
-  (fleetless/fleetless#1291). The notes of `PATCH /api/billing/details` name
-  `placeholder` (a name or address field that is only dashes, dots or spaces,
-  #1263), `company_only` and `too_big` at `vat_id`; those of
+- **The billing-details and checkout routes name their `400` rules**.
+  The notes of `PATCH /api/billing/details` name
+  `placeholder` (a name or address field that is only dashes, dots or spaces),
+  `company_only` and `too_big` at `vat_id`; those of
   `POST /api/billing/checkout` name `placeholder`, and `pro_only` and
   `retired` at `addons`, and say that its country rules answer `rule: custom`
   with the rule's name in `message`. The checkout and checkout-draft notes now
   say that only a body the schema accepts is kept as the draft. Notes only: no
   schema changes.
-- **`configState.applied_version` says what it counts**
-  (fleetless/fleetless#1302). It is the newest published version the robot
+- **`configState.applied_version` says what it counts**.
+  It is the newest published version the robot
   runs: the version its bridge last reported applied, or a later one that
   changed only fields the cloud acts on, such as a chart, an alert or a role.
   It had no description, and the cloud answered the bridge's report alone, so
@@ -959,7 +964,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **The bridge says whether its failsafe still holds** (fleetless/fleetless#1124).
+- **The bridge says whether its failsafe still holds**.
   A publisher's `failsafe` goes out at most 10 ms after its `timeout_ms`; a
   bridge that cannot promise that takes no publishes. All additive; **the
   protocol stays 5.**
@@ -979,7 +984,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **A live start the robot refuses ends with a reason** (fleetless/fleetless#1126).
+- **A live start the robot refuses ends with a reason**.
   The first viewer used to sit in a room nobody published into; a later one
   got the robot's own error text. All additive; **the protocol stays 5.**
   - `liveSessionEndReason` gains `start_refused`: the robot refused to start
@@ -1007,15 +1012,15 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **`ROBOT_DATAPOINT_FIELDS`** (fleetless/fleetless#1262): the datapoint fields
+- **`ROBOT_DATAPOINT_FIELDS`**: the datapoint fields
   the bridge acts on, as sorted schema paths: `field`, `low_bandwidth`,
   `numeric.offset`, `numeric.scale`, `rate_throttle_hz`, `retention.enabled`,
   `retention.max_buffer_values`, `topic`, `type`. A publish that changes one of
   them is pushed to the robot. In `constants.json` for the bridge, whose suite
   checks the list against what its config apply reads, as the cloud's checks
   it against what a publish pushes. Additive; no shape changes.
-- **`introspectionResponse` says how the types of a snapshot were read**
-  (fleetless/fleetless#1221). A refresh now reads the graph and then the
+- **`introspectionResponse` says how the types of a snapshot were read**.
+  A refresh now reads the graph and then the
   definition of every type the graph and the robot's configuration name, and
   replaces the stored definitions with what the robot returned. Three
   optional fields report it: `bridge_version` (the bridge version the graph
@@ -1026,7 +1031,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **`LATEST_BRIDGE_VERSION` is 6.6.0** (fleetless/fleetless#1222): the bridge
+- **`LATEST_BRIDGE_VERSION` is 6.6.0**: the bridge
   that reports an oversized frame instead of reconnecting. Protocol stays 5.
 - **`retention.enabled` and `retention.max_buffer_values` say what the robot
   does with them.** `enabled` also switches the robot's buffer: with it off,
@@ -1038,8 +1043,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Fixed
 
-- **`result` on a job and a job run says what it carries**
-  (fleetless/fleetless#1220). It said `null` for every job that did not
+- **`result` on a job and a job run says what it carries**.
+  It said `null` for every job that did not
   succeed; the bridge sends an action's result on `failed` and `cancelled`
   too, and the cloud keeps it. The description now says so, and that it is
   `null` while running, when nothing was returned, and when the result was
@@ -1050,7 +1055,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 ### Changed
 
 - **BREAKING: a payment-method change takes no method; Mollie's page offers
-  them** (fleetless/fleetless#1196). `paymentMethodChangeRequest` is
+  them**. `paymentMethodChangeRequest` is
   `{ operation_key }` only and stays strict, so a body that still sends
   `method` is refused `400 validation_error` (`unrecognized_keys`). The
   payer chooses card, PayPal or Apple Pay on Mollie's page, and the method
@@ -1066,7 +1071,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **No bridge text frame over 1.5 MiB** (fleetless/fleetless#1222). The cloud
+- **No bridge text frame over 1.5 MiB**. The cloud
   closes the robot's socket at 2 MiB (1009), and the bridge reconnected into
   the same frame: a whole map as a datapoint, an action's map as its result or
   a huge graph kept a robot offline. All additive; **the protocol stays 5.**
@@ -1098,7 +1103,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **MCP clients by Client ID Metadata Document** (fleetless/fleetless#1218).
+- **MCP clients by Client ID Metadata Document**.
   Both MCP authorization servers accept a `client_id` that is the HTTPS URL
   of the client's metadata document, beside dynamic registration:
   - `authorizationServerMetadata` gains
@@ -1116,8 +1121,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **BREAKING: `vies_unavailable` says which side of VIES was down**
-  (fleetless/fleetless#1181). A new `viesOutage` is
+- **BREAKING: `vies_unavailable` says which side of VIES was down**.
+  A new `viesOutage` is
   `{ scope: 'member_state' | 'vies', country }`: `member_state` when the VAT
   register of `country` does not answer VIES, `vies` when VIES itself does
   not. `country` is the billing address's country, so Greece is `GR`, never
@@ -1141,8 +1146,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **BREAKING: a payment-method change starts a payment**
-  (fleetless/fleetless#1185). `POST /api/billing/payment-method` answers
+- **BREAKING: a payment-method change starts a payment**.
+  `POST /api/billing/payment-method` answers
   operation `mandate_setup` in `payment_started` with a hosted payment of
   0.00: redirect to its `checkout_url`. `checkoutResponse`, `purchaseIntent`,
   `purchaseIntentPaymentStarted` and `purchaseIntentResponse` admit
@@ -1180,8 +1185,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **`billingAccount.current_price`** (`GET /api/billing`,
-  fleetless/fleetless#1175): what one period of the current plan costs the
+- **`billingAccount.current_price`** (`GET /api/billing`):
+  what one period of the current plan costs the
   organization, `{ net_cents }`, at the price it agreed. The catalogue price
   and the agreed price differ once the catalogue changes, so a consumer shows
   this as the price of a billed organization and never reads it off `PLANS`.
@@ -1190,7 +1195,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **The plan catalogue** (fleetless/fleetless#1175). `PLANS` keeps its shape
+- **The plan catalogue**. `PLANS` keeps its shape
   and changes its values. Pro holds ten robots, ten apps, fifteen developer
   seats, 500 app users and 500 hours of live video a month
   (`live_video_ms_per_month` 1,800,000,000). Plus holds five seats and 100
@@ -1210,8 +1215,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **BREAKING: one consent sentence and one button label per C.4 action**
-  (fleetless/fleetless#1168). `billingDecisionSnapshot.declaration` gains a
+- **BREAKING: one consent sentence and one button label per C.4 action**.
+  `billingDecisionSnapshot.declaration` gains a
   required `action_label`, and `text_id` is one of `C4_TEXT_IDS`, one per
   action in `C4_ACTIONS`: `checkout` (`Pay 34,51 € with Mollie`),
   `pay_and_switch` (`Pay 95 € and switch`), `switch` (`Switch to Pro`),
@@ -1256,8 +1261,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 - **`GET /api/billing/checkout-draft`** (Owner tier) answers
   `checkoutDraftResponse`: the last checkout start's body as `draft`, or else
-  the org's earlier billing details as `prefill`, or both `null`
-  (fleetless/fleetless#1168).
+  the org's earlier billing details as `prefill`, or both `null`.
 - `formatEur(cents)`: money as the console writes it, `34,51 €` and `29 €`.
 - `c4ActionOf(snapshot, from?)` and `c4Declaration(action, values)`, with
   the types `C4Action`, `C4TextId`, `C4DeclarationText`,
@@ -1274,8 +1278,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **`plan_purchase_closed`, and `paid_plans` on the org's plan**
-  (fleetless/fleetless#1163). A cloud can sell paid plans only to the
+- **`plan_purchase_closed`, and `paid_plans` on the org's plan**.
+  A cloud can sell paid plans only to the
   organizations Fleetless has unlocked for them. A new `403` code,
   `plan_purchase_closed`, is listed on the six routes that refuse an org
   that is not unlocked: `POST /api/billing/checkout`,
@@ -1296,8 +1300,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **The default app mails carry an HTML part with the app's brand**
-  (fleetless/fleetless#1155). `DEFAULT_MAIL_TEMPLATES[kind].html` is a
+- **The default app mails carry an HTML part with the app's brand**.
+  `DEFAULT_MAIL_TEMPLATES[kind].html` is a
   string now, typed `string` and no longer `null`: a Liquid template that
   lays out the same words as the text part, with the app's name, logo or
   initials and accent at the head, as the hosted pages show them, and under
@@ -1317,8 +1321,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
   `app.logo_shape` (`square`, `wide` or null). Sixteen in all. A consumer
   that checks a template against the list accepts them; one that typed
   `html` as `null` reads a string.
-- **The logo upload declares its 429 and 503**
-  (fleetless/fleetless#1155). `PUT /api/apps/:id/auth-config/logo` is
+- **The logo upload declares its 429 and 503**.
+  `PUT /api/apps/:id/auth-config/logo` is
   `rateLimited: true` and lists `rate_limited` and a new code,
   `logo_draw_unavailable`. The cloud now draws each uploaded logo once into
   the small picture the app's mails show; uploads are limited per
@@ -1333,8 +1337,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Changed
 
-- **A hardware encoder takes no camera of odd size**
-  (fleetless/fleetless#1143). With `live.encoder` present and not
+- **A hardware encoder takes no camera of odd size**.
+  With `live.encoder` present and not
   `software`, `robotConfigDoc` refuses every camera whose `width` or `height`
   is odd, passthrough cameras included: one issue per odd key, at
   `cameras.<slug>.width` or `cameras.<slug>.height`, with zod's `custom` code
@@ -1360,7 +1364,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **`passthrough` on the RTSP camera source** (fleetless/fleetless#1117).
+- **`passthrough` on the RTSP camera source**.
   `cameraSource`'s `rtsp` member takes an optional boolean `passthrough`.
   With `true` the bridge forwards the camera's H.264 to live viewers and
   neither decodes nor encodes the live video; absent means `false`, today's
@@ -1378,7 +1382,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 - The description of `low_bandwidth.camera: reduce` names its exception: a
   passthrough stream is not encoded by the bridge, so it ends as under
   `stop`. `camera_bitrate_kbps` and `passthrough` say the same.
-- **`live.encoder`** (fleetless/fleetless#894). An optional key of the `live`
+- **`live.encoder`**. An optional key of the `live`
   section that names what encodes live video on the robot: `software` (the
   bridge's own encoder on the CPU, as before), `auto`, `nvenc`, `vaapi` or
   `v4l2`. Every value but `software` sends H.264 from a hardware encoder and
@@ -1395,8 +1399,8 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **The `live` section of the configuration document**
-  (fleetless/fleetless#1115). `robotConfigDoc.live` is optional and strict;
+- **The `live` section of the configuration document**.
+  `robotConfigDoc.live` is optional and strict;
   its one key, `max_packet_bytes`, is an optional integer from 576 to 1350:
   the largest RTP packet the bridge sends, before SRTP, retransmissions
   included. 1350 is the ceiling because the bridge's SRTP library protects
@@ -1411,7 +1415,7 @@ Mollie and Lexware route and shape is gone. `constants.json` is unchanged.
 
 ### Added
 
-- **Deletion journal: the waiting list** (fleetless/fleetless#1082). Two
+- **Deletion journal: the waiting list**. Two
   intent kinds under a new manifest scope `waitlist`, which has no
   organization:
   - `waitlist.retention`, a cutoff sweep with batch-only ids like

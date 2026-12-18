@@ -54,7 +54,7 @@ const DEVELOPER_GUARD = ['unauthorized', 'token_expired', 'token_revoked'] as co
 
 /**
  * **What the four configuration routes a deploy token reaches add to the
- * developer guard** (fleetless/fleetless#896): a token's own requests are
+ * developer guard**: a token's own requests are
  * rate limited per token (60 a minute over the four, 10 publishes a minute),
  * and a refusal carries `Retry-After`. The token's other refusals are the
  * developer guard's codes: unknown, rotated away or revoked `token_revoked`,
@@ -69,8 +69,8 @@ const DEPLOY_TOKEN_ID: RouteParam = {
 
 /**
  * The billing section's shorthand for the two refusals that come from
- * billing's own infrastructure rather than from what the caller sent
- * (fleetless/fleetless#1355): `BILLING_OFF` is no working Stripe key,
+ * billing's own infrastructure rather than from what the caller sent:
+ * `BILLING_OFF` is no working Stripe key,
  * `STRIPE` is Stripe itself not answering. Every billing route that calls
  * Stripe lists them; a route that only reads the mirror lists neither.
  */

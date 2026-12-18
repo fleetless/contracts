@@ -54,14 +54,14 @@ export type JobOrigin = z.infer<typeof jobOrigin>
 /**
  * Why a job's `result` is `null` although the robot had one, by `reason`.
  *
- * `too_large` (fleetless/fleetless#1222): the bridge never sends a text frame
+ * `too_large`: the bridge never sends a text frame
  * over `BRIDGE_FRAME_MAX_BYTES` — the cloud closes the robot's socket at
  * 2 MiB, and the bridge would reconnect into the same frame. An action or
  * service whose result is larger (a map, a point cloud) therefore ends with
  * its state unchanged and this beside a `null` result. The bridge keeps
  * nothing it did not send: there is no later way to fetch the result.
  *
- * `not_kept` (fleetless/fleetless#1487): the bridge restarted after the goal
+ * `not_kept`: the bridge restarted after the goal
  * ended, and the action server no longer had its result. The bridge stores
  * only how a goal ended, not its result, so it reports that end with a `null`
  * result. It never had the result in hand, so there are no sizes.

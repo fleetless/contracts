@@ -748,7 +748,7 @@ export type MailTemplateKind = z.infer<typeof mailTemplateKind>
  * `role.name` is the display name of the organization role the invitee will
  * hold, not its key.
  *
- * **The last five are the app's brand** (fleetless/fleetless#1155), the same
+ * **The last five are the app's brand**, the same
  * one its hosted pages show, so a template can lay a mail out the way the
  * default HTML does:
  *
@@ -803,7 +803,7 @@ const APP_LEGAL_MAIL_FOOTER = `{% if app.operator_info_url and app.privacy_polic
  * same renderer, the same bounds — so the cloud's fallback path cannot become
  * a second, weaker mechanism that merely looks like the real one.
  *
- * **The HTML part carries the app's brand** (fleetless/fleetless#1155).
+ * **The HTML part carries the app's brand**.
  * `html` is `DEFAULT_MAIL_HTML[kind]`, which the cloud's mail layout prints:
  * the app's name, logo or initials and accent at the head, as the hosted
  * pages show them, the same words as the text below, and under the sheet the

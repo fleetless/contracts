@@ -28,7 +28,7 @@ import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD, BILLING_OFF, STRIPE } from './shared.js'
 
 export const billingRoutes: readonly RouteEntry[] = [
-  /* --- billing (fleetless/fleetless#1355: Stripe) -----------------------
+  /* --- billing (Stripe) ------------------------------------------------
    *
    * One Stripe subscription per org, quantity = robots paid for. Every route
    * here but `GET /api/billing`, the developer's robots request and the

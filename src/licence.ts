@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { isoDateTime } from './common.js'
 
 /**
- * The licence file of a self-hosted installation (fleetless/fleetless#1494):
+ * The licence file of a self-hosted installation:
  * one line of signed text, a JWS in compact form over `licenceClaims`, checked
  * on the installation against the public keys its release carries. Nothing is
  * sent anywhere for it.

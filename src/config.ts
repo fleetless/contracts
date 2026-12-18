@@ -1808,7 +1808,7 @@ export const cameraSource = z.discriminatedUnion('kind', [
      * Opt-in, and absent rather than defaulted: an RTSP camera that exists
      * today is decoded and encoded again after an upgrade exactly as before,
      * and a parse writes no `false` into a document nobody put one in. The
-     * bridge reads absent as off (fleetless/fleetless#1117).
+     * bridge reads absent as off.
      *
      * RTSP is the one source that carries this switch. A ROS topic is passed
      * through by what it carries, see `type` on the `ros` member; MJPEG and

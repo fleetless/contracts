@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Fixtures of `GET /api/org/capabilities` and of the licence file
- * (fleetless/fleetless#1494): one answer per edition and state, and one claim
+ * Fixtures of `GET /api/org/capabilities` and of the licence file:
+ * one answer per edition and state, and one claim
  * set per kind of file. All self-hosted answers are about one installation,
  * and the licensed ones hold the two files below. Every limit is a made-up
  * number, not the limit of a tier. `CAPABILITIES_FIXTURE_CASES` pairs each

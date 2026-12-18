@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { isoDateTime } from './common.js'
 
 /**
- * **Deploy tokens: config as code from CI** (fleetless/fleetless#896).
+ * **Deploy tokens: config as code from CI**.
  *
  * An org-level credential an Owner makes for a CI job or a deploy script. It
  * reaches exactly four routes — read the draft, save the draft, validate a
