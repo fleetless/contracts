@@ -395,8 +395,7 @@ export const collectionRoutes: readonly RouteEntry[] = [
       "whose answer was lost. A confirmed import runs in one " +
       "transaction: either every row is written, with revisions whose reason is `import`, or none is. It counts as one write for the rate limit " +
       "however many rows it has, and is audited once as `collection_import.completed`. Records the import adds can take the organization over its " +
-      "plan's limit: `409 plan_limit`. On a single-organization instance whose licence has lapsed (read-only administration) it is " +
-      "`423 instance_read_only`; the preview is not. \n\n" + COLLECTIONS_IMPORT_LIMITS,
+      "plan's limit: `409 plan_limit`. \n\n" + COLLECTIONS_IMPORT_LIMITS,
   },
   {
     method: 'GET', path: '/api/apps/:id/collections/:c/export', section: 'collections',
@@ -529,9 +528,8 @@ export const collectionRoutes: readonly RouteEntry[] = [
     notes:
       "The twin of `POST /api/apps/:id/collections/:c/import`, with the same two-step confirmation: without `confirm` the answer is `200` with the " +
       "preview and nothing is imported, and the token is not single-use. **A server key only**; an app user is answered `403 forbidden` for any " +
-      "collection key, one that does not exist included, before the collection is looked at. On a single-organization instance whose licence has " +
-      "lapsed (read-only administration) it is `423 instance_read_only`, as the developer import is; the preview, single record writes and reads " +
-      "stay allowed. " + COLLECTIONS_NOT_FOR_DEVELOPERS + " \n\n" + COLLECTIONS_IMPORT_LIMITS,
+      "collection key, one that does not exist included, before the collection is looked at. " + COLLECTIONS_NOT_FOR_DEVELOPERS + " \n\n" +
+      COLLECTIONS_IMPORT_LIMITS,
   },
   {
     method: 'GET', path: '/api/client/collections/:c/export', section: 'collections',

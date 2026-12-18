@@ -9,6 +9,15 @@ version.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The notes of both collection imports no longer name
+  `423 instance_read_only`.** `POST /api/apps/:id/collections/:c/import`
+  and `POST /api/client/collections/:c/import` said a single-organization
+  instance whose licence had lapsed answers the import with it. Neither
+  route answers it, and neither lists it among its errors. Description only;
+  no shape changed.
+
 ## [24.3.0] — 2026-12-18
 
 ### Added

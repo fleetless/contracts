@@ -293,7 +293,6 @@ describe('what the notes say about limits', () => {
       expect(row(route).notes ?? '', route).toMatch(/before the collection is looked at/)
     }
     for (const [route] of CLIENT) expect(row(route).notes ?? '', route).toMatch(/[Dd]evelopers use `?\/api\/apps\/:id\/collections/)
-    expect(row(`POST ${C}/:c/import`).notes ?? '').toMatch(/423 instance_read_only/)
   })
 
   it('say that a version number is a whole number of at most nine digits, and a malformed id is 400', () => {
