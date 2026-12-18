@@ -31,21 +31,16 @@ export const LICENSE_CONDITIONS_LANGUAGES = ['en', 'de'] as const
 export type LicenseConditionsLanguage = (typeof LICENSE_CONDITIONS_LANGUAGES)[number]
 
 /**
- * The licence text of each image, by the image: the Community image carries
- * the License Conditions of the Fleetless Community Edition, the licensed
- * image the License Terms of Fleetless Team and Enterprise. Every place that
- * names or links one of them uses its title.
+ * The English title of the licence text each image carries: the Community
+ * image carries the License Conditions of the Fleetless Community Edition,
+ * the licensed image the License Terms of Fleetless Team and Enterprise.
+ * Every place that names or links one of them in English uses its title. The
+ * page itself shows the German title beside the German text.
  */
 export const LICENSE_TEXT_TITLES = {
-  community: {
-    en: 'License Conditions of the Fleetless Community Edition',
-    de: 'Lizenzbedingungen der Fleetless Community Edition',
-  },
-  licensed: {
-    en: 'License Terms of Fleetless Team and Enterprise',
-    de: 'Lizenzbedingungen von Fleetless Team und Enterprise',
-  },
-} as const satisfies Record<'community' | 'licensed', Record<LicenseConditionsLanguage, string>>
+  community: 'License Conditions of the Fleetless Community Edition',
+  licensed: 'License Terms of Fleetless Team and Enterprise',
+} as const satisfies Record<'community' | 'licensed', string>
 
 /** A page of the setup. */
 export interface SetupRoute {

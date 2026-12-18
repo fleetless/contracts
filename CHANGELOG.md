@@ -32,7 +32,7 @@ version.
   of the sign-in portal that found the installation's organization, and
   `LICENSE_CONDITIONS_PATH` the page with the licence text the image carries,
   which opens before setup is done, as the setup's own pages do. `LICENSE_TEXT_TITLES`
-  holds the titles of both texts in English and German. `setup_required` and
+  holds the English titles of both texts. `setup_required` and
   `setup_expired` join `ERROR_CODES`.
 - **`formatInstantDay(instant, role)`** and **`berlinDayOf(instant, role)`**,
   beside `formatBillingDate`: the day a message names for an instant, read in

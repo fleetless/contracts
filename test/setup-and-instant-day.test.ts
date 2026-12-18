@@ -28,10 +28,11 @@ describe('the setup', () => {
     expect(LICENSE_CONDITIONS_PATH).toBe('/license-conditions')
   })
 
-  it('names both texts in both languages', () => {
-    expect(LICENSE_TEXT_TITLES.community.en).toBe('License Conditions of the Fleetless Community Edition')
-    expect(LICENSE_TEXT_TITLES.licensed.en).toBe('License Terms of Fleetless Team and Enterprise')
-    for (const titles of Object.values(LICENSE_TEXT_TITLES)) expect(Object.keys(titles).sort()).toEqual(['de', 'en'])
+  it('names both texts by their English titles', () => {
+    expect(LICENSE_TEXT_TITLES).toEqual({
+      community: 'License Conditions of the Fleetless Community Edition',
+      licensed: 'License Terms of Fleetless Team and Enterprise',
+    })
   })
 })
 
