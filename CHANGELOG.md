@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [24.1.0] — 2026-12-18
+
 ### Added
 
 - **The Installation area** (fleetless/fleetless#1494): the part of the console
