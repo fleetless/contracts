@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [24.3.1] — 2026-12-18
+
 ### Fixed
 
 - **The notes of both collection imports no longer name
