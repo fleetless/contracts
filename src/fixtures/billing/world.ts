@@ -55,9 +55,16 @@ export const ADD_ONS_NOW = { seats: 2, robot_packs: 1 } as const
 /** Northwind Robotics' trial ends at midnight in Berlin on Jan 4, 2027: its last day is Jan 3. */
 export const TRIAL_ENDS_AT = '2027-01-03T23:00:00Z'
 
-/** The lock for the invoice still open after Stripe's retries, and until when everything is kept then. */
-export const PAYMENT_LOCKED_AT = '2027-01-16T09:00:00Z'
-export const PAYMENT_KEPT_UNTIL = '2027-02-15T09:00:00Z'
+/**
+ * The renewal due on Jan 2 is not paid: overdue from then. Day 10 begins at
+ * midnight in Berlin on Jan 12, day 30 on Feb 1.
+ */
+export const OVERDUE_SINCE = PERIOD_END
+export const OVERDUE_INVOICE = 'FL-2027-0003'
+/** 798 € net and 19 % VAT: 949,62 €. */
+export const OVERDUE_AMOUNT_CENTS = 94962
+export const OVERDUE_CONSOLE_LOCK_AT = '2027-01-11T23:00:00Z'
+export const OVERDUE_LOCK_AT = '2027-01-31T23:00:00Z'
 /** Team ends at the period's end (a cancellation, or the VAT ID deadline): kept until then. */
 export const PLAN_ENDED_KEPT_UNTIL = '2027-02-01T00:00:00Z'
 /** The trial's end locks the org: kept until then. */

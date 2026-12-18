@@ -10625,7 +10625,7 @@
             }
           }
         },
-        "description": "The one read every feature gate and upgrade prompt draws from — nothing else computes `limits` on its own. `limits` is already the effective ceiling: the tier's with the add-ons on top, Enterprise's by contract, with the operator's override in its place. `usage` is counted fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook last wrote it. `trial` names when the trial ends, and `lock.kept_until` until when a locked org is kept before it is deleted (`null` for a lock Fleetless set itself): both are instants the server worked out, so no client adds up days."
+        "description": "The one read every feature gate and upgrade prompt draws from — nothing else computes `limits` on its own. `limits` is already the effective ceiling: the tier's with the add-ons on top, Enterprise's by contract, with the operator's override in its place. `usage` is counted fresh on every call, never cached. `billing_status` and `cycle` mirror the Stripe subscription as the webhook last wrote it. `trial` names when the trial ends, and `lock.kept_until` until when a locked org is kept at least before a person may delete it (`null` for a lock Fleetless set itself). `overdue` names the open invoice of an overdue org, its stage and the instants of day 10 and day 30. All are instants the server worked out, so no client adds up days. From day 10 an owner still reads this route; everyone else is refused `403 org_console_locked`."
       }
     },
     "/api/org/capabilities": {
@@ -10739,7 +10739,7 @@
             }
           }
         },
-        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock, and of an end that leads to one, names `kept_until`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`."
+        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, `overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`."
       }
     },
     "/api/billing/checkout/session": {
@@ -10777,7 +10777,7 @@
             }
           }
         },
-        "description": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by Fleetless (`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial. `400 validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the base item's Price and one item per add-on with its quantity, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, tier, add-ons and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`.",
+        "description": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked from day 30 of an overdue payment (`overdue`) or by Fleetless (`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial. `400 validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the base item's Price and one item per add-on with its quantity, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, tier, add-ons and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -18073,50 +18073,8 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "const": "past_due",
-                      "description": "A payment failed; Stripe retries."
-                    },
-                    "invoice_number": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "The open invoice."
-                    },
-                    "amount_cents": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "What is open, VAT included."
-                    },
-                    "failed_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                      "description": "When the payment failed."
-                    },
-                    "next_retry_at": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "Stripe's next try; `null` when it tries no more."
-                    },
-                    "lock_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                      "description": "When the org is locked if the invoice is still open."
-                    },
-                    "kept_until": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                      "description": "Until when everything is kept if the org is locked at `lock_at`; exclusive, as `orgLock.kept_until`."
+                      "const": "overdue",
+                      "description": "An invoice is unpaid; paying it keeps access (`orgPlan.overdue.stage: overdue`)."
                     },
                     "hosted_invoice_url": {
                       "anyOf": [
@@ -18128,17 +18086,11 @@
                           "type": "null"
                         }
                       ],
-                      "description": "`Pay now`; `null` for developers."
+                      "description": "`Pay now`; `null` for everyone but owners."
                     }
                   },
                   "required": [
                     "kind",
-                    "invoice_number",
-                    "amount_cents",
-                    "failed_at",
-                    "next_retry_at",
-                    "lock_at",
-                    "kept_until",
                     "hosted_invoice_url"
                   ],
                   "additionalProperties": false
@@ -18148,50 +18100,8 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "const": "locked",
-                      "description": "The org is locked for an unpaid invoice (`lock.reason: payment`). Paying lifts it."
-                    },
-                    "invoice_number": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "The open invoice."
-                    },
-                    "amount_cents": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "What is open, VAT included."
-                    },
-                    "open_since": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                      "description": "Since when it is open: when the payment failed."
-                    },
-                    "retried_from": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "Stripe's first retry; `null` when it did not retry."
-                    },
-                    "locked_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                      "description": "When the org was locked; Stripe's retries ended then."
-                    },
-                    "kept_until": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                      "description": "Until when everything is kept; exclusive, as `orgLock.kept_until`."
+                      "const": "overdue_console_locked",
+                      "description": "An invoice is unpaid and the console and MCP are locked; paying it unlocks them (`orgPlan.overdue.stage: console_locked`)."
                     },
                     "hosted_invoice_url": {
                       "anyOf": [
@@ -18203,17 +18113,38 @@
                           "type": "null"
                         }
                       ],
-                      "description": "`Pay`; `null` for developers."
+                      "description": "`Pay now`; `null` for everyone but owners."
                     }
                   },
                   "required": [
                     "kind",
-                    "invoice_number",
-                    "amount_cents",
-                    "open_since",
-                    "retried_from",
-                    "locked_at",
-                    "kept_until",
+                    "hosted_invoice_url"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "overdue_locked",
+                      "description": "An invoice is unpaid and the org is locked (`lock.reason: overdue`); paying it unlocks the org."
+                    },
+                    "hosted_invoice_url": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "`Pay now`; `null` for everyone but owners."
+                    }
+                  },
+                  "required": [
+                    "kind",
                     "hosted_invoice_url"
                   ],
                   "additionalProperties": false
@@ -37337,12 +37268,12 @@
                   "reason": {
                     "type": "string",
                     "enum": [
-                      "payment",
+                      "overdue",
                       "plan_ended",
                       "trial_ended",
                       "operator"
                     ],
-                    "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
+                    "description": "`overdue`: a tier's period fee is still unpaid on day 30. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
                   },
                   "since": {
                     "type": "string",
@@ -37361,7 +37292,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Until when everything of the org is kept; then, still locked, it is deleted. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then."
+                    "description": "Until when everything of the org is kept at least; after it a person may delete the org. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then. For `overdue` it is `since`: the org may be deleted from the lock's start."
                   }
                 },
                 "required": [
@@ -37376,6 +37307,98 @@
               }
             ],
             "description": "Why and since when the org is locked, and until when it is kept, or `null` when it is not locked."
+          },
+          "overdue": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                    "description": "When the period fell due, or when a debit that had succeeded was returned. Day 0 is its calendar day in Europe/Berlin."
+                  },
+                  "invoice_number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The open invoice (`FL-…`)."
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "What is open, VAT included, in integer cents."
+                  },
+                  "hosted_invoice_url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Stripe's page for the invoice, where it is paid without a sign-in (`Pay now`); `null` for everyone but owners."
+                  },
+                  "locks": {
+                    "type": "boolean",
+                    "description": "Whether the open amount is a tier's period fee, which brings the stages. `false` for any other amount owed: then neither instant is set and the org never locks for it."
+                  },
+                  "console_lock_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day 10, from when the team's console, MCP sign-ins and deploy tokens are locked. `null` exactly when `locks` is `false`."
+                  },
+                  "lock_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day 30, from when the org is locked (`lock.reason: overdue`) and a person may delete it. `null` exactly when `locks` is `false`."
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "overdue",
+                      "console_locked",
+                      "locked"
+                    ],
+                    "description": "How far it has gone, by the server's clock: `overdue`, `console_locked` or `locked`."
+                  }
+                },
+                "required": [
+                  "since",
+                  "invoice_number",
+                  "amount_cents",
+                  "hosted_invoice_url",
+                  "locks",
+                  "console_lock_at",
+                  "lock_at",
+                  "stage"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open invoice of an overdue org, its stages and their instants, or `null` when nothing is overdue."
           },
           "trial": {
             "anyOf": [
@@ -37427,6 +37450,7 @@
           "usage",
           "pending_change",
           "lock",
+          "overdue",
           "trial",
           "paid_plans"
         ],

@@ -423,7 +423,7 @@ import {
   planLimitDetails,
   assetPlanLimitDetails,
   planRequiredDetails,
-  orgLockedDetails,
+  orgLockedDetails, orgConsoleLockedDetails,
   fileTooLargeDetails,
   paymentProviderUnavailableDetails,
   cameraOfflineDetails,
@@ -853,7 +853,7 @@ export const exportedSchemas = {
   'plan-limit-details': planLimitDetails,
   'asset-plan-limit-details': assetPlanLimitDetails,
   'plan-required-details': planRequiredDetails,
-  'org-locked-details': orgLockedDetails,
+  'org-locked-details': orgLockedDetails, 'org-console-locked-details': orgConsoleLockedDetails,
   edition, 'feature-way-out': featureWayOut, 'feature-off-reason': featureOffReason, 'feature-capability': featureCapability,
   'capability-limits': capabilityLimits, 'org-capabilities': orgCapabilities,
   'licence-tier': licenceTier, 'licence-base-claims': licenceBaseClaims, 'licence-extension-claims': licenceExtensionClaims,
@@ -1443,7 +1443,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // validates on arrival.
   'plan-currency', 'org-plan-usage', 'billing-status', 'plan-change-reason', 'pending-plan-change',
   'org-trial', 'org-lock-reason', 'org-lock', 'org-plan', 'plan-limit-details', 'asset-plan-limit-details', 'plan-required-details',
-  'org-locked-details',
+  'org-locked-details', 'org-console-locked-details',
 
   // --- The per-file asset limit (2026-10-03) ------
   // Rides an `apiError.details` the server sends, never one it validates.

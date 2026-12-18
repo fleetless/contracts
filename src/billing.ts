@@ -797,30 +797,28 @@ export type CardExpiry = z.infer<typeof cardExpiry>
 /**
  * A banner of the billing page, with what its words need. Owners see the
  * actions (`Pay now`, `Change payment method`, `Correct the VAT ID`,
- * `Choose a tier`); developers one line without them. The past-due strip
- * shows on every console page for owners. Every lock and every end that
- * leads to one names `kept_until`, worked out by the server.
+ * `Choose a tier`); developers one line without them. Every lock after an
+ * end, and every end that leads to one, names `kept_until`, worked out by
+ * the server. The three of an overdue org are a plain band above every
+ * console page: they name no invoice, no date and no amount, and carry only
+ * `Pay now`. The billing page's tile names the rest, from `orgPlan.overdue`.
  */
 export const billingBanner = z.discriminatedUnion('kind', [
   z.object({
-    kind: z.literal('past_due').meta({ description: 'A payment failed; Stripe retries.' }),
-    invoice_number: z.string().min(1).meta({ description: 'The open invoice.' }),
-    amount_cents: z.number().int().positive().meta({ description: 'What is open, VAT included.' }),
-    failed_at: isoDateTime().meta({ description: 'When the payment failed.' }),
-    next_retry_at: isoDateTime().nullable().meta({ description: 'Stripe\'s next try; `null` when it tries no more.' }),
-    lock_at: isoDateTime().meta({ description: 'When the org is locked if the invoice is still open.' }),
-    kept_until: keptUntil.meta({ description: 'Until when everything is kept if the org is locked at `lock_at`; exclusive, as `orgLock.kept_until`.' }),
-    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for developers.' }),
+    kind: z.literal('overdue').meta({ description: 'An invoice is unpaid; paying it keeps access (`orgPlan.overdue.stage: overdue`).' }),
+    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for everyone but owners.' }),
   }).strict(),
   z.object({
-    kind: z.literal('locked').meta({ description: 'The org is locked for an unpaid invoice (`lock.reason: payment`). Paying lifts it.' }),
-    invoice_number: z.string().min(1).meta({ description: 'The open invoice.' }),
-    amount_cents: z.number().int().positive().meta({ description: 'What is open, VAT included.' }),
-    open_since: isoDateTime().meta({ description: 'Since when it is open: when the payment failed.' }),
-    retried_from: isoDateTime().nullable().meta({ description: 'Stripe\'s first retry; `null` when it did not retry.' }),
-    locked_at: isoDateTime().meta({ description: 'When the org was locked; Stripe\'s retries ended then.' }),
-    kept_until: keptUntil.meta({ description: 'Until when everything is kept; exclusive, as `orgLock.kept_until`.' }),
-    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay`; `null` for developers.' }),
+    kind: z.literal('overdue_console_locked').meta({
+      description: 'An invoice is unpaid and the console and MCP are locked; paying it unlocks them (`orgPlan.overdue.stage: console_locked`).',
+    }),
+    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for everyone but owners.' }),
+  }).strict(),
+  z.object({
+    kind: z.literal('overdue_locked').meta({
+      description: 'An invoice is unpaid and the org is locked (`lock.reason: overdue`); paying it unlocks the org.',
+    }),
+    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for everyone but owners.' }),
   }).strict(),
   z.object({
     kind: z.literal('locked_plan_ended').meta({
@@ -963,6 +961,9 @@ function checkBillingViewSchedule(value: BillingViewShape, ctx: z.RefinementCtx)
 export const billingView = billingViewShape.superRefine((value, ctx) => {
   checkBillingViewSubscription(value, ctx)
   checkBillingViewSchedule(value, ctx)
+  if (value.banners.filter((b) => b.kind.startsWith('overdue')).length > 1) {
+    ctx.addIssue({ code: 'custom', path: ['banners'], message: 'An overdue org shows one band: the one of its stage.' })
+  }
 })
 export type BillingView = z.infer<typeof billingView>
 
@@ -981,8 +982,8 @@ export type BillingView = z.infer<typeof billingView>
  * `unchanged` (the same add-ons, tier and cycle),
  * `preview_stale` (the proof expired, or the subscription changed since the
  * preview: preview again), `keep_required` (over the target tier's limits
- * without `keep`), `locked` (while the org is locked for an unpaid invoice
- * or by Fleetless, or an operator's contract end is the end in force),
+ * without `keep`), `locked` (while the org is locked from day 30 of an
+ * overdue payment or by Fleetless, or an operator's contract end is the end in force),
  * `cancel_scheduled` (an add-ons change or a second cancellation while the
  * owner's cancellation stands; resume first), `one_change_at_a_time` (a tier
  * change together with yearly → monthly; adding one add-on and removing
