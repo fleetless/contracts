@@ -1,0 +1,452 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "added": {
+      "type": "boolean",
+      "description": "`true` with `201` for a file the installation did not hold; `false` with `200` for one it held already."
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "license_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The file's own id."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "base",
+            "extension"
+          ]
+        },
+        "tier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "team",
+                "enterprise"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A base's tier; `null` for an extension."
+        },
+        "seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The developer seats a base gives, or an extension adds."
+        },
+        "robots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The robots a base gives, or an extension adds."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "ends_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+          "description": "A base's own end; an extension's is its base's. Exclusive: the last valid day, the one a page names, is the calendar day of the instant just before it, in Europe/Berlin."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "upload",
+            "folder"
+          ],
+          "description": "`upload`: through the License page; `folder`: read from the licence folder at start."
+        },
+        "uploaded_by": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "display_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "display_name",
+                "email"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who uploaded it; `null` for the folder, and once that account is gone."
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "in_effect",
+            "ended",
+            "ended_with_base",
+            "valid"
+          ],
+          "description": "`in_effect`; `ended`, a base whose term is over; `ended_with_base`, an extension whose base ended; `valid`, a valid file that takes no effect: every file in the Community Edition, and, in the answer to an upload only, a base issued before the one in effect or an extension of such a base."
+        }
+      },
+      "required": [
+        "license_id",
+        "kind",
+        "tier",
+        "seats",
+        "robots",
+        "issued_at",
+        "ends_at",
+        "source",
+        "uploaded_by",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "area": {
+      "type": "object",
+      "properties": {
+        "installation": {
+          "type": "object",
+          "properties": {
+            "instance_id": {
+              "type": "string",
+              "allOf": [
+                {
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "pattern": "^[0-9a-f-]+$"
+                }
+              ],
+              "description": "The installation's id: random, made at its first start, one per installation, in lower case. A licence file names it."
+            },
+            "edition": {
+              "type": "string",
+              "enum": [
+                "community",
+                "licensed"
+              ],
+              "description": "The image the installation runs: the Community Edition, or the licensed one."
+            },
+            "release": {
+              "description": "The release the server runs; `null` for a build without one.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "first_start_at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "description": "The installation's first start, when its id was made."
+            }
+          },
+          "required": [
+            "instance_id",
+            "edition",
+            "release",
+            "first_start_at"
+          ],
+          "additionalProperties": false
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "valid",
+                    "ended"
+                  ]
+                },
+                "licensee": {
+                  "type": "string"
+                },
+                "tier": {
+                  "type": "string",
+                  "enum": [
+                    "team",
+                    "enterprise"
+                  ]
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                  "description": "From when the base is valid. A page names the calendar day of this instant, in Europe/Berlin."
+                },
+                "ends_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                  "description": "When the base ends or ended, and every extension of it. Exclusive: the last valid day, the one a page names, is the calendar day of the instant just before it, in Europe/Berlin."
+                },
+                "test": {
+                  "type": "boolean",
+                  "description": "Signed with a key for testing: the installation is a test installation."
+                },
+                "seats": {
+                  "description": "Developer seats. Absent once the licence ended.",
+                  "type": "object",
+                  "properties": {
+                    "used": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "What the installation uses now, counted the way an addition is refused against."
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "`base + extension`."
+                    },
+                    "base": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "What the base licence gives."
+                    },
+                    "extension": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "What its extensions add together, `0` without one."
+                    },
+                    "open_invitations": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The open team invitations among `used`: each one takes a seat."
+                    }
+                  },
+                  "required": [
+                    "used",
+                    "max",
+                    "base",
+                    "extension",
+                    "open_invitations"
+                  ],
+                  "additionalProperties": false
+                },
+                "robots": {
+                  "description": "Robots. Absent once the licence ended.",
+                  "type": "object",
+                  "properties": {
+                    "used": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "What the installation uses now, counted the way an addition is refused against."
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "`base + extension`."
+                    },
+                    "base": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "What the base licence gives."
+                    },
+                    "extension": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "What its extensions add together, `0` without one."
+                    }
+                  },
+                  "required": [
+                    "used",
+                    "max",
+                    "base",
+                    "extension"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "state",
+                "licensee",
+                "tier",
+                "starts_at",
+                "ends_at",
+                "test"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The base that counts, with what its extensions add; after its end, the base that ended last. `null` while the installation never held one. In the Community Edition a valid base is `valid` too and takes no effect: `installation.edition` says so."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "license_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "The file's own id."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "base",
+                  "extension"
+                ]
+              },
+              "tier": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "team",
+                      "enterprise"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "A base's tier; `null` for an extension."
+              },
+              "seats": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The developer seats a base gives, or an extension adds."
+              },
+              "robots": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The robots a base gives, or an extension adds."
+              },
+              "issued_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              "ends_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "A base's own end; an extension's is its base's. Exclusive: the last valid day, the one a page names, is the calendar day of the instant just before it, in Europe/Berlin."
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "upload",
+                  "folder"
+                ],
+                "description": "`upload`: through the License page; `folder`: read from the licence folder at start."
+              },
+              "uploaded_by": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "display_name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "display_name",
+                      "email"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Who uploaded it; `null` for the folder, and once that account is gone."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "in_effect",
+                  "ended",
+                  "ended_with_base",
+                  "valid"
+                ],
+                "description": "`in_effect`; `ended`, a base whose term is over; `ended_with_base`, an extension whose base ended; `valid`, a valid file that takes no effect: every file in the Community Edition, and, in the answer to an upload only, a base issued before the one in effect or an extension of such a base."
+              }
+            },
+            "required": [
+              "license_id",
+              "kind",
+              "tier",
+              "seats",
+              "robots",
+              "issued_at",
+              "ends_at",
+              "source",
+              "uploaded_by",
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The base of `license` and its extensions; empty without one. A new base replaces them."
+        }
+      },
+      "required": [
+        "installation",
+        "license",
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "added",
+    "file",
+    "area"
+  ],
+  "additionalProperties": false
+}

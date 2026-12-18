@@ -9,6 +9,41 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **The License page** (fleetless/fleetless#1494): the page of the
+  Installation area where an `admin` of a self-hosted installation sees what
+  it is licensed for and uploads a licence file. `LICENCE_ROUTES` lists its
+  two routes, apart from `ROUTES` and `INSTALLATION_ROUTES`; our cloud has
+  neither.
+  - `GET /api/installation/license` answers `licenceAreaResponse`: the
+    installation (`instance_id`, edition, release, first start), its licence
+    with the seat and robot meters while it is valid, and the licence's files
+    as `licenceFileView`.
+  - `POST /api/installation/license/files` takes `uploadLicenceRequest`, the
+    file's text, and answers `uploadLicenceResponse`, `201` for a new file and
+    `200` for one the installation held already. A refused file answers
+    `422 license_refused` (`licenceRefusedError`), with the reason in
+    `licenceRefusedDetails` as before. `license_refused` joins `ERROR_CODES`.
+  - A request over `LICENCE_UPLOAD_MAX_BYTES`, one MiB, answers `413` before
+    the file is read, so a client checks a file's size before it sends it.
+  - `instanceId` is the installation's id, in lower case.
+- **The setup of a self-hosted installation**: `SETUP_ROUTES` lists the pages
+  of the sign-in portal that found the installation's organization, and
+  `LICENSE_CONDITIONS_PATH` the page with the licence text the image carries,
+  which opens before setup is done, as the setup's own pages do. `LICENSE_TEXT_TITLES`
+  holds the English titles of both texts. `setup_required` and
+  `setup_expired` join `ERROR_CODES`.
+- **`mail_not_configured`** joins `ERROR_CODES` (`MAIL_ERROR_CODES`): `409`
+  for an invitation to the team or to an app where the installation has no
+  mail server. The capabilities' `mail` says so beforehand.
+- **`formatInstantDay(instant, role)`** and **`berlinDayOf(instant, role)`**,
+  beside `formatBillingDate`: the day a message names for an instant, read in
+  Europe/Berlin whatever the time zone of the server or the browser. An end is
+  exclusive and names the day of the instant just before it, a start the day
+  of the instant itself. `2028-01-14T23:00:00Z` is "Jan 14, 2028" as an end and
+  "Jan 15, 2028" as a start.
+
 ## [24.1.0] — 2026-12-18
 
 ### Added

@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { assetStoreRefusedDetails } from './assets.js'
 import { featureWayOut } from './capabilities.js'
 import { INSTALLATION_ERROR_CODES } from './installation.js'
+import { LICENCE_ERROR_CODES } from './installation-licence.js'
+import { MAIL_ERROR_CODES, SETUP_ERROR_CODES } from './setup.js'
 import { limitWayOut, orgLockReason, PLAN_ROBOTS_MAX, planFeature, planId, planLimitKey } from './plans.js'
 import { bridgeCancelResultEntry } from './protocol.js'
 export { fileTooLargeDetails } from './file-too-large-details.js'
@@ -834,6 +836,7 @@ export const ERROR_CODES = [
    */
   'last_owner',
   ...INSTALLATION_ERROR_CODES, // The Installation area's refusals, each described in `installation.ts`.
+  ...LICENCE_ERROR_CODES, ...SETUP_ERROR_CODES, ...MAIL_ERROR_CODES, // Described in `installation-licence.ts` and `setup.ts`.
   /* `role_name_taken`, `role_in_use` and `last_role` are gone with the per-app
    * role routes they answered; organization roles bring their own refusals. */
   // Organization roles.
