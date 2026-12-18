@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "pattern": "^[a-z][a-z_]{1,31}$",
+  "description": "An instance role. Every installation has `admin`; our cloud also has `finance` and `support`."
+}

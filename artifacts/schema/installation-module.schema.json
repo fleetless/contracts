@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The module's name; `core` is the core itself, always on. An open list."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "organisation",
+        "instance"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off"
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "scope",
+    "state"
+  ],
+  "additionalProperties": false
+}
