@@ -72,7 +72,7 @@ const candidates = examples.map(([kind, ids, needsManifest]) => ({ ...base, kind
 // Both schemas are compiled once, when the file loads, not inside a test.
 // Compiling one is synchronous work vitest counted against the test's 5 s:
 // under `docker run --cpus=2` each test took 3.2-4.7 s with its compile and
-// 1.4-2.8 s without (ten runs each, 2026-11-25; fleetless/fleetless#1128).
+// 1.4-2.8 s without (ten runs each, 2026-11-25).
 const ajv = new (Ajv2020 as any)({ strict: false })
 ;(addFormats as any)(ajv)
 const compiled = Object.fromEntries(['journal-intent-v2-body', 'journal-intent-v2'].map((artifact) => [artifact,

@@ -29,7 +29,7 @@ export const rosGraph = z.object({
   captured_at_ms: z.number().int().nonnegative(),
   /**
    * How many entries of each list the bridge left out because the graph did
-   * not fit `BRIDGE_FRAME_MAX_BYTES` (fleetless/fleetless#1222); absent when
+   * not fit `BRIDGE_FRAME_MAX_BYTES`; absent when
    * the graph is complete. The bridge keeps first every name the applied
    * configuration references, then fills up in name order, so a validation
    * against the published config stays exact; a name that is missing may
@@ -137,8 +137,8 @@ export function parameterFieldsOf(def: TypeDefinition): TypeField[] {
 }
 
 /**
- * Filters, pages and a summary over the stored graph and types
- * (fleetless/fleetless#897). The numbers live here so the cloud and the docs
+ * Filters, pages and a summary over the stored graph and types.
+ * The numbers live here so the cloud and the docs
  * read them instead of restating them.
  */
 export const INTROSPECTION_LIMITS = {

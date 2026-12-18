@@ -272,7 +272,7 @@ export type SubscribeError = z.infer<typeof subscribeError>
  * One datapoint sample pushed to a subscriber. The current value arrives
  * immediately on subscribe, then every live value. A value the robot replays
  * from its buffer after an outage is not pushed, also when it becomes the
- * current value: it arrives through history (fleetless/fleetless#1301).
+ * current value: it arrives through history.
  * `timestamp_ms` semantics as in `datapointValue` (capture time;
  * cloud-observed for `bridge_state`).
  */
@@ -321,7 +321,7 @@ export const liveSessionEndReason = z.enum([
   'publish_failed',
   /**
    * The robot refused to start this camera's live video: the first start,
-   * or the restart after a bridge reconnect (fleetless/fleetless#1126).
+   * or the restart after a bridge reconnect.
    * Distinct from `publish_failed`, which means a running stream stopped. `detail` is the
    * cloud's fixed sentence for the refusal and `refusal` names its class.
    */
@@ -336,7 +336,7 @@ export const liveSessionEndReason = z.enum([
   'robot_deleted',
   /**
    * The organization's live video for app users reached its plan's monthly
-   * limit (2026-10-02, fleetless/fleetless#103); `detail` carries the
+   * limit (2026-10-02); `detail` carries the
    * sentence the viewer shows.
    */
   'plan_limit',
@@ -387,7 +387,7 @@ export const liveSessionEvent = z.object({
   detail: z.string().max(200).nullable(),
   /**
    * Why the robot refused the start, as a class: set with `reason:
-   * 'start_refused'` (fleetless/fleetless#1126), absent or `null` for every
+   * 'start_refused'`, absent or `null` for every
    * other reason. `detail` carries the matching sentence.
    */
   refusal: liveStartRefusal.nullable().optional(),

@@ -5,7 +5,7 @@ import type { InstallationRoute } from './installation.js'
 import { licenceRefusedDetails, licenceTier } from './licence.js'
 
 /**
- * **The License page of the Installation area** (fleetless/fleetless#1494):
+ * **The License page of the Installation area**:
  * what the installation is, what it is licensed for, and the upload of a
  * licence file. Only a self-hosted installation has it, and only `admin`
  * reads it. Its routes take the area's session, as every route of the area

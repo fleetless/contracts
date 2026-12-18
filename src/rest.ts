@@ -223,14 +223,14 @@ export const configAuthor = z.object({
     description: 'The member\'s display name, or the local part of the email address when the member has none. Never a full email address. For a deploy token, the token\'s name.',
   }),
   kind: z.enum(['member', 'deploy_token']).optional().meta({
-    description: 'Who saved or published: a team member, or a deploy token from CI (fleetless/fleetless#896). Absent means a member.',
+    description: 'Who saved or published: a team member, or a deploy token from CI. Absent means a member.',
   }),
 })
 export type ConfigAuthor = z.infer<typeof configAuthor>
 
 /**
  * What reading or saving a draft did about the message types it names and the
- * cloud had not stored (fleetless/fleetless#898). While the robot is online,
+ * cloud had not stored. While the robot is online,
  * the cloud asks it for at most 20 of them per request, within 5 s, and
  * checks the draft again with what came back. Every list is sorted.
  */
@@ -366,7 +366,7 @@ export type ConfigVersionResponse = z.infer<typeof configVersionResponse>
  *
  * A refresh reads the graph, then the definition of every type the graph and
  * the robot's configuration name, and replaces the stored definitions with
- * what the robot returned (fleetless/fleetless#1221). The last three fields
+ * what the robot returned. The last three fields
  * say how that second phase went; all three are additive, so a consumer reads
  * a body from an older server without them.
  */
@@ -388,7 +388,7 @@ export const introspectionResponse = z.object({
 export type IntrospectionResponse = z.infer<typeof introspectionResponse>
 
 /**
- * The three fields a filtered read adds (fleetless/fleetless#897). All are
+ * The three fields a filtered read adds. All are
  * absent from a read without parameters, so that answer stays what it was.
  */
 function pageFields(what: 'entries' | 'definitions') {
@@ -423,7 +423,7 @@ export const typesListResponse = z.union([typesResponse, typeNamesResponse])
 export type TypesListResponse = z.infer<typeof typesListResponse>
 
 /**
- * `GET /api/robots/:id/introspection/summary` (fleetless/fleetless#897): what
+ * `GET /api/robots/:id/introspection/summary`: what
  * the stored graph holds, counted, so an agent sees the size of the answer
  * before it asks for entries.
  */
@@ -664,7 +664,7 @@ export const serviceCallResponse = z.object({
   }),
   /**
    * The service answered, and its response did not fit the robot's frame
-   * limit (fleetless/fleetless#1222): `result` is `null` and this says why.
+   * limit: `result` is `null` and this says why.
    * Without it, an omitted response would read as a service that returned
    * nothing.
    */
@@ -1648,7 +1648,7 @@ export type RobotDeleteQuery = z.infer<typeof robotDeleteQuery>
  * `camera` — `ref` is a camera slug; both facets.
  * `datapoint` — `ref` is a datapoint slug; always `facet: 'source'`. Its one
  * state today is `too_large`: the robot dropped the last value because its
- * frame exceeded `BRIDGE_FRAME_MAX_BYTES` (fleetless/fleetless#1222). The
+ * frame exceeded `BRIDGE_FRAME_MAX_BYTES`. The
  * entry is cleared by the next value and by a publish that removes the slug.
  */
 export const RESOURCE_HEALTH_KINDS = ['camera', 'datapoint'] as const
@@ -1698,14 +1698,14 @@ export const RESOURCE_HEALTH_STATES = [
   'publish_failed',
   /**
    * The robot dropped the last value because its frame exceeded
-   * `BRIDGE_FRAME_MAX_BYTES` (a datapoint only, fleetless/fleetless#1222).
+   * `BRIDGE_FRAME_MAX_BYTES` (a datapoint only).
    * `reason` names the size and the limit, built from numbers only.
    */
   'too_large',
   /**
    * A camera's live video is paused because the bridge is in low-bandwidth
-   * mode: a new stream is refused and a running one may have been ended
-   * (fleetless/fleetless#1126). Not an error; snapshots go on. `reason` is
+   * mode: a new stream is refused and a running one may have been ended.
+   * Not an error; snapshots go on. `reason` is
    * the cloud's fixed sentence.
    */
   'low_bandwidth',
@@ -2290,7 +2290,7 @@ export const slugUsageResponse = z.object({
 export type SlugUsageResponse = z.infer<typeof slugUsageResponse>
 
 /**
- * `POST /api/robots/:id/config/validate` — a dry run (fleetless/fleetless#896).
+ * `POST /api/robots/:id/config/validate` — a dry run.
  *
  * The source is parsed and checked exactly as `PUT …/config/draft` would, and
  * **nothing is stored**: CI checks a pull request's `fleetless.yaml` without
@@ -2299,7 +2299,7 @@ export type SlugUsageResponse = z.infer<typeof slugUsageResponse>
  * `true` when `doc` is not `null` and no issue has `severity: "error"`: what a
  * publish of this source would let through. Like a draft save, it first reads
  * the message types the document names and the cloud lacks, while the robot is
- * online, and says so in `type_fetch` (fleetless/fleetless#898).
+ * online, and says so in `type_fetch`.
  */
 export const configValidateResponse = z.object({
   doc: robotConfigDoc.nullable().meta({ description: 'The document the source parses to; `null` for YAML that is not a Fleetless configuration.' }),

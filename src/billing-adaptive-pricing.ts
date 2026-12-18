@@ -2,7 +2,7 @@
 import { z } from 'zod'
 
 /**
- * The buyer's country for Adaptive Pricing (fleetless/fleetless#1474): an ISO
+ * The buyer's country for Adaptive Pricing: an ISO
  * 3166-1 alpha-2 code that only the console's own server sets, from
  * Cloudflare's `CF-IPCountry`, on its internal call to the cloud. The cloud
  * ignores it on any request that carries `X-Forwarded-Host` (every request
@@ -12,7 +12,7 @@ import { z } from 'zod'
 export const BUYER_COUNTRY_HEADER = 'fleetless-buyer-country'
 
 /**
- * `GET /api/billing/adaptive-pricing` (fleetless/fleetless#1474): whether the
+ * `GET /api/billing/adaptive-pricing`: whether the
  * owner's purchase now may offer Stripe's Adaptive Pricing, for the console's
  * plan modal. `POST /api/billing/checkout/session` states the same verdict on
  * the session (`adaptive_pricing.enabled`).

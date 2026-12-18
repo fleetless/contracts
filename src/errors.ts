@@ -84,7 +84,7 @@ export const invalidCodeDetails = z.object({
 export type InvalidCodeDetails = z.infer<typeof invalidCodeDetails>
 
 /**
- * The `details` of a `409 plan_limit` refusal (2026-10-02, fleetless/fleetless#103; the way out since fleetless/fleetless#1355). `history_days` is
+ * The `details` of a `409 plan_limit` refusal (2026-10-02; the way out since Stripe billing). `history_days` is
  * excluded from `limit` — it sizes a retention window, not a quota an action can exceed. `max` is the effective ceiling the refusal was checked against:
  * the org's own number (for `robots`, the robots it pays for), or — for `asset_bytes_per_robot` — the org's whole pool, `robots ×
  * asset_bytes_per_robot`. `plan` is the plan that refused, `lifted_by` is `nextPlanRaising` for it and `limit`, and `way_out` is `limitWayOutFor`. Where
@@ -160,7 +160,7 @@ export const planRequiredDetails = z.object({
 export type PlanRequiredDetails = z.infer<typeof planRequiredDetails>
 
 /**
- * The `details` of a `400 robots_above_plan_max` refusal (fleetless/fleetless#1355):
+ * The `details` of a `400 robots_above_plan_max` refusal:
  * the most Plus and Pro sell, and what was asked for.
  */
 export const robotsAbovePlanMaxDetails = z.object({
@@ -180,8 +180,8 @@ export const orgLockedDetails = z.object({
 export type OrgLockedDetails = z.infer<typeof orgLockedDetails>
 
 /**
- * The `details` of a `502 payment_provider_unavailable` refusal (2026-10-04,
- * fleetless/fleetless#104; Stripe since fleetless/fleetless#1355): Stripe did
+ * The `details` of a `502 payment_provider_unavailable` refusal (2026-10-04;
+ * Stripe since 21.0.0): Stripe did
  * not answer, or answered with an error, so nothing changed. A retry with the
  * same `operation_key` reuses Stripe's idempotency key and creates nothing
  * twice. `status` is Stripe's own HTTP status, `null` for a timeout.
@@ -310,7 +310,7 @@ export const ERROR_CODES = [
   'unknown_slug',
   'unknown_field_path',
   /**
-   * A warning, not a refusal (fleetless/fleetless#1222): a datapoint exposes a
+   * A warning, not a refusal: a datapoint exposes a
    * whole `nav_msgs/msg/OccupancyGrid`, `sensor_msgs/msg/PointCloud2`,
    * `sensor_msgs/msg/Image` or `sensor_msgs/msg/CompressedImage` without
    * `field`. Such a value is usually larger than `BRIDGE_FRAME_MAX_BYTES`,
@@ -610,8 +610,8 @@ export const ERROR_CODES = [
   'invalid_uuid',
   /**
    * A paging `cursor` the server cannot continue from: malformed, made for
-   * another list, or from a stored ROS graph that has been replaced since
-   * (fleetless/fleetless#897). The answer is to start again without one; a
+   * another list, or from a stored ROS graph that has been replaced since.
+   * The answer is to start again without one; a
    * page that silently continued over a new graph would skip or repeat
    * entries without saying so.
    */
@@ -712,15 +712,15 @@ export const ERROR_CODES = [
    */
   'client_limit_reached',
   /**
-   * The organization already holds `DEPLOY_TOKEN_LIMIT` live deploy tokens
-   * (fleetless/fleetless#896). `details` is `deployTokenLimitDetails`
+   * The organization already holds `DEPLOY_TOKEN_LIMIT` live deploy tokens.
+   * `details` is `deployTokenLimitDetails`
    * (`{ limit, count }`), after `client_limit_reached`. Revoking one frees a
    * place; a revoked token never counts.
    */
   'deploy_token_limit_reached',
   /**
-   * A live deploy token of the organization already has this name
-   * (fleetless/fleetless#896). Names identify a token in the audit and the
+   * A live deploy token of the organization already has this name.
+   * Names identify a token in the audit and the
    * configuration history, so two live ones may not share one; a revoked
    * token's name is free again.
    */
@@ -1169,7 +1169,7 @@ export const ERROR_CODES = [
    * is no enumeration oracle.
    */
   'method_not_allowed',
-  // 2026-10-02 — plans (#103).
+  // 2026-10-02 — plans.
   /**
    * `409`: the action would push the org past one of its plan's limits —
    * a seat, a robot, an app, an app user, this month's live video, or the
@@ -1206,7 +1206,7 @@ export const ERROR_CODES = [
    * payment, or the platform's own move off the beta.
    */
   'org_locked',
-  // 2026-10-03 — the per-file asset limit (#136).
+  // 2026-10-03 — the per-file asset limit.
   /**
    * `413`: one asset file is larger than `ASSET_FILE_MAX_BYTES`. Refused on
    * the announced size before the body is read, for every kind including the
@@ -1217,7 +1217,7 @@ export const ERROR_CODES = [
    */
   'file_too_large',
 
-  // 2026-10-04 — billing (#104); through Stripe since fleetless/fleetless#1355.
+  // 2026-10-04 — billing; through Stripe since 21.0.0.
   /**
    * `503`: this cloud sells nothing through Stripe: no Stripe key is
    * configured, or Stripe refuses the key (account restricted, key revoked).
@@ -1241,21 +1241,21 @@ export const ERROR_CODES = [
   /**
    * `413`: the request body is larger than the route takes. Answered by the
    * console's own server for `POST /api/billing/checkout/session` on the
-   * console's origin, which it forwards to the cloud
-   * (fleetless/fleetless#1474), for a body above 16 KiB, before the body is
+   * console's origin, which it forwards to the cloud,
+   * for a body above 16 KiB, before the body is
    * read whole and before the cloud is called. Nothing changed; retrying the
    * same body does not help.
    */
   'payload_too_large',
   /**
    * `502`: the cloud did not answer. Answered by the console's own server on
-   * the console's origin, for the two routes it forwards to the cloud
-   * (fleetless/fleetless#1474), when the cloud did not answer within 15 s.
+   * the console's origin, for the two routes it forwards to the cloud,
+   * when the cloud did not answer within 15 s.
    * A retry may succeed; the checkout's `operation_key` makes it safe.
    */
   'cloud_unreachable',
 
-  // 2026-10-05 — the datapoint series key (#185).
+  // 2026-10-05 — the datapoint series key.
   /**
    * `409`: a slug rename was refused because the robot's recorded history is
    * being migrated to a new storage layout. The refusal is temporary and
@@ -1306,7 +1306,7 @@ export const ERROR_CODES = [
    */
   'support_forbidden',
 
-  // 2026-11-14 — a layout for every mail (fleetless/fleetless#1155). Before the
+  // 2026-11-14 — a layout for every mail. Before the
   // collections, whose codes a test holds to be the last of the list.
   /**
    * `503` from `PUT /api/apps/:id/auth-config/logo`: the cloud could not draw
@@ -1325,7 +1325,7 @@ export const ERROR_CODES = [
    */
   'logo_draw_unavailable',
 
-  // 2026-11-17 — open beta (fleetless/fleetless#1163). Before the collections,
+  // 2026-11-17 — open beta. Before the collections,
   // whose codes a test holds to be the last of the list.
   /**
    * `403`: this cloud sells paid plans only to organizations Fleetless has
@@ -1339,8 +1339,8 @@ export const ERROR_CODES = [
    */
   'plan_purchase_closed',
 
-  // 2026-11-29 — a refusal the cloud already answered without a code here (fleetless/fleetless#1291, André's
-  // decision). Before the collections, whose codes a test holds to be the last. An instance's own 423 is not a
+  // 2026-11-29 — a refusal the cloud already answered without a code here
+  // (a product decision). Before the collections, whose codes a test holds to be the last. An instance's own 423 is not a
   // public code; public clients tolerate codes they do not know.
   /**
    * `403`: an Owner of this organization must accept the current Terms before
@@ -1358,7 +1358,7 @@ export const ERROR_CODES = [
    */
   'legal_acceptance_required',
 
-  // 2026-12-02 — Stripe billing (fleetless/fleetless#1355). Before the collections, whose codes a test holds to be the last.
+  // 2026-12-02 — Stripe billing. Before the collections, whose codes a test holds to be the last.
   /**
    * `400`: a robots field of a billing request (`robots` of the checkout
    * session, `quantity` of a robots preview or change) asks for more than

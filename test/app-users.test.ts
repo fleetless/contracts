@@ -239,7 +239,7 @@ describe('the enums, by arity AND content', () => {
       // same reason as `domain_not_allowed`: not about the person, remedy is
       // the developer's.
       'quota_exceeded',
-      // The org's plan has no room for another app user (fleetless/fleetless#137).
+      // The org's plan has no room for another app user.
       // Distinct from `quota_exceeded`: the remedy is a higher plan or an
       // add-on, not a raised protection limit.
       'plan_limit',
@@ -263,7 +263,7 @@ describe('the enums, by arity AND content', () => {
       'expires_in_minutes',
       'app.operator_info_url',
       'app.privacy_policy_url',
-      // The app's brand (fleetless/fleetless#1155), in this order.
+      // The app's brand, in this order.
       'app.accent',
       'app.on_accent',
       'app.initials',
@@ -296,7 +296,7 @@ describe('the enums, by arity AND content', () => {
       // there" while shipping a mail with no subject line.
       expect(template.subject.length, `${kind} subject`).toBeGreaterThan(0)
       expect(template.text.length, `${kind} text`).toBeGreaterThan(0)
-      // An HTML part with the app's brand (fleetless/fleetless#1155), the
+      // An HTML part with the app's brand, the
       // generated string and not a copy of it.
       expect(typeof template.html, `${kind} html`).toBe('string')
       expect(template.html.length, `${kind} html`).toBeGreaterThan(0)
@@ -469,7 +469,7 @@ describe('appInvitation — the accept link is nullable, and that is a policy', 
   })
 
   /**
-   * #98: an app with no `invite_url` gets the Fleetless-hosted invitation
+   * An app with no `invite_url` gets the Fleetless-hosted invitation
    * page, so there is always a link and `null` is no longer a state.
    */
   it('refuses a null accept_url, since an unset invite_url falls back to the hosted page', () => {
@@ -735,9 +735,9 @@ describe('app auth config slices', () => {
   })
 })
 
-/* ------------------------------------------- #98: sign-in and the look -- */
+/* ------------------------------------------------ sign-in and the look -- */
 
-describe('app auth config for #98', () => {
+describe('app auth config for sign-in and the look', () => {
   it('refuses no sign-in method at all', () => {
     expect(appSignInMethods.safeParse({ password: false, email_code: false }).success).toBe(false)
     expect(appSignInMethods.safeParse({ password: true, email_code: true }).success).toBe(true)

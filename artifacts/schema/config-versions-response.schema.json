@@ -36,7 +36,7 @@
                     "description": "The member's display name, or the local part of the email address when the member has none. Never a full email address. For a deploy token, the token's name."
                   },
                   "kind": {
-                    "description": "Who saved or published: a team member, or a deploy token from CI (fleetless/fleetless#896). Absent means a member.",
+                    "description": "Who saved or published: a team member, or a deploy token from CI. Absent means a member.",
                     "type": "string",
                     "enum": [
                       "member",

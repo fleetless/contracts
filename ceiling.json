@@ -152,7 +152,7 @@
       }
     },
     "test/billing.test.ts": {
-      "describe(\"the C.4 sentences (fleetless/fleetless#1168, #1355)\")": {
+      "describe(\"the C.4 sentences\")": {
         "lines": 125
       }
     },
@@ -306,7 +306,7 @@
       "describe(\"package 3 protected manifest wire\")": {
         "lines": 156
       },
-      "describe(\"package 3 protected manifest wire\") > describe(\"the waiting list (fleetless/fleetless#1082)\")": {
+      "describe(\"package 3 protected manifest wire\") > describe(\"the waiting list\")": {
         "lines": 82
       }
     },
@@ -352,7 +352,7 @@
       }
     },
     "test/retention-and-camera-sources.test.ts": {
-      "describe(\"H.264 passthrough (fleetless/fleetless#1117)\")": {
+      "describe(\"H.264 passthrough\")": {
         "lines": 82
       }
     },
@@ -365,7 +365,7 @@
       }
     },
     "test/routes.test.ts": {
-      "describe(\"billing through Stripe (fleetless/fleetless#1355)\")": {
+      "describe(\"billing through Stripe\")": {
         "lines": 205
       },
       "describe(\"openapi hygiene\")": {

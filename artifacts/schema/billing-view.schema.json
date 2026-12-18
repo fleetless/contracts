@@ -494,7 +494,7 @@
           "type": "null"
         }
       ],
-      "description": "The open invoice of a change that waits for its payment; `null` when none waits (fleetless/fleetless#1355). An applied change whose SEPA debit still runs is an ordinary open invoice and not this."
+      "description": "The open invoice of a change that waits for its payment; `null` when none waits. An applied change whose SEPA debit still runs is an ordinary open invoice and not this."
     },
     "banners": {
       "type": "array",

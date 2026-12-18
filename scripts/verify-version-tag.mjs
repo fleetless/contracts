@@ -26,8 +26,8 @@
  * **A final release goes out under `staging`, never `latest`.** `latest` is
  * what `npm i @fleetless/contracts` installs, the command the README gives
  * outsiders, and it now names what runs in production: it moves when the
- * staging generation that carries the release is promoted, in
- * fleetless/fleetless's promote.yml. The "never backwards" rule this script
+ * staging generation that carries the release is promoted to
+ * production. The "never backwards" rule this script
  * used to hold moved to the promotion with it: a release never touches
  * `latest`, so there is nothing left here to ask the registry.
  *

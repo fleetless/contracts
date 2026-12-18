@@ -958,14 +958,14 @@ export {
   cancelRejectedDetails,
   invalidCodeDetails,
   ERROR_CODES,
-  // 2026-10-02 — plans (#103). The plan errors (I-3).
+  // 2026-10-02 — plans. The plan errors.
   planLimitDetails,
   assetPlanLimitDetails,
   planRequiredDetails,
   orgLockedDetails,
-  // 2026-10-03 — the per-file asset limit (#136).
+  // 2026-10-03 — the per-file asset limit.
   fileTooLargeDetails,
-  // 2026-10-04 — billing (#104); Stripe since fleetless/fleetless#1355.
+  // 2026-10-04 — billing; Stripe since 21.0.0.
   paymentProviderUnavailableDetails,
   robotsAbovePlanMaxDetails,
   // 2026-11-04 — app collections.
@@ -976,7 +976,7 @@ export {
   requiredMissingDetails,
   // Organization roles.
   roleCycleDetails,
-  // 2026-11-26 — a refused live start (fleetless/fleetless#1126).
+  // 2026-11-26 — a refused live start.
   cameraOfflineDetails,
 } from './errors.js'
 export { LIVE_START_REFUSALS, liveStartRefusal } from './live-start-refusal.js'
@@ -1045,7 +1045,7 @@ export type {
   RouteMethod,
   RouteTransport,
 } from './routes.js'
-// 2026-10-02 — plans (#103); per robot since fleetless/fleetless#1355. `PLANS`
+// 2026-10-02 — plans; per robot since 21.0.0. `PLANS`
 // is deliberately not a constants export (`constants.json` is vendored by the
 // bridge and must stay unchanged) but an exported value of this barrel.
 export {
@@ -1128,7 +1128,7 @@ export type {
   AdminPlanChangeRequest,
 } from './plans.js'
 export { ianaTimeZones } from './iana-time-zones.js'
-// Billing through Stripe (fleetless/fleetless#1355).
+// Billing through Stripe.
 export {
   countryCode,
   EU_COUNTRIES,

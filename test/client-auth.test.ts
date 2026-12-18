@@ -25,7 +25,7 @@ import { ROUTES } from '../src/routes.js'
 const key = (r: { method: string, path: string }) => `${r.method} ${r.path}`
 const TEN = ['abcde-fghij', 'klmno-pqrst', 'uvwxy-z2345', 'aaaaa-bbbbb', 'ccccc-ddddd', 'eeeee-fffff', 'ggggg-hhhhh', 'iiiii-jjjjj', 'kkkkk-lllll', 'mmmmm-nnnnn']
 
-describe('app-user sign-in for #98', () => {
+describe('app-user sign-in by code or passkey', () => {
   it('a sign-in result is either tokens or a challenge', () => {
     expect(clientSignInResult.safeParse({ access_token: 'a', refresh_token: 'r', expires_in: 900 }).success).toBe(true)
     expect(clientSignInResult.safeParse({ status: 'two_factor_setup_required', challenge: 'c' }).success).toBe(true)

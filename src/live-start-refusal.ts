@@ -2,8 +2,8 @@
 import { z } from 'zod'
 
 /**
- * Why the robot refused to start a camera's live video, as a class
- * (fleetless/fleetless#1126). The cloud maps the bridge's `error.code` to one
+ * Why the robot refused to start a camera's live video, as a class.
+ * The cloud maps the bridge's `error.code` to one
  * of these and to a fixed sentence; the bridge's `error.message` is free text
  * and never leaves the cloud, because a camera password has appeared in one.
  *
@@ -29,7 +29,7 @@ export type LiveStartRefusal = z.infer<typeof liveStartRefusal>
 
 /**
  * The `details` of a `409 camera_offline` refusal of `POST
- * /api/robots/:id/cameras/:slug/live` (fleetless/fleetless#1126): the robot
+ * /api/robots/:id/cameras/:slug/live`: the robot
  * already refused the current attempt to start this camera's live video. The
  * error's `message` is the cloud's fixed sentence for `refusal`, never the
  * robot's own words.

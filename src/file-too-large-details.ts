@@ -2,8 +2,8 @@
 import { z } from 'zod'
 
 /**
- * The `details` of a `413 file_too_large` refusal (2026-10-03,
- * fleetless/fleetless#136): one file is larger than `ASSET_FILE_MAX_BYTES`.
+ * The `details` of a `413 file_too_large` refusal (2026-10-03):
+ * one file is larger than `ASSET_FILE_MAX_BYTES`.
  * Not a store and not a plan limit — those are `409 plan_limit` and
  * `409 quota_exceeded`, and mean only "the store is full". `size_bytes` is
  * the file's size: the announced one when the refusal came before the body

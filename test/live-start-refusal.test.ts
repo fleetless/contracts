@@ -8,7 +8,7 @@ import { cameraOfflineDetails, LIVE_START_REFUSALS, liveStartRefusal } from '../
 import { liveSessionEndReason, liveSessionEvent, resourceHealthEvent } from '../src/realtime.js'
 import { RESOURCE_HEALTH_STATES, resourceHealthState } from '../src/rest.js'
 
-/** fleetless/fleetless#1126: a live start the robot refuses ends the viewer's session with a reason. */
+/** A live start the robot refuses ends the viewer's session with a reason. */
 const ended = {
   type: 'live_session' as const,
   robot_id: '11111111-1111-4111-8111-111111111111',

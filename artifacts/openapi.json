@@ -8265,7 +8265,7 @@
             }
           }
         },
-        "description": "A robot that has never been introspected answers `200` with a **`null` body**, not a `404`: an enrichment that has not happened yet is not a missing resource. The response schema describes the non-null case. `stale` is true whenever the bridge is offline — the snapshot survives a disconnect, since a robot that has never connected is still configurable. **Without a query parameter the answer is the whole graph in the stored order, as before the filters existed.** Any parameter sorts each list by name and adds `total` and `next_cursor`; `names` adds `missing` (fleetless/fleetless issue 897). A cursor from a graph that has been replaced since answers `400 invalid_cursor`: start again without one. An unknown query parameter answers `400 validation_error`, where it was ignored before."
+        "description": "A robot that has never been introspected answers `200` with a **`null` body**, not a `404`: an enrichment that has not happened yet is not a missing resource. The response schema describes the non-null case. `stale` is true whenever the bridge is offline — the snapshot survives a disconnect, since a robot that has never connected is still configurable. **Without a query parameter the answer is the whole graph in the stored order, as before the filters existed.** Any parameter sorts each list by name and adds `total` and `next_cursor`; `names` adds `missing`. A cursor from a graph that has been replaced since answers `400 invalid_cursor`: start again without one. An unknown query parameter answers `400 validation_error`, where it was ignored before."
       }
     },
     "/api/robots/{id}/introspection/summary": {
@@ -8333,7 +8333,7 @@
             }
           }
         },
-        "description": "A robot that has never been introspected answers `200` with a **`null` body**, as `GET /api/robots/:id/introspection` does. A plain read of the stored graph; the robot need not be online. The entries themselves come from `GET /api/robots/:id/introspection` with `names` or `prefix` (fleetless/fleetless issue 897)."
+        "description": "A robot that has never been introspected answers `200` with a **`null` body**, as `GET /api/robots/:id/introspection` does. A plain read of the stored graph; the robot need not be online. The entries themselves come from `GET /api/robots/:id/introspection` with `names` or `prefix`."
       }
     },
     "/api/robots/{id}/introspection/refresh": {
@@ -8519,7 +8519,7 @@
             }
           }
         },
-        "description": "A plain read with no bridge involved — the robot need not be online. **Without a query parameter the answer is every stored definition, as before the filters existed.** Any parameter sorts by name and adds `total` and `next_cursor`; `names` adds `missing`; `fields=false` answers `{ name, kind }` per type instead of its field trees. A cursor made for another list, or malformed, answers `400 invalid_cursor`; an unknown query parameter answers `400 validation_error` (fleetless/fleetless issue 897)."
+        "description": "A plain read with no bridge involved — the robot need not be online. **Without a query parameter the answer is every stored definition, as before the filters existed.** Any parameter sorts by name and adds `total` and `next_cursor`; `names` adds `missing`; `fields=false` answers `{ name, kind }` per type instead of its field trees. A cursor made for another list, or malformed, answers `400 invalid_cursor`; an unknown query parameter answers `400 validation_error`."
       }
     },
     "/api/robots/{id}/types/fetch": {
@@ -17308,7 +17308,7 @@
                 "type": "null"
               }
             ],
-            "description": "The open invoice of a change that waits for its payment; `null` when none waits (fleetless/fleetless#1355). An applied change whose SEPA debit still runs is an ordinary open invoice and not this."
+            "description": "The open invoice of a change that waits for its payment; `null` when none waits. An applied change whose SEPA debit still runs is an ordinary open invoice and not this."
           },
           "banners": {
             "type": "array",
@@ -26317,7 +26317,7 @@
                     "description": "The member's display name, or the local part of the email address when the member has none. Never a full email address. For a deploy token, the token's name."
                   },
                   "kind": {
-                    "description": "Who saved or published: a team member, or a deploy token from CI (fleetless/fleetless#896). Absent means a member.",
+                    "description": "Who saved or published: a team member, or a deploy token from CI. Absent means a member.",
                     "type": "string",
                     "enum": [
                       "member",
@@ -27833,7 +27833,7 @@
                     "description": "The member's display name, or the local part of the email address when the member has none. Never a full email address. For a deploy token, the token's name."
                   },
                   "kind": {
-                    "description": "Who saved or published: a team member, or a deploy token from CI (fleetless/fleetless#896). Absent means a member.",
+                    "description": "Who saved or published: a team member, or a deploy token from CI. Absent means a member.",
                     "type": "string",
                     "enum": [
                       "member",
@@ -29157,7 +29157,7 @@
                           "description": "The member's display name, or the local part of the email address when the member has none. Never a full email address. For a deploy token, the token's name."
                         },
                         "kind": {
-                          "description": "Who saved or published: a team member, or a deploy token from CI (fleetless/fleetless#896). Absent means a member.",
+                          "description": "Who saved or published: a team member, or a deploy token from CI. Absent means a member.",
                           "type": "string",
                           "enum": [
                             "member",

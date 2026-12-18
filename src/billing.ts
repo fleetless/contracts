@@ -22,7 +22,7 @@ export type { ConfirmationProof } from './confirmation-proof.js'
 export { billingCycle, type BillingCycle } from './plans.js'
 
 /**
- * Billing through Stripe (fleetless/fleetless#1355): one subscription per
+ * Billing through Stripe: one subscription per
  * organization, one item, `quantity` = robots paid for, its Price one of four
  * (Plus or Pro, monthly or yearly). Stripe computes every amount, period,
  * proration and tax (Stripe Tax); these shapes carry what Stripe answered.
@@ -183,8 +183,7 @@ export type BillingDue = z.infer<typeof billingDue>
 /*
  * ---------------------------------------------------------------------------
  * The C.4 declaration: one consent sentence and one button label per action
- * (fleetless/fleetless#1168, rebuilt on Stripe's amounts in
- * fleetless/fleetless#1355).
+ * (rebuilt on Stripe's amounts).
  *
  * A display names what the button below it does. The sentence and the label
  * are built here from the display's own values, so the cloud that issues a

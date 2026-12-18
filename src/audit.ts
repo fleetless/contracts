@@ -32,7 +32,7 @@ import { wireSeqCursor, wireTimestampMs, isoDateTime } from './common.js'
  * `developer` is a Fleetless user. It kept its name through both redesigns
  * because it was always right: the person who configures robots.
  *
- * `fleetless` (2026-10-02, fleetless/fleetless#103) records what the
+ * `fleetless` (2026-10-02) records what the
  * platform itself did, with no member behind it: the admin plan route, a
  * plan change landing at its `effective_at`, a lock taking effect, and the
  * beta-to-plan switch. Its `id` is the nil uuid and its `label` is always

@@ -786,7 +786,7 @@ export const exportedSchemas = {
   'org-latency-response': orgLatencyResponse,
   'org-usage-query': orgUsageQuery,
   'org-usage-response': orgUsageResponse,
-  // The console's feedback modal (2026-09-30, fleetless/fleetless#79).
+  // The console's feedback modal (2026-09-30).
   'feedback-request': feedbackRequest,
   'feedback-response': feedbackResponse,
   'patch-robot-request': patchRobotRequest,
@@ -795,7 +795,7 @@ export const exportedSchemas = {
   'rename-slug-request': renameSlugRequest,
   'rename-slug-response': renameSlugResponse,
   'slug-usage-response': slugUsageResponse,
-  // Deploy tokens and the configuration dry run (fleetless/fleetless#896).
+  // Deploy tokens and the configuration dry run.
   'config-validate-response': configValidateResponse,
   'deploy-token': deployToken,
   'deploy-token-list-response': deployTokenListResponse,
@@ -813,8 +813,8 @@ export const exportedSchemas = {
   'datapoint-display': datapointDisplay,
   'put-datapoint-display-request': putDatapointDisplayRequest,
 
-  // The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1; per robot
-  // since fleetless/fleetless#1355). `PLANS` is not registered here — it is
+  // The plan catalogue (2026-10-02; per robot since
+  // Stripe billing). `PLANS` is not registered here — it is
   // not a schema, and `constants.json` stays unchanged, since the bridge
   // vendors it.
   'plan-id': planId,
@@ -831,7 +831,7 @@ export const exportedSchemas = {
   'limits-response': limitsResponse,
 
   // The organization's plan, the move to Basic, the admin route and plan
-  // errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3).
+  // errors (2026-10-02).
   'plan-currency': planCurrency,
   'org-plan-usage': orgPlanUsage,
   'billing-status': billingStatus,
@@ -856,14 +856,14 @@ export const exportedSchemas = {
   'licence-tier': licenceTier, 'licence-base-claims': licenceBaseClaims, 'licence-extension-claims': licenceExtensionClaims,
   'licence-claims': licenceClaims, 'licence-file-header': licenceFileHeader, 'licence-file-text': licenceFileText,
   'licence-refusal-reason': licenceRefusalReason, 'licence-refused-details': licenceRefusedDetails,
-  // The Installation area (fleetless/fleetless#1494).
+  // The Installation area.
   'installation-role': installationRole, 'installation-session-options-response': installationSessionOptionsResponse, 'open-installation-session-request': openInstallationSessionRequest, 'open-installation-session-response': openInstallationSessionResponse, 'installation-session': installationSession, 'installation-proof-options-response': installationProofOptionsResponse, 'installation-proof-request': installationProofRequest, 'passkey-assertion-required': passkeyAssertionRequired,
   'passkey-enrolment-proof': passkeyEnrolmentProof, 'installation-administrator': installationAdministrator, 'installation-administrators-response': installationAdministratorsResponse, 'add-installation-administrator-request': addInstallationAdministratorRequest, 'installation-module': installationModule, 'installation-modules-response': installationModulesResponse, 'installation-account': installationAccount, 'installation-accounts-response': installationAccountsResponse,
   'instance-id': instanceId, 'licence-file-view': licenceFileView, 'licence-area-response': licenceAreaResponse, 'upload-licence-request': uploadLicenceRequest, 'upload-licence-response': uploadLicenceResponse, 'licence-refused-error': licenceRefusedError, 'telemetry-report': telemetryReport, 'telemetry-failure': telemetryFailure, 'installation-telemetry-response': installationTelemetryResponse, 'telemetry-intake-response': telemetryIntakeResponse, 'telemetry-day-out-of-range-details': telemetryDayOutOfRangeDetails, 'instance-mode': instanceMode, 'instance-counters': instanceCounters, 'instance-usage': instanceUsage, 'instance-response': instanceResponse, 'put-instance-registration-request': putInstanceRegistrationRequest, 'instance-tier': instanceTier, 'registration-request-state': registrationRequestState, 'registration-request': registrationRequest, 'registration-request-list-response': registrationRequestListResponse, 'approve-registration-request-request': approveRegistrationRequestRequest, 'approved-registration-user': approvedRegistrationUser, 'approve-registration-request-response': approveRegistrationRequestResponse,
   'file-too-large-details': fileTooLargeDetails,
   'camera-offline-details': cameraOfflineDetails,
 
-  // --- Billing through Stripe (fleetless/fleetless#1355) --------------------
+  // --- Billing through Stripe --------------------
   'purchase-operation-key': purchaseOperationKey,
   'confirmation-proof': confirmationProof,
   'vat-treatment': vatTreatment,
@@ -1122,7 +1122,7 @@ export const exportedConstants = {
   JOB_OFFLINE_GRACE_MS,
 
   /**
-   * The bound on every text frame the bridge sends (fleetless/fleetless#1222),
+   * The bound on every text frame the bridge sends,
    * so the bridge drops, shapes or cuts against the number the cloud's margin
    * is built on instead of a Python literal.
    */
@@ -1238,7 +1238,7 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'collection-subscribe', 'collection-subscribed', 'collection-unsubscribe', 'collection-event', 'collection-subscribe-error',
   'collections-schema-published',
 
-  // The licence file (fleetless/fleetless#1494): an installation validates it on arrival.
+  // The licence file: an installation validates it on arrival.
   'licence-tier', 'licence-base-claims', 'licence-extension-claims', 'licence-claims', 'licence-file-header', 'licence-file-text',
   // An answer, but one that grows: a reader must accept the fields a later server adds.
   'feature-capability', 'capability-limits', 'org-capabilities',
@@ -1296,15 +1296,15 @@ const SCHEMA_IO_INPUT: readonly string[] = [
   'oauth-authorize-query', 'org-alerts-query',
   'robot-delete-query', 'org-health-query', 'missing-asset-query',
   'feedback-request',
-  // The organization's plan changes (2026-10-02, fleetless/fleetless#103,
-  // I-2). `plan-change-keep` travels inside both `PUT /api/org/plan/change`'s
+  // The organization's plan changes (2026-10-02).
+  // `plan-change-keep` travels inside both `PUT /api/org/plan/change`'s
   // body and `orgPlan.pending_change`, the same reason `robot-config-doc`
   // below is `input`: it is validated as an incoming document on the `PUT`,
   // and on the read it is only ever a readback of what was already accepted
   // there — never a response shape of its own.
   'plan-change-request', 'plan-change-prepare-request', 'plan-change-decision-lookup-query', 'admin-plan-change-request', 'plan-overrides', 'plan-change-keep',
 
-  // Billing through Stripe (fleetless/fleetless#1355): the requests the
+  // Billing through Stripe: the requests the
   // billing routes validate on arrival.
   'purchase-operation-key', 'confirmation-proof', 'plan-robots', 'checkout-session-request', 'robots-preview-request', 'robots-change-request',
   'plan-preview-request', 'plan-change-confirm-request', 'cancel-preview-request', 'billing-cancel-request', 'billing-resume-request',
@@ -1427,14 +1427,14 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   // --- Responses the route manifest names (2026-09-30) ---------------------
   'feedback-response',
 
-  // --- The plan catalogue (2026-10-02, fleetless/fleetless#103, I-1) -------
+  // --- The plan catalogue (2026-10-02) -------
   'plan-id', 'paid-plan-id', 'billing-cycle', 'plan-limits', 'plan-features', 'plan-prices', 'plan-catalogue-entry',
   'limit-way-out', 'metered-limit-key', 'limit-meter', 'limits-response',
-  // What an installation can do, and why a licence file was refused (fleetless/fleetless#1494).
+  // What an installation can do, and why a licence file was refused.
   'edition', 'feature-way-out', 'feature-off-reason', 'licence-refusal-reason', 'licence-refused-details',
 
   // --- The organization's plan, plan changes, the admin route and plan
-  // errors (2026-10-02, fleetless/fleetless#103, I-2 and I-3). Every one of
+  // errors (2026-10-02). Every one of
   // these is read off `GET /api/org/plan` or rides an `apiError.details`
   // the server sends — a document somebody receives, never one the server
   // validates on arrival.
@@ -1442,15 +1442,15 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'org-lock-reason', 'org-lock', 'org-plan', 'plan-change-decision-status-response', 'plan-limit-details', 'asset-plan-limit-details', 'plan-required-details',
   'org-locked-details',
 
-  // --- The per-file asset limit (2026-10-03, fleetless/fleetless#136) ------
+  // --- The per-file asset limit (2026-10-03) ------
   // Rides an `apiError.details` the server sends, never one it validates.
   'file-too-large-details',
 
-  // --- A refused live start (2026-11-26, fleetless/fleetless#1126) ---------
+  // --- A refused live start (2026-11-26) ---------
   // The `details` of a `409 camera_offline`, sent, never received.
   'camera-offline-details',
 
-  // --- Billing through Stripe (fleetless/fleetless#1355) --------------------
+  // --- Billing through Stripe --------------------
   // The billing routes' answers and the `details` of their refusals —
   // documents the server sends.
   'vat-treatment', 'vat-id-status', 'tax-line', 'billing-amounts', 'billing-preview-line', 'billing-due',
@@ -1490,7 +1490,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'confirmation-required-details', 'record-referenced-details', 'record-changed-details',
   'reference-invalid-details', 'required-missing-details',
 
-  // --- The Installation area (fleetless/fleetless#1494) --------------------
+  // --- The Installation area --------------------
   // Answers the server sends, and the refusal whose body carries a challenge.
   'installation-role', 'installation-session-options-response', 'open-installation-session-response', 'installation-session',
   'installation-proof-options-response', 'passkey-assertion-required', 'installation-administrator',
@@ -1701,11 +1701,11 @@ export function routesArtifact(): { sections: typeof ROUTE_SECTIONS; routes: Rou
 const SECURITY: Record<Exclude<RouteEntry['auth'], 'in_handler'>, object[]> = {
   developer: [{ developerSession: [] }],
   developer_or_client: [{ developerSession: [] }, { clientToken: [] }, { serverKey: [] }],
-  // fleetless/fleetless#896: the four configuration routes a CI job reaches.
+  // Deploy tokens: the four configuration routes a CI job reaches.
   developer_or_deploy_token: [{ developerSession: [] }, { deployToken: [] }],
   none: [],
   robot_upload: [],
-  // 2026-10-02 — plans (#103). The operator bearer token, never reachable
+  // 2026-10-02 — plans. The operator bearer token, never reachable
   // through a public host; see `RouteAuth`'s own doc comment.
   ops: [{ opsToken: [] }],
 }

@@ -330,7 +330,7 @@ export const billingViewUnavailable: BillingView = {
   available: false,
 }
 
-/** A robot added to Pro whose card was declined: the change waits for its payment, not applied (#1355). */
+/** A robot added to Pro whose card was declined: the change waits for its payment, not applied. */
 const waitingChangeInvoice: BillingInvoice = {
   id: 'in_fixture0020', number: 'FL-2026-0020', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
   period_end: PERIOD_END, reason: 'subscription_update', description: '1 robot added', plan: 'pro', robots: 5, total_cents: 2038, tax_cents: 325,

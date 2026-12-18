@@ -4,7 +4,7 @@ import { edition } from './capabilities.js'
 import { isoDateTime } from './common.js'
 
 /**
- * **The Installation area** (fleetless/fleetless#1494): its session, its
+ * **The Installation area**: its session, its
  * administrators, its modules and the accounts a role can be granted to.
  *
  * The area belongs to the installation, not to an organization. Its routes

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * `type_fetch` on a draft answer (fleetless/fleetless#898): what reading or
+ * `type_fetch` on a draft answer: what reading or
  * saving a draft did about the message types it names and the cloud had not
  * stored. Optional, so an older server's answer still parses.
  */

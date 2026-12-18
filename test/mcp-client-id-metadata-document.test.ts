@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { authorizationServerMetadata, clientMcpInteraction, mcpConsentGrant } from '../src/index.js'
 
 /**
- * fleetless/fleetless#1218: a client whose `client_id` is the HTTPS URL of its
+ * A client whose `client_id` is the HTTPS URL of its
  * Client ID Metadata Document. The fields are additive (18.0.0 → 18.1.0), and
  * the two consent shapes carry what a consent screen must show beside the
  * unverified name: the domain the document was fetched from, where the answer

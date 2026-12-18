@@ -236,7 +236,7 @@ export const robotIntrospectionRoutes: readonly RouteEntry[] = [
       'not a missing resource. The response schema describes the non-null case. `stale` is true whenever the bridge is offline — the snapshot ' +
       'survives a disconnect, since a robot that has never connected is still configurable. **Without a query parameter the answer is the ' +
       'whole graph in the stored order, as before the filters existed.** Any parameter sorts each list by name and adds `total` and ' +
-      '`next_cursor`; `names` adds `missing` (fleetless/fleetless issue 897). A cursor from a graph that has been replaced since answers ' +
+      '`next_cursor`; `names` adds `missing`. A cursor from a graph that has been replaced since answers ' +
       '`400 invalid_cursor`: start again without one. An unknown query parameter answers `400 validation_error`, where it was ignored before.',
   },
   {
@@ -249,7 +249,7 @@ export const robotIntrospectionRoutes: readonly RouteEntry[] = [
     notes:
       'A robot that has never been introspected answers `200` with a **`null` body**, as `GET /api/robots/:id/introspection` does. A plain ' +
       'read of the stored graph; the robot need not be online. The entries themselves come from `GET /api/robots/:id/introspection` with ' +
-      '`names` or `prefix` (fleetless/fleetless issue 897).',
+      '`names` or `prefix`.',
   },
   {
     method: 'POST', path: '/api/robots/:id/introspection/refresh', section: 'robots',
@@ -273,7 +273,7 @@ export const robotIntrospectionRoutes: readonly RouteEntry[] = [
       'A plain read with no bridge involved — the robot need not be online. **Without a query parameter the answer is every stored ' +
       'definition, as before the filters existed.** Any parameter sorts by name and adds `total` and `next_cursor`; `names` adds `missing`; ' +
       '`fields=false` answers `{ name, kind }` per type instead of its field trees. A cursor made for another list, or malformed, answers ' +
-      '`400 invalid_cursor`; an unknown query parameter answers `400 validation_error` (fleetless/fleetless issue 897).',
+      '`400 invalid_cursor`; an unknown query parameter answers `400 validation_error`.',
   },
   {
     method: 'POST', path: '/api/robots/:id/types/fetch', section: 'robots',

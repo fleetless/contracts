@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES, billingView, changeDiscardResponse } from '../src/index.js'
 import { billingFixtures as billing } from '../src/fixtures/billing/index.js'
 
-/** fleetless/fleetless#1355: a change of robots, plan or period counts only when its payment succeeded. */
+/** A change of robots, plan or period counts only when its payment succeeded. */
 describe('discarding a change that waits for its payment', () => {
   const route = (key: string) => {
     const found = ROUTES.find((entry) => `${entry.method} ${entry.path}` === key)

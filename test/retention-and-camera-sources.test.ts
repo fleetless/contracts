@@ -79,7 +79,7 @@ describe('camera sources', () => {
   })
 })
 
-describe('H.264 passthrough (fleetless/fleetless#1117)', () => {
+describe('H.264 passthrough', () => {
   const RTSP = { kind: 'rtsp', url: 'rtsp://cam.local/s' } as const
 
   it('accepts passthrough on an RTSP source, and leaves it unset when nobody wrote it', () => {

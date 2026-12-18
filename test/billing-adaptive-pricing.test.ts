@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUYER_COUNTRY_HEADER, ROUTES, adaptivePricingResponse } from '../src/index.js'
 
-/** fleetless/fleetless#1474: Adaptive Pricing goes by the buyer's country as Cloudflare reports it. */
+/** Adaptive Pricing goes by the buyer's country as Cloudflare reports it. */
 describe('Adaptive Pricing by the buyer country', () => {
   const route = (key: string) => {
     const found = ROUTES.find((entry) => `${entry.method} ${entry.path}` === key)

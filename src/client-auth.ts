@@ -508,7 +508,7 @@ export type ClientOidcExchangeRequest = z.infer<typeof clientOidcExchangeRequest
  *   one signs in at the quota exactly as it does under it, because refusing a
  *   sign-in would turn a protection limit into an outage.
  * - `plan_limit` — the org's plan has no room for another app user: it is at
- *   its plan's `app_users` limit (fleetless/fleetless#103), counted across
+ *   its plan's `app_users` limit, counted across
  *   every app of the org with pending invitations included. Checked before
  *   the protection ceiling, and raised, like `quota_exceeded`, **only where
  *   an account would be created**. The remedy is a higher plan, which is why

@@ -78,7 +78,7 @@ describe('package 3 protected manifest wire', () => {
     }
   })
 
-  describe('the waiting list (fleetless/fleetless#1082)', () => {
+  describe('the waiting list', () => {
     const binding = (contracts as any).journalManifestBinding
     const validateBinding = validateArtifact('journal-manifest-binding')
     const [entry, invitation, proof, consent, effect, delivery, other] = ['11111111-1111-4111-8111-111111111111',
@@ -183,7 +183,7 @@ describe('package 3 protected manifest wire', () => {
   })
 })
 
-describe('expired developer sign-in codes (fleetless/fleetless#1418)', () => {
+describe('expired developer sign-in codes', () => {
   const binding = contracts.journalManifestBinding
   const validateBinding = validateArtifact('journal-manifest-binding')
   const code = { type: 'uuid_row', table: 'developer_login_codes', id: uuid, row_generation: uuid, membership_kind: 'affected' }

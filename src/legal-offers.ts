@@ -29,7 +29,7 @@ export type LegalOfferListQuery = z.infer<typeof legalOfferListQuery>
 
 /**
  * PARSE-ONLY: the add-on counts of a price offer stored before Stripe
- * billing (fleetless/fleetless#1355 removed add-ons from the catalogue). A
+ * billing (which removed add-ons from the catalogue). A
  * frozen private copy of the 20.0.0 `orgAddons`, so stored offers still
  * parse; no new offer carries add-ons. Do not use it for anything else.
  */

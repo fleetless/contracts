@@ -4,7 +4,7 @@ import { isoDateTime } from './common.js'
 import { planFeature, type PlanFeature } from './plans.js'
 
 /**
- * `GET /api/org/capabilities` (fleetless/fleetless#1494): what the caller's
+ * `GET /api/org/capabilities`: what the caller's
  * organization can do on this installation. The console reads its edition,
  * its features and its limits from here and works none of them out itself.
  *
