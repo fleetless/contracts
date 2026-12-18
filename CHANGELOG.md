@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [24.3.0] — 2026-12-18
+
 ### Added
 
 - **Telemetry**. A self-hosted installation sends one report a day unless
