@@ -34,6 +34,9 @@ version.
   which opens before setup is done, as the setup's own pages do. `LICENSE_TEXT_TITLES`
   holds the English titles of both texts. `setup_required` and
   `setup_expired` join `ERROR_CODES`.
+- **`mail_not_configured`** joins `ERROR_CODES` (`MAIL_ERROR_CODES`): `409`
+  for an invitation to the team or to an app where the installation has no
+  mail server. The capabilities' `mail` says so beforehand.
 - **`formatInstantDay(instant, role)`** and **`berlinDayOf(instant, role)`**,
   beside `formatBillingDate`: the day a message names for an instant, read in
   Europe/Berlin whatever the time zone of the server or the browser. An end is

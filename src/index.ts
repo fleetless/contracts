@@ -1251,8 +1251,8 @@ export { INSTALLATION_ERROR_CODES, INSTALLATION_ROUTES, installationRole, instal
 export type { InstallationErrorCode, InstallationRouteAuth, InstallationRole, InstallationSessionOptionsResponse, OpenInstallationSessionRequest, PasskeyAssertionRequired, PasskeyEnrolmentProof, InstallationSession, OpenInstallationSessionResponse, InstallationProofOptionsResponse, InstallationProofRequest, InstallationAdministrator, InstallationAdministratorsResponse, AddInstallationAdministratorRequest, InstallationModule, InstallationModulesResponse, InstallationAccount, InstallationAccountsResponse, InstallationRoute } from './installation.js'
 export { LICENCE_ERROR_CODES, LICENCE_ROUTES, LICENCE_UPLOAD_MAX_BYTES, instanceId, licenceFileView, licenceAreaResponse, uploadLicenceRequest, uploadLicenceResponse, licenceRefusedError,
   type LicenceErrorCode, type InstanceId, type LicenceFileView, type LicenceAreaResponse, type UploadLicenceRequest, type UploadLicenceResponse, type LicenceRefusedError } from './installation-licence.js'
-export { SETUP_ERROR_CODES, SETUP_ROUTES, LICENSE_CONDITIONS_PATH, LICENSE_CONDITIONS_LANGUAGES, LICENSE_TEXT_TITLES,
-  type SetupErrorCode, type SetupRoute, type LicenseConditionsLanguage } from './setup.js'
+export { SETUP_ERROR_CODES, MAIL_ERROR_CODES, SETUP_ROUTES, LICENSE_CONDITIONS_PATH, LICENSE_CONDITIONS_LANGUAGES, LICENSE_TEXT_TITLES,
+  type SetupErrorCode, type MailErrorCode, type SetupRoute, type LicenseConditionsLanguage } from './setup.js'
 export { adaptivePricingResponse, type AdaptivePricingResponse, BUYER_COUNTRY_HEADER } from './billing-adaptive-pricing.js'
 
 export { controllerRegisterAddress, controllerRegisterPrivacyContact, controllerRegisterRepresentative,

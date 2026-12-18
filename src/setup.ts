@@ -23,6 +23,16 @@
 export const SETUP_ERROR_CODES = ['setup_required', 'setup_expired'] as const
 export type SetupErrorCode = (typeof SETUP_ERROR_CODES)[number]
 
+/**
+ * The refusal of an installation without a mail server, in `ERROR_CODES`.
+ * `mail_not_configured`: `409`, an invitation to the team or to an app, or its
+ * re-issue, where the installation has no mail server and its setup made the
+ * owner the only person who can sign in without one. Nothing was written. The
+ * capabilities say beforehand whether a mail server is set (`mail`).
+ */
+export const MAIL_ERROR_CODES = ['mail_not_configured'] as const
+export type MailErrorCode = (typeof MAIL_ERROR_CODES)[number]
+
 /** The page with the licence text the image carries: German and English, no script, no Internet. */
 export const LICENSE_CONDITIONS_PATH = '/license-conditions'
 

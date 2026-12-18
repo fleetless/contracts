@@ -4,6 +4,7 @@ import {
   ERROR_CODES,
   LICENSE_CONDITIONS_PATH,
   LICENSE_TEXT_TITLES,
+  MAIL_ERROR_CODES,
   ROUTES,
   SETUP_ERROR_CODES,
   SETUP_ROUTES,
@@ -13,7 +14,7 @@ import {
 
 describe('the setup', () => {
   it('lists its refusals among ERROR_CODES', () => {
-    for (const code of SETUP_ERROR_CODES) expect(ERROR_CODES).toContain(code)
+    for (const code of [...SETUP_ERROR_CODES, ...MAIL_ERROR_CODES]) expect(ERROR_CODES).toContain(code)
   })
 
   it('keeps its pages out of the public route list, each once', () => {
