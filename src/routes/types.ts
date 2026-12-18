@@ -20,7 +20,7 @@ export type RouteTransport = 'http' | 'websocket'
 export type RouteSection =
   | 'health' | 'developer-auth' | 'client-auth' | 'org' | 'billing' | 'users' | 'apps'
   | 'collections' | 'robots' | 'config' | 'alerts' | 'commands' | 'cameras' | 'assets'
-  | 'mcp' | 'transports'
+  | 'mcp' | 'transports' | 'telemetry'
 
 export interface RouteParam {
   readonly name: string

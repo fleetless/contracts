@@ -78,6 +78,10 @@ const branches = [
   captured('ops_event.retention', z.strictObject({ ...org, ...batch })),
   captured('ops_global_event.retention', z.strictObject(batch)),
   captured('operator_audit.retention', z.strictObject(batch)),
+  // A self-hosted installation's telemetry reports at the intake, 24 months after its last one.
+  captured('telemetry.retention', z.strictObject(batch)),
+  // The copies an installation keeps of the reports it sent, 90 days after their day.
+  captured('telemetry_sent.retention', z.strictObject(batch)),
   // The waiting list has no organization: entries are deleted when their own period ends
   // (a sweep), or when the person withdraws (one entry, named by its id, never its address).
   captured('waitlist.retention', z.strictObject(batch)),

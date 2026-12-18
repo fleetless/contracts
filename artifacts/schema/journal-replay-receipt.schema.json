@@ -154,6 +154,8 @@
               "ops_event.retention",
               "ops_global_event.retention",
               "operator_audit.retention",
+              "telemetry.retention",
+              "telemetry_sent.retention",
               "waitlist.retention",
               "waitlist.withdrawal",
               "org_note_text.remove",

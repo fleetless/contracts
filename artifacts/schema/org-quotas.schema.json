@@ -3,34 +3,82 @@
   "type": "object",
   "properties": {
     "max_robots": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ceiling in our cloud; `null` where there is none, as in a self-hosted installation."
     },
     "max_apps": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ceiling in our cloud; `null` where there is none, as in a self-hosted installation."
     },
     "max_end_users": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ceiling in our cloud; `null` where there is none, as in a self-hosted installation."
     },
     "max_retention_bytes": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ceiling in our cloud; `null` where there is none, as in a self-hosted installation."
     },
     "max_retention_writes_per_minute": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ceiling in our cloud; `null` where there is none, as in a self-hosted installation."
     },
     "max_realtime_connections": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ceiling in our cloud; `null` where there is none, as in a self-hosted installation."
     },
     "collection_bytes": {
       "anyOf": [
@@ -43,7 +91,7 @@
           "type": "null"
         }
       ],
-      "description": "The most bytes the current records of the org's app collections may occupy together: the plan limit `collection_bytes`. `null` is by contract (Enterprise)."
+      "description": "The most bytes the current records of the org's app collections may occupy together: the plan limit `collection_bytes`. `null` is by contract (Enterprise), and in a self-hosted installation."
     }
   },
   "required": [

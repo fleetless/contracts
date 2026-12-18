@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "no_connection",
+    "refused"
+  ],
+  "description": "`no_connection`: the host could not be reached, or did not answer in time. `refused`: it answered with an error."
+}

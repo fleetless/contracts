@@ -51,6 +51,7 @@ import { assetRoutes, assetUploadRoutes } from './routes/assets.js'
 import { billingRoutes } from './routes/billing.js'
 import { collectionRoutes } from './routes/collections.js'
 import { transportRoutes } from './routes/transports.js'
+import { telemetryRoutes } from './routes/telemetry.js'
 
 export type { RouteMethod, RouteAudience, RouteAuth, RouteTransport, RouteSection, RouteParam, RouteEntry } from './routes/types.js'
 export { developerSignInRoutes } from './routes/developer-sign-in.js'
@@ -72,6 +73,7 @@ export const ROUTE_SECTIONS: readonly { readonly id: RouteSection; readonly titl
   { id: 'assets', title: 'Assets (URDF, meshes)' },
   { id: 'mcp', title: 'MCP' },
   { id: 'transports', title: 'Realtime and bridge transports' },
+  { id: 'telemetry', title: 'Telemetry' },
 ]
 
 /** The routes that verify a credential inside the handler; `auth: 'in_handler'` is refused elsewhere. */
@@ -126,4 +128,5 @@ export const ROUTES: readonly RouteEntry[] = [
   ...assetUploadRoutes,
   ...collectionRoutes,
   ...transportRoutes,
+  ...telemetryRoutes,
 ]

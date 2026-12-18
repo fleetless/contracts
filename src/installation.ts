@@ -221,7 +221,8 @@ export interface InstallationRoute {
 
 /**
  * The routes of the area. `GET /api/installation/accounts` exists only where
- * roles can be granted in the browser.
+ * roles can be granted in the browser, `GET /api/installation/telemetry`
+ * only where the installation is self-hosted.
  */
 export const INSTALLATION_ROUTES = [
   { method: 'POST', path: '/api/installation/session/options', auth: 'developer', roles: [], change: false, rateLimited: true, status: 200 },
@@ -235,4 +236,5 @@ export const INSTALLATION_ROUTES = [
   { method: 'DELETE', path: '/api/installation/administrators/:account_id', auth: 'installation', roles: ['admin'], change: true, rateLimited: false, status: 204 },
   { method: 'GET', path: '/api/installation/modules', auth: 'installation', roles: 'any', change: false, rateLimited: false, status: 200 },
   { method: 'GET', path: '/api/installation/accounts', auth: 'installation', roles: ['admin'], change: false, rateLimited: false, status: 200 },
+  { method: 'GET', path: '/api/installation/telemetry', auth: 'installation', roles: ['admin'], change: false, rateLimited: false, status: 200 },
 ] as const satisfies readonly InstallationRoute[]

@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "instance_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "day": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "The day the report is for. An installation sends one report a day."
+    },
+    "release": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^\\d{1,9}\\.\\d{1,9}\\.\\d{1,9}(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,39})?$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The release the server runs, a version number such as `24.3.0` or `24.3.0-rc.1`; `null` in a build without one, and when the value is no version number."
+    },
+    "edition": {
+      "type": "string",
+      "enum": [
+        "community",
+        "licensed"
+      ]
+    },
+    "modules": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      },
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "description": "The modules of the edition, and whether each is on."
+    },
+    "first_start": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "The day the installation first started."
+    },
+    "license": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "valid",
+                "ended"
+              ]
+            },
+            "tier": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "robots": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "expires": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The last day of the term, in Europe/Berlin."
+            }
+          },
+          "required": [
+            "state",
+            "tier",
+            "seats",
+            "robots",
+            "expires"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`null` when the installation never held a license file."
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "robots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "developer_seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Developers, owners included, and open team invitations."
+        },
+        "apps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "app_users": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "organizations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "live_video_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Minutes of live video in the calendar month of `day`, UTC."
+        },
+        "asset_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "robots",
+        "developer_seats",
+        "apps",
+        "app_users",
+        "organizations",
+        "live_video_minutes",
+        "asset_bytes"
+      ],
+      "additionalProperties": false
+    },
+    "organization": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The name of the installation's organization; `null` before setup. It can name a company or a person."
+    },
+    "owner_domain": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^[a-z0-9.:\\-[\\]]+$",
+          "description": "A host name in lower case, as the installation publishes it. It can name a company or a person."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The part after the `@` of the first owner's address."
+    },
+    "sender_domain": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^[a-z0-9.:\\-[\\]]+$",
+          "description": "A host name in lower case, as the installation publishes it. It can name a company or a person."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The part after the `@` of the mail sender's address, if one is set."
+    },
+    "domains": {
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 253,
+        "pattern": "^[a-z0-9.:\\-[\\]]+$",
+        "description": "A host name in lower case, as the installation publishes it. It can name a company or a person."
+      },
+      "description": "The host names of the addresses the installation publishes: its API, console, sign-in and MCP addresses, its passkey domain and its allowed origins."
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "production",
+            "staging",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`FLEETLESS_ENV` if it is `production` or `staging`, `other` for any other value, `null` when it is not set."
+    },
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "set",
+          "not set"
+        ]
+      },
+      "description": "Every other setting the server reads, by name, and only whether it is set."
+    }
+  },
+  "required": [
+    "instance_id",
+    "day",
+    "release",
+    "edition",
+    "modules",
+    "first_start",
+    "license",
+    "usage",
+    "organization",
+    "owner_domain",
+    "sender_domain",
+    "domains",
+    "environment",
+    "settings"
+  ],
+  "additionalProperties": false
+}

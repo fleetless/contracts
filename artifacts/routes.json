@@ -63,6 +63,10 @@
     {
       "id": "transports",
       "title": "Realtime and bridge transports"
+    },
+    {
+      "id": "telemetry",
+      "title": "Telemetry"
     }
   ],
   "routes": [
@@ -8809,6 +8813,29 @@
       ],
       "transport": "websocket",
       "notes": "Authentication happens in the first frame, not on the upgrade. The frame types are the `realtime` schemas. **Upgrade limit**: 300 upgrades at once, then one every 100 ms, per network. Past it the upgrade is answered with HTTP `429 rate_limited` and `Retry-After`, and no socket opens; a client reconnects after its backoff. \n\n**App collections.** `collection_subscribe` and `collection_unsubscribe` open and close a subscription to the records of one collection; `collection_subscribed` says that an accepted subscription is registered; `collection_event` carries `created`, `updated`, `deleted`, `removed` and `entered` with the whole record; `collection_subscribe_error` refuses a subscribe or ends a running subscription; `collections_schema_published` tells every socket with a subscription of the app that a version is in force. There is no snapshot: subscribe, wait for `collection_subscribed`, then list, and no change can fall between the list and the events. A developer connection names the app in `app_id`. A socket holds at most 50 collection subscriptions. A frame of more than 16,384 bytes closes the socket with 1009, and a socket that falls too far behind (more than 8 MiB in its send buffer, or more than 2,000 collection changes waiting to be delivered, as a bulk import into a big collection causes) is closed with 1013, \"try again later\": the client reconnects, subscribes, waits for `collection_subscribed` and lists again."
+    },
+    {
+      "method": "POST",
+      "path": "/api/telemetry/reports",
+      "section": "telemetry",
+      "summary": "Takes the daily report of a self-hosted installation.",
+      "audience": "internal",
+      "auth": "none",
+      "rateLimited": true,
+      "ownerTier": false,
+      "status": 200,
+      "params": [],
+      "query": null,
+      "request": "telemetry-report",
+      "response": "telemetry-intake-response",
+      "errors": [
+        "validation_error",
+        "payload_too_large",
+        "telemetry_day_out_of_range",
+        "rate_limited"
+      ],
+      "transport": "http",
+      "notes": "Served on the telemetry host (`TELEMETRY_DEFAULT_HOST`), not by an installation. One report is kept per installation and day: a second one for the same day replaces nothing and answers `stored: false`. A `day` more than one UTC day from the intake's today is refused with `422 telemetry_day_out_of_range`. A self-hosted installation sends one report a day unless `FLEETLESS_TELEMETRY=off` is set, and none before its setup is finished."
     }
   ]
 }

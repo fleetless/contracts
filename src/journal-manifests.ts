@@ -19,6 +19,8 @@ export const journalManifestScope = z.union([
   z.strictObject({ kind: z.literal('console_oauth') }),
   z.strictObject({ kind: z.literal('global_ops_event') }),
   z.strictObject({ kind: z.literal('operator_audit') }),
+  z.strictObject({ kind: z.literal('telemetry') }),
+  z.strictObject({ kind: z.literal('telemetry_sent') }),
   z.strictObject({ kind: z.literal('waitlist') }),
   z.strictObject({ kind: z.literal('subject'), subject_kind: z.enum(['developer', 'app_user']), subject_id: uuid }),
 ])
@@ -59,6 +61,10 @@ export const journalManifestRow = z.union([
   z.strictObject({ ...member, type: z.literal('global_ops_event'), event_id: uuid }),
   z.strictObject({ ...member, type: z.literal('org_operator_audit'), org_id: uuid, audit_id: uuid }),
   z.strictObject({ ...member, type: z.literal('global_operator_audit'), audit_id: uuid }),
+  // The reports of one installation, by the instance id it sent: lower-case text, which the intake does not hold as a uuid.
+  z.strictObject({ ...member, type: z.literal('telemetry_installation'), instance_id: z.string().regex(/^[a-z0-9-]{1,64}$/) }),
+  // A report an installation sent, as it keeps it: one a day, named by its day.
+  z.strictObject({ ...member, type: z.literal('telemetry_sent_report'), day: z.iso.date() }),
   z.strictObject({
     ...member, type: z.literal('waitlist_mail_effect'), effect_id: uuid,
     source_action: waitlistMailAction.meta({ description: 'The source action the operator_effect_outbox row had when it was frozen. Replay deletes the row only while it still has it and has no delivery left: an invitation effect carries the deliveries of many entries, and deleting it would cascade to them.' }),
@@ -107,7 +113,7 @@ export type JournalManifestEntry = z.infer<typeof journalManifestEntry>
 
 const sweepKinds = [
   'history.retention', 'audit.retention', 'job_run.retention', 'latency.retention',
-  'ops_event.retention', 'ops_global_event.retention', 'operator_audit.retention',
+  'ops_event.retention', 'ops_global_event.retention', 'operator_audit.retention', 'telemetry.retention', 'telemetry_sent.retention',
   'oidc_interaction.expire', 'mcp_interaction.expire', 'mcp_central_interaction.expire',
   'mcp_client.expire', 'mcp_central_client.expire', 'console_interaction.expire',
   'console_code.expire', 'waitlist.retention', 'app_user_token.expire', 'developer_login_code.expire',
@@ -120,25 +126,34 @@ export const journalManifestBatch = z.union([
 ]).describe('A batch binds one intent and contains exactly its frozen affected rows; JSON Schema consumers check this cross-record relation.')
 export type JournalManifestBatch = z.infer<typeof journalManifestBatch>
 
-function rowKey(row: JournalManifestRow) {
-  switch (row.type) {
-    case 'uuid_row': return JSON.stringify([row.table, row.table, row.id])
-    case 'basic_activity_observation': return JSON.stringify(['basic_activity_observations', row.audit_event_id])
-    case 'history_sample': return JSON.stringify(['datapoint_series_samples', row.robot_id, row.series_id, row.captured_at_epoch_us, row.sample_id])
-    case 'latency_bucket': return JSON.stringify(['bridge_latency_buckets', row.robot_id, row.bucket_at])
-    case 'org_keyed_row': return JSON.stringify([row.table, row.table, row.org_id])
-    case 'app_mcp_client': case 'central_mcp_client': return JSON.stringify(['mcp_oauth_clients', row.client_row_id])
-    case 'app_mcp_grant': case 'central_mcp_grant': return JSON.stringify(['mcp_oauth_consent_grants', row.grant_id])
-    case 'app_mcp_code': case 'central_mcp_code': return JSON.stringify(['mcp_oauth_codes', row.code_row_id])
-    case 'app_mcp_interaction': case 'central_mcp_interaction': return JSON.stringify(['mcp_oauth_interactions', row.interaction_id])
-    case 'console_interaction': return JSON.stringify(['console_oauth_interactions', row.interaction_id])
-    case 'org_ops_event': case 'global_ops_event': return JSON.stringify(['ops_events', row.event_id])
-    case 'org_operator_audit': case 'global_operator_audit': return JSON.stringify(['operator_audit', row.audit_id])
-    case 'waitlist_mail_effect': return JSON.stringify(['operator_effect_outbox', row.effect_id])
-    case 'waitlist_mail_delivery': return JSON.stringify(['operator_effect_mail_deliveries', row.delivery_id])
-    case 'retention_range': return JSON.stringify([row.table, 'range', row.robot_id, row.series_id ?? null, row.from])
-  }
+type RowOf<T extends JournalManifestRow['type']> = Extract<JournalManifestRow, { type: T }>
+/** Each member's physical identity, by type: two rows with one key name the same database row. */
+const ROW_KEYS: { [T in JournalManifestRow['type']]: (row: RowOf<T>) => string } = {
+  uuid_row: (row) => JSON.stringify([row.table, row.table, row.id]),
+  basic_activity_observation: (row) => JSON.stringify(['basic_activity_observations', row.audit_event_id]),
+  history_sample: (row) => JSON.stringify(['datapoint_series_samples', row.robot_id, row.series_id, row.captured_at_epoch_us, row.sample_id]),
+  latency_bucket: (row) => JSON.stringify(['bridge_latency_buckets', row.robot_id, row.bucket_at]),
+  org_keyed_row: (row) => JSON.stringify([row.table, row.table, row.org_id]),
+  app_mcp_client: (row) => JSON.stringify(['mcp_oauth_clients', row.client_row_id]),
+  central_mcp_client: (row) => JSON.stringify(['mcp_oauth_clients', row.client_row_id]),
+  app_mcp_grant: (row) => JSON.stringify(['mcp_oauth_consent_grants', row.grant_id]),
+  central_mcp_grant: (row) => JSON.stringify(['mcp_oauth_consent_grants', row.grant_id]),
+  app_mcp_code: (row) => JSON.stringify(['mcp_oauth_codes', row.code_row_id]),
+  central_mcp_code: (row) => JSON.stringify(['mcp_oauth_codes', row.code_row_id]),
+  app_mcp_interaction: (row) => JSON.stringify(['mcp_oauth_interactions', row.interaction_id]),
+  central_mcp_interaction: (row) => JSON.stringify(['mcp_oauth_interactions', row.interaction_id]),
+  console_interaction: (row) => JSON.stringify(['console_oauth_interactions', row.interaction_id]),
+  org_ops_event: (row) => JSON.stringify(['ops_events', row.event_id]),
+  global_ops_event: (row) => JSON.stringify(['ops_events', row.event_id]),
+  org_operator_audit: (row) => JSON.stringify(['operator_audit', row.audit_id]),
+  global_operator_audit: (row) => JSON.stringify(['operator_audit', row.audit_id]),
+  telemetry_installation: (row) => JSON.stringify(['telemetry_installation', row.instance_id]),
+  telemetry_sent_report: (row) => JSON.stringify(['telemetry_sent_report', row.day]),
+  waitlist_mail_effect: (row) => JSON.stringify(['operator_effect_outbox', row.effect_id]),
+  waitlist_mail_delivery: (row) => JSON.stringify(['operator_effect_mail_deliveries', row.delivery_id]),
+  retention_range: (row) => JSON.stringify([row.table, 'range', row.robot_id, row.series_id ?? null, row.from]),
 }
+function rowKey(row: JournalManifestRow) { return (ROW_KEYS[row.type] as (row: JournalManifestRow) => string)(row) }
 function entryKey(value: JournalManifestEntry) { return JSON.stringify([value.kind, value.mapping_id]) }
 function sortedUnique<T>(items: T[], key: (item: T) => string) {
   const keys = items.map(key)
@@ -181,6 +196,8 @@ const nonOrganizationScope: Record<string, JournalManifestScope['kind']> = {
   'developer_login_code.expire': 'console_oauth',
   'ops_global_event.retention': 'global_ops_event',
   'operator_audit.retention': 'operator_audit',
+  'telemetry.retention': 'telemetry',
+  'telemetry_sent.retention': 'telemetry_sent',
   'waitlist.retention': 'waitlist',
   'waitlist.withdrawal': 'waitlist',
   'auth_factor.remove': 'subject',
@@ -256,6 +273,8 @@ export const journalManifestBinding = z.strictObject({
       || (row.type === 'uuid_row' && (row.table === 'console_oauth_codes' || row.table === 'developer_login_codes')),
     global_ops_event: (row) => row.type === 'global_ops_event' || (row.type === 'uuid_row' && row.table === 'ops_notification_jobs'),
     operator_audit: (row) => row.type === 'global_operator_audit' || row.type === 'org_operator_audit',
+    telemetry: (row) => row.type === 'telemetry_installation',
+    telemetry_sent: (row) => row.type === 'telemetry_sent_report',
     waitlist: isWaitlistMember,
   }
   const allows = allowedRows[manifest.scope.kind]

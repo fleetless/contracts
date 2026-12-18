@@ -4,11 +4,10 @@ import { assetStoreRefusedDetails } from './assets.js'
 import { featureWayOut } from './capabilities.js'
 import { INSTALLATION_ERROR_CODES } from './installation.js'
 import { LICENCE_ERROR_CODES } from './installation-licence.js'
-import { MAIL_ERROR_CODES, SETUP_ERROR_CODES } from './setup.js'
+import { MAIL_ERROR_CODES, SETUP_ERROR_CODES } from './setup.js'; import { TELEMETRY_ERROR_CODES } from './telemetry.js'
 import { limitWayOut, orgLockReason, PLAN_ROBOTS_MAX, planFeature, planId, planLimitKey } from './plans.js'
 import { bridgeCancelResultEntry } from './protocol.js'
-export { fileTooLargeDetails } from './file-too-large-details.js'
-export type { FileTooLargeDetails } from './file-too-large-details.js'
+export { fileTooLargeDetails, type FileTooLargeDetails } from './file-too-large-details.js'
 export { cameraOfflineDetails } from './live-start-refusal.js'
 export type { CameraOfflineDetails } from './live-start-refusal.js'
 
@@ -836,7 +835,7 @@ export const ERROR_CODES = [
    */
   'last_owner',
   ...INSTALLATION_ERROR_CODES, // The Installation area's refusals, each described in `installation.ts`.
-  ...LICENCE_ERROR_CODES, ...SETUP_ERROR_CODES, ...MAIL_ERROR_CODES, // Described in `installation-licence.ts` and `setup.ts`.
+  ...LICENCE_ERROR_CODES, ...SETUP_ERROR_CODES, ...MAIL_ERROR_CODES, ...TELEMETRY_ERROR_CODES, // In `installation-licence.ts`, `setup.ts`, `telemetry.ts`.
   /* `role_name_taken`, `role_in_use` and `last_role` are gone with the per-app
    * role routes they answered; organization roles bring their own refusals. */
   // Organization roles.

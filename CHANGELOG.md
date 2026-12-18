@@ -9,6 +9,50 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **Telemetry**. A self-hosted installation sends one report a day unless
+  `FLEETLESS_TELEMETRY=off` is set.
+  - `telemetryReport` is that report: the instance id, the day it is for, the
+    release, the edition and whether each of its modules is on, the first
+    start, the license (state, tier, seats, robots, last day), counts of the
+    whole installation, the organization's name, the owner's and the sender's
+    mail domain, the host names the installation publishes, the environment,
+    and every other setting by name with only `set` or `not set`. Unknown
+    fields are refused. The release is a version number such as `24.3.0`
+    (`telemetryRelease`), or `null`. A count of things is at most
+    `TELEMETRY_COUNT_MAX`, 1,000,000; minutes and bytes are not counts and
+    have no such bound.
+    The organization's name and the domains are sent as they are, and each
+    can name a company or a person.
+  - `TELEMETRY_INTAKE_PATH` and `TELEMETRY_DEFAULT_HOST` say where it goes.
+  - `GET /api/installation/telemetry`, a route of the Installation area for
+    `admin`, answers `installationTelemetryResponse`: on or off, the host,
+    the last report that went out exactly as it was sent, and the last try
+    when it did not go out (`telemetryFailure`). Our cloud has no such route.
+  - `POST /api/telemetry/reports`, the intake on the telemetry host, is in
+    `ROUTES` under the new section `telemetry`: anonymous and rate limited,
+    it takes a `telemetryReport`.
+  - `telemetryIntakeResponse` is the intake's answer: `stored`, `false` when
+    a report for that installation and day was already kept, and `day`. A
+    day more than one UTC day from the intake's today is refused with
+    `422 telemetry_day_out_of_range`, whose `details`
+    (`telemetryDayOutOfRangeDetails`) name the rule, the day sent and today.
+  - The deletion journal has the kind `telemetry.retention`, which deletes an
+    installation's reports once the intake keeps them no longer. Its scope is
+    `telemetry`, and its member `telemetry_installation` names the
+    installation by its instance id in lower case.
+  - The deletion journal has the kind `telemetry_sent.retention`, which
+    deletes the copies an installation keeps of the reports it sent, 90 days
+    after their day. Its scope is `telemetry_sent`, and its member
+    `telemetry_sent_report` names a kept report by its day.
+
+### Changed
+
+- `orgQuotas`: the six `max_*` fields may be `null`. A self-hosted
+  installation has none of our cloud's ceilings and answers `null` for each
+  of them, as it does for `collection_bytes`.
+
 ## [24.2.0] — 2026-12-18
 
 ### Added
