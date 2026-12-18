@@ -1806,20 +1806,20 @@ export const orgHealthQuery = z
 export type OrgHealthQuery = z.infer<typeof orgHealthQuery>
 
 /**
- * Org protection quotas — generous, server-side adjustable, visible in
- * settings. Protection against runaway use, not a business model; a later one
- * docks onto the same dials.
+ * Org protection quotas: our cloud's protection against runaway use, adjustable, visible in settings. A self-hosted
+ * installation has none and answers `null`.
  */
+const noCeiling = 'The ceiling in our cloud; `null` where there is none, as in a self-hosted installation.'
 export const orgQuotas = z.object({
-  max_robots: z.number().int().positive(),
-  max_apps: z.number().int().positive(),
-  max_end_users: z.number().int().positive(),
-  max_retention_bytes: z.number().int().nonnegative(),
-  max_retention_writes_per_minute: z.number().int().nonnegative(),
-  max_realtime_connections: z.number().int().positive(),
+  max_robots: z.number().int().positive().nullable().meta({ description: noCeiling }),
+  max_apps: z.number().int().positive().nullable().meta({ description: noCeiling }),
+  max_end_users: z.number().int().positive().nullable().meta({ description: noCeiling }),
+  max_retention_bytes: z.number().int().nonnegative().nullable().meta({ description: noCeiling }),
+  max_retention_writes_per_minute: z.number().int().nonnegative().nullable().meta({ description: noCeiling }),
+  max_realtime_connections: z.number().int().positive().nullable().meta({ description: noCeiling }),
   collection_bytes: z.number().int().positive().nullable().meta({
     description:
-      'The most bytes the current records of the org\'s app collections may occupy together: the plan limit `collection_bytes`. `null` is by contract (Enterprise).',
+      'The most bytes the current records of the org\'s app collections may occupy together: the plan limit `collection_bytes`. `null` is by contract (Enterprise), and in a self-hosted installation.',
   }),
 })
 export type OrgQuotas = z.infer<typeof orgQuotas>

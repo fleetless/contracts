@@ -114,8 +114,8 @@ describe('the route manifest', () => {
     // internal audience, `auth: 'none'` — a machine notification nobody but
     // the provider sends — and lives beside the other
     // billing routes rather than carving out a section of its own for one
-    // entry.
-    const allowed = new Set(['health', 'developer-auth', 'client-auth', 'users', 'oauth', 'mcp', 'assets', 'transports', 'org', 'billing'])
+    // entry. 'telemetry' (2026-12-18): the intake, `auth: 'none'`, a self-hosted installation's report.
+    const allowed = new Set(['health', 'developer-auth', 'client-auth', 'users', 'oauth', 'mcp', 'assets', 'transports', 'org', 'billing', 'telemetry'])
     for (const r of ROUTES.filter((r) => r.audience === 'internal')) expect(allowed.has(r.section), `${key(r)} is internal in section ${r.section}`).toBe(true)
   })
 

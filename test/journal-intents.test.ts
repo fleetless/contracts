@@ -55,7 +55,7 @@ const examples: [string, Record<string, unknown>, boolean][] = [
     'oidc_interaction.expire', 'app_user_token.expire'].map((kind): [string, Record<string, unknown>, boolean] => [kind, { ...org, ...batch }, true]),
   ...['mcp_interaction.expire', 'mcp_client.expire'].map((kind): [string, Record<string, unknown>, boolean] =>
     [kind, { ...app, ...batch }, true]),
-  ...['ops_global_event.retention', 'operator_audit.retention', 'mcp_central_interaction.expire', 'mcp_central_client.expire',
+  ...['ops_global_event.retention', 'operator_audit.retention', 'telemetry.retention', 'telemetry_sent.retention', 'mcp_central_interaction.expire', 'mcp_central_client.expire',
     'console_interaction.expire', 'console_code.expire', 'waitlist.retention', 'developer_login_code.expire'].map((kind): [string, Record<string, unknown>, boolean] =>
     [kind, batch, true]),
   ['waitlist.withdrawal', { entry_id: id }, true],

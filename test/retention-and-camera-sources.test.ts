@@ -230,6 +230,17 @@ describe('quotas', () => {
     expect(parsed.quotas.max_robots).toBe(50)
   })
 
+  it('answers without a ceiling where there is none, as a self-hosted installation does, and still needs every field', () => {
+    const none = {
+      max_robots: null, max_apps: null, max_end_users: null, max_retention_bytes: null,
+      max_retention_writes_per_minute: null, max_realtime_connections: null, collection_bytes: null,
+    }
+    expect(orgQuotaUsage.parse({ quotas: none, usage: { max_robots: 3 } }).quotas).toEqual(none)
+    const { max_robots: _r, ...withoutRobots } = none
+    expect(orgQuotas.safeParse(withoutRobots).success).toBe(false)
+    expect(orgQuotas.safeParse({ ...none, max_robots: 0 }).success).toBe(false)
+  })
+
   it('carries the collection limits, null when the contract sets them, and their usage with the history size beside it', () => {
     const quotas = {
       max_robots: 50, max_apps: 10, max_end_users: 1000,
