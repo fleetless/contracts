@@ -61,11 +61,13 @@ describe('every billing fixture', () => {
     const names = BILLING_FIXTURE_CASES.map((c) => c.name)
     expect(new Set(names).size).toBe(names.length)
     for (const state of [
-      'trial', 'core', 'team', 'teamDeveloper', 'enterprise', 'pastDue', 'pastDueDeveloper', 'locked', 'planEnded', 'trialEnded', 'vatUnconfirmed',
+      'trial', 'core', 'team', 'teamDeveloper', 'enterprise', 'overdue', 'overdueDeveloper', 'overdueConsoleLocked', 'overdueLocked', 'planEnded',
+      'trialEnded', 'vatUnconfirmed',
       'cancelScheduled', 'cycleScheduled', 'unavailable', 'changeWaiting', 'sepaChangeSettling',
     ]) expect(names).toContain(`view.${state}`)
     for (const state of [
-      'trial', 'trialEnded', 'core', 'team', 'enterprise', 'pastDue', 'locked', 'planEnded', 'operatorLocked', 'downgradeScheduled', 'paidPlansClosed',
+      'trial', 'trialEnded', 'core', 'team', 'enterprise', 'overdue', 'overdueConsoleLocked', 'overdueLocked', 'overdueWithoutStages', 'planEnded',
+      'operatorLocked', 'downgradeScheduled', 'paidPlansClosed',
     ]) expect(names).toContain(`orgPlan.${state}`)
     expect(names).toEqual(expect.arrayContaining([
       'limits.trial', 'limits.near80', 'limits.coreReached', 'limits.teamNear80', 'limits.reached100', 'limits.enterprise', 'cancel.preview',
@@ -450,9 +452,9 @@ describe('the billing view', () => {
     expect(billingInvoice.safeParse({ ...invoice, plan: null, add_ons: null }).success).toBe(true)
   })
   it('the banners of each state', () => {
-    expect(f.view.pastDue.banners.map((b) => b.kind)).toEqual(['past_due'])
-    expect(f.view.locked.banners.map((b) => b.kind)).toEqual(['locked'])
-    expect(f.view.locked.banners[0]).toMatchObject({ retried_from: '2027-01-05T09:00:00Z', locked_at: '2027-01-16T09:00:00Z', kept_until: '2027-02-15T09:00:00Z' })
+    expect(f.view.overdue.banners.map((b) => b.kind)).toEqual(['overdue'])
+    expect(f.view.overdueConsoleLocked.banners.map((b) => b.kind)).toEqual(['overdue_console_locked'])
+    expect(f.view.overdueLocked.banners.map((b) => b.kind)).toEqual(['overdue_locked'])
     expect(f.view.planEnded.banners.map((b) => b.kind)).toEqual(['locked_plan_ended'])
     expect(f.view.trialEnded.banners.map((b) => b.kind)).toEqual(['locked_trial_ended'])
     expect(f.view.vatUnconfirmed.banners.map((b) => b.kind)).toEqual(['vat_unconfirmed'])
@@ -460,7 +462,7 @@ describe('the billing view', () => {
     expect(f.view.team.banners).toEqual([])
   })
   it('a developer gets no hosted invoice page', () => {
-    for (const dev of [f.view.pastDueDeveloper, f.view.teamDeveloper]) {
+    for (const dev of [f.view.overdueDeveloper, f.view.teamDeveloper]) {
       expect(dev.invoices.every((i) => i.hosted_invoice_url === null)).toBe(true)
       expect(dev.banners.every((b) => !('hosted_invoice_url' in b) || b.hosted_invoice_url === null)).toBe(true)
     }
@@ -470,7 +472,7 @@ describe('the billing view', () => {
 describe('the lock and how long the org is kept', () => {
   it('every banner that ends in a lock says until when everything is kept, after the lock', () => {
     const cases = [
-      [f.view.pastDue, 'lock_at'], [f.view.locked, 'locked_at'], [f.view.planEnded, 'ended_at'], [f.view.trialEnded, 'ended_at'],
+      [f.view.planEnded, 'ended_at'], [f.view.trialEnded, 'ended_at'],
       [f.view.vatUnconfirmed, 'ends_at'], [f.view.cancelScheduled, 'ends_at'],
     ] as const
     for (const [view, at] of cases) {

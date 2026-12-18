@@ -2,8 +2,8 @@
 /**
  * The states of the billing page as the console reads them: `GET /api/org/plan`,
  * `GET /api/billing` and `GET /api/limits` for the trial, Core, Team with
- * add-ons and Enterprise; past due; locked for an unpaid invoice, after the
- * tier ended, after the trial and by Fleetless; VAT ID not confirmed, cancel
+ * add-ons and Enterprise; overdue at each stage; locked after the tier
+ * ended, after the trial and by Fleetless; VAT ID not confirmed, cancel
  * scheduled and cycle scheduled; the developer's view, tiers closed, and the
  * limits at 80 % and 100 %.
  */
@@ -25,7 +25,7 @@ import {
   type PaidPlanId,
   type PlanId,
 } from '../../plans.js'
-import type { OrgPlan, OrgPlanUsage } from '../../org-plan.js'
+import type { OrgOverdue, OrgPlan, OrgPlanUsage, OverdueStage } from '../../org-plan.js'
 import {
   ADD_ONS_NOW,
   HOSTED_INVOICE_URL,
@@ -34,8 +34,11 @@ import {
   NOW,
   ORG_NAME,
   OWNER_ID,
-  PAYMENT_KEPT_UNTIL,
-  PAYMENT_LOCKED_AT,
+  OVERDUE_AMOUNT_CENTS,
+  OVERDUE_CONSOLE_LOCK_AT,
+  OVERDUE_INVOICE,
+  OVERDUE_LOCK_AT,
+  OVERDUE_SINCE,
   PAYMENT_METHOD,
   PAYMENT_METHOD_EXPIRY,
   PERIOD_END,
@@ -75,6 +78,7 @@ function orgPlanOf(plan: PlanId, addOns: AddOnQuantities, over: Partial<OrgPlan>
     features: { ...PLANS[plan].features },
     pending_change: null,
     lock: null,
+    overdue: null,
     trial: null,
     paid_plans: 'open',
     ...over,
@@ -100,11 +104,26 @@ export const orgPlanEnterprise = orgPlanOf('enterprise', NO_ADD_ONS, {
   usage: teamUsage,
   limits: { ...planLimitsFor('enterprise'), seats: 40, robots: 250, app_users: 5000, live_video_ms_per_month: 2000 * HOUR_MS, history_days: 365, collection_bytes: 200 * GB },
 })
-export const orgPlanPastDue = orgPlanOf('team', ADD_ONS_NOW, { usage: teamUsage, billing_status: 'past_due', period_ends_at: NEXT_PERIOD_END })
-/** Locked on Jan 16 for the invoice still open: kept until Feb 15. */
-export const orgPlanLocked = orgPlanOf('team', ADD_ONS_NOW, {
-  usage: teamUsage, billing_status: 'unpaid', period_ends_at: NEXT_PERIOD_END,
-  lock: { reason: 'payment', since: PAYMENT_LOCKED_AT, kept_until: PAYMENT_KEPT_UNTIL },
+const overdueAt = (stage: OverdueStage): OrgOverdue => ({
+  since: OVERDUE_SINCE, invoice_number: OVERDUE_INVOICE, amount_cents: OVERDUE_AMOUNT_CENTS, hosted_invoice_url: HOSTED_INVOICE_URL,
+  locks: true, console_lock_at: OVERDUE_CONSOLE_LOCK_AT, lock_at: OVERDUE_LOCK_AT, stage,
+})
+const overdueTeam = { usage: teamUsage, billing_status: 'past_due', period_ends_at: NEXT_PERIOD_END } as const
+/** The renewal of Jan 2 is not paid, days 0 to 9: Team runs; the console locks on Jan 12, everything on Feb 1. */
+export const orgPlanOverdue = orgPlanOf('team', ADD_ONS_NOW, { ...overdueTeam, overdue: overdueAt('overdue') })
+/** From day 10: the team's console and MCP are locked, owners pay or export; robots and apps run. */
+export const orgPlanOverdueConsoleLocked = orgPlanOf('team', ADD_ONS_NOW, { ...overdueTeam, overdue: overdueAt('console_locked') })
+/** From day 30: locked, and a person may delete it from the lock's start. */
+export const orgPlanOverdueLocked = orgPlanOf('team', ADD_ONS_NOW, {
+  ...overdueTeam, overdue: overdueAt('locked'), lock: { reason: 'overdue', since: OVERDUE_LOCK_AT, kept_until: OVERDUE_LOCK_AT },
+})
+/** A change's days owed after its debit was returned: overdue without stages, and never locked for it. */
+export const orgPlanOverdueWithoutStages = orgPlanOf('team', ADD_ONS_NOW, {
+  usage: teamUsage,
+  overdue: {
+    since: '2026-12-16T10:00:00Z', invoice_number: 'FL-2026-0019', amount_cents: 31235, hosted_invoice_url: HOSTED_INVOICE_URL,
+    locks: false, console_lock_at: null, lock_at: null, stage: 'overdue',
+  },
 })
 /** Team ended on Jan 2: no subscription left, locked, kept until Feb 1. */
 export const orgPlanPlanEnded = orgPlanOf('team', NO_ADD_ONS, {
@@ -286,34 +305,33 @@ export const billingViewEnterprise: BillingView = {
   robots_in_use: 22,
 }
 
-/** Team after a failed payment on Jan 2: Stripe tries again on Jan 5, the org locks on Jan 16 and is kept until Feb 15. */
-export const billingViewPastDue: BillingView = {
+/** Team, overdue since Jan 2, days 0 to 9: the band says an invoice is unpaid, with `Pay now`; the invoice is open. */
+export const billingViewOverdue: BillingView = {
   ...billingViewTeam,
   status: 'past_due',
   period_end: NEXT_PERIOD_END,
   next_invoice: { at: NEXT_PERIOD_END, amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT) },
   invoices: [openInvoice, ...invoicesTeam],
-  banners: [{
-    kind: 'past_due', invoice_number: 'FL-2027-0003', amount_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, failed_at: '2027-01-02T09:00:00Z',
-    next_retry_at: '2027-01-05T09:00:00Z', lock_at: PAYMENT_LOCKED_AT, kept_until: PAYMENT_KEPT_UNTIL, hosted_invoice_url: HOSTED_INVOICE_URL,
-  }],
+  banners: [{ kind: 'overdue', hosted_invoice_url: HOSTED_INVOICE_URL }],
 }
 
-/** The same, as a developer reads it: no `Pay`, no hosted invoice pages. */
-export const billingViewPastDueDeveloper: BillingView = {
-  ...billingViewPastDue,
-  invoices: billingViewPastDue.invoices.map((invoice) => ({ ...invoice, hosted_invoice_url: null })),
-  banners: billingViewPastDue.banners.map((banner) => (banner.kind === 'past_due' ? { ...banner, hosted_invoice_url: null } : banner)),
+/** The same, as a developer reads it: the band without `Pay now`, no hosted invoice pages. */
+export const billingViewOverdueDeveloper: BillingView = {
+  ...billingViewOverdue,
+  invoices: billingViewOverdue.invoices.map((invoice) => ({ ...invoice, hosted_invoice_url: null })),
+  banners: [{ kind: 'overdue', hosted_invoice_url: null }],
 }
 
-/** Locked on Jan 16 for the invoice still open, after Stripe's retries from Jan 5: `Pay` lifts it; kept until Feb 15. */
-export const billingViewLocked: BillingView = {
-  ...billingViewPastDue,
-  status: 'unpaid',
-  banners: [{
-    kind: 'locked', invoice_number: 'FL-2027-0003', amount_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, open_since: '2027-01-02T09:00:00Z',
-    retried_from: '2027-01-05T09:00:00Z', locked_at: PAYMENT_LOCKED_AT, kept_until: PAYMENT_KEPT_UNTIL, hosted_invoice_url: HOSTED_INVOICE_URL,
-  }],
+/** From day 10, as the owner reads it: the console and MCP are locked until the invoice is paid. */
+export const billingViewOverdueConsoleLocked: BillingView = {
+  ...billingViewOverdue,
+  banners: [{ kind: 'overdue_console_locked', hosted_invoice_url: HOSTED_INVOICE_URL }],
+}
+
+/** From day 30: Northwind Robotics is locked (`overdue`); paying unlocks it. */
+export const billingViewOverdueLocked: BillingView = {
+  ...billingViewOverdue,
+  banners: [{ kind: 'overdue_locked', hosted_invoice_url: HOSTED_INVOICE_URL }],
 }
 
 /** Team ended on Jan 2 (a cancellation, or the VAT ID deadline): locked, no invoice open, kept until Feb 1. Buying a tier lifts it. */

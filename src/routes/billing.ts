@@ -55,7 +55,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` ' +
       '`null`; the page shows the tile without an amount. `items` are the subscription\'s base item and add-ons with their net price ' +
       'per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every ' +
-      'banner of a lock, and of an end that leads to one, names `kept_until`. `available: false` when this cloud has no Stripe key. ' +
+      'banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, ' +
+      '`overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. ' +
       'Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded ' +
       'the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`.',
   },
@@ -71,7 +72,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       '`413 payload_too_large` before the cloud is called. ' +
       'Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) ' +
       'and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when ' +
-      'it already has a subscription, and rule `locked` while it is locked for an unpaid invoice (`payment`) or by Fleetless ' +
+      'it already has a subscription, and rule `locked` while it is locked from day 30 of an overdue payment (`overdue`) or by Fleetless ' +
       '(`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial. `400 ' +
       'validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once ' +
       '(`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner\'s address as the default email) and a Checkout ' +

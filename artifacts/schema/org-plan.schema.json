@@ -429,12 +429,12 @@
             "reason": {
               "type": "string",
               "enum": [
-                "payment",
+                "overdue",
                 "plan_ended",
                 "trial_ended",
                 "operator"
               ],
-              "description": "`payment`: an invoice is unpaid after Stripe's retries. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
+              "description": "`overdue`: a tier's period fee is still unpaid on day 30. `plan_ended`: the tier ended (a cancellation, the VAT ID deadline or a contract's end). `trial_ended`: the trial ended without a tier. `operator`: Fleetless locked the org."
             },
             "since": {
               "type": "string",
@@ -453,7 +453,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Until when everything of the org is kept; then, still locked, it is deleted. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then."
+              "description": "Until when everything of the org is kept at least; after it a person may delete the org. Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin. `null` exactly for `operator`: nothing is deleted then. For `overdue` it is `since`: the org may be deleted from the lock's start."
             }
           },
           "required": [
@@ -468,6 +468,98 @@
         }
       ],
       "description": "Why and since when the org is locked, and until when it is kept, or `null` when it is not locked."
+    },
+    "overdue": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "since": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "description": "When the period fell due, or when a debit that had succeeded was returned. Day 0 is its calendar day in Europe/Berlin."
+            },
+            "invoice_number": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The open invoice (`FL-…`)."
+            },
+            "amount_cents": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "description": "What is open, VAT included, in integer cents."
+            },
+            "hosted_invoice_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Stripe's page for the invoice, where it is paid without a sign-in (`Pay now`); `null` for everyone but owners."
+            },
+            "locks": {
+              "type": "boolean",
+              "description": "Whether the open amount is a tier's period fee, which brings the stages. `false` for any other amount owed: then neither instant is set and the org never locks for it."
+            },
+            "console_lock_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Day 10, from when the team's console, MCP sign-ins and deploy tokens are locked. `null` exactly when `locks` is `false`."
+            },
+            "lock_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Day 30, from when the org is locked (`lock.reason: overdue`) and a person may delete it. `null` exactly when `locks` is `false`."
+            },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "overdue",
+                "console_locked",
+                "locked"
+              ],
+              "description": "How far it has gone, by the server's clock: `overdue`, `console_locked` or `locked`."
+            }
+          },
+          "required": [
+            "since",
+            "invoice_number",
+            "amount_cents",
+            "hosted_invoice_url",
+            "locks",
+            "console_lock_at",
+            "lock_at",
+            "stage"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The open invoice of an overdue org, its stages and their instants, or `null` when nothing is overdue."
     },
     "trial": {
       "anyOf": [
@@ -519,6 +611,7 @@
     "usage",
     "pending_change",
     "lock",
+    "overdue",
     "trial",
     "paid_plans"
   ],

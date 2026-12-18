@@ -69,7 +69,32 @@ version.
   reason `trial_ended` locks an organization whose trial ended without a tier.
   The billing banners that end in a lock carry `kept_until` too, and a new
   banner, `locked_trial_ended`, names the trial's end. `locked_plan_ended`
-  drops `over_limit`, and `vat_unconfirmed` drops `then`.
+  drops `over_limit`, and `vat_unconfirmed` drops `then`. Everything is kept
+  at least until `kept_until`; after it a person may delete the organization,
+  and nothing deletes it on its own.
+- **Breaking: a renewal that is not paid makes the organization overdue.**
+  `orgPlan.overdue` is `null`, or it names the open invoice
+  (`invoice_number`, `amount_cents`, and `hosted_invoice_url`, which is `null`
+  for everyone but owners), `since` (when the period fell due), whether the
+  amount `locks` (only a tier's period fee does), the exclusive instants
+  `console_lock_at` (day 10) and `lock_at` (day 30), and the `stage` by the
+  server's clock: `overdue`, `console_locked` or `locked`. Days are calendar
+  days in Europe/Berlin, and the server works both instants out.
+  - The lock reason `payment` is now `overdue`, the lock of day 30. Its
+    `kept_until` is its `since`; for every other reason `kept_until` lies
+    after `since`. `billing_status` keeps Stripe's `past_due` and `unpaid`,
+    and `unpaid` no longer needs a lock.
+  - New refusal: `403 org_console_locked`, with `orgConsoleLockedDetails`
+    (`since`, `lock_at`, `hosted_invoice_url`). From day 10 it answers the
+    team's console routes, a member's MCP sign-in and the organization's
+    deploy tokens.
+  - The banners `past_due` and `locked` are gone. `overdue`,
+    `overdue_console_locked` and `overdue_locked` carry `hosted_invoice_url`
+    and nothing else, since the band above every console page names no
+    invoice, date or amount. A billing view shows at most one of them.
+  - The billing fixtures `pastDue`, `pastDueDeveloper` and `locked` become
+    `overdue`, `overdueDeveloper`, `overdueConsoleLocked` and `overdueLocked`,
+    and the organization's plan adds `overdueWithoutStages`.
 - **Breaking:** `limitWayOut` is `tier`, `add_on`, `enterprise` or
   `extension`; `add_robot` and `upgrade_pro` are gone. Core and the trial
   point to a tier, Team's seats and robots to an add-on, Team's other limits
