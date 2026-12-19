@@ -16,6 +16,10 @@ version.
 - The header of `src/app-mail-html.ts` names the script that prints the
   defaults, not a branch and pull request elsewhere. The HTML is the same, and
   `scripts/write-app-mail-html.ts` takes no arguments now.
+- The descriptions of a change's `action_required` and `failed` results say
+  that the console discards the change without naming the route it uses, so
+  a bundle that holds the result schemas carries no route path. Nothing on
+  the wire changes.
 
 ## [24.4.0] — 2026-12-18
 
