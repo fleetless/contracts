@@ -5,6 +5,7 @@
     "tier",
     "add_on",
     "enterprise",
-    "extension"
+    "extension",
+    "release_change"
   ]
 }

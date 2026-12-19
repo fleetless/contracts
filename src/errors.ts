@@ -91,13 +91,15 @@ export type InvalidCodeDetails = z.infer<typeof invalidCodeDetails>
  * the org's own number (for `robots`, the robots it pays for), or — for `asset_bytes_per_robot` — the org's whole pool, `robots ×
  * asset_bytes_per_robot`. `plan` is the tier that refused (`core` on the trial), `lifted_by` is `nextPlanRaising` for it and `limit`, and `way_out` is
  * `limitWayOutFor`. Where a licence sets the limit, both plans are absent and `way_out` is `extension`. The ids are the tiers since 25.0.0.
+ * A scheduled change that lowers the limit is checked first: `max` is then the coming limit, `plan` the tier it belongs to, `max_from` its start.
  */
-export const planLimitDetails = z.object({
+const planLimitShape = z.object({
   limit: planLimitKey.exclude(['history_days']).meta({ description: 'The limit the action would exceed.' }),
   used: z.number().int().nonnegative().meta({ description: 'How much of the limit the org uses now.' }),
   max: z.number().int().nonnegative().meta({
     description: 'The limit. For `robots` and `seats` on Team, the tier\'s with the add-ons on top; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the tier\'s bytes per robot.',
   }),
+  max_from: isoDateTime().optional().meta({ description: 'From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period\'s end. Absent where `max` holds now.' }),
   plan: planId.optional().meta({ description: 'The tier whose limit refused, `core` on the trial; absent where a licence sets the limit.' }),
   lifted_by: z
     .object({
@@ -108,9 +110,11 @@ export const planLimitDetails = z.object({
   way_out: limitWayOut.nullable().meta({
     description:
       'What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team\'s seats and robots, `enterprise` at Team\'s other ' +
-      'limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise.',
+      'limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes ' +
+      'first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back.',
   }),
 })
+export const planLimitDetails = planLimitShape.refine((d) => d.max_from === undefined || d.way_out === 'release_change', { path: ['max_from'], message: 'A coming limit is lifted by releasing the change.' })
 export type PlanLimitDetails = z.infer<typeof planLimitDetails>
 
 /**
@@ -133,7 +137,7 @@ export type PlanLimitDetails = z.infer<typeof planLimitDetails>
  * is unchanged: the refused upload's size means the same thing in both
  * contexts.
  */
-export const assetPlanLimitDetails = planLimitDetails.extend({
+export const assetPlanLimitDetails = planLimitShape.omit({ max_from: true }).extend({
   ...assetStoreRefusedDetails.shape,
   store_bytes: assetStoreRefusedDetails.shape.store_bytes.meta({
     description: 'The org\'s asset pool, in bytes: `robots × asset_bytes_per_robot`.',
@@ -1175,7 +1179,7 @@ export const ERROR_CODES = [
    * is `planLimitDetails` (or `assetPlanLimitDetails` for an asset-storage
    * refusal): which limit, how much is used, the ceiling, the tier that
    * refused and the one that would lift it (neither under a licence), and the
-   * way out (`tier`, `add_on`, `enterprise`, `extension`, or none).
+   * way out (`tier`, `add_on`, `enterprise`, `extension`, `release_change`, or none).
    * The existing `quota_exceeded` protection ceiling is still checked, and
    * only after this one: it exists to stop runaway consumption, not to tell
    * a developer what their tier allows.

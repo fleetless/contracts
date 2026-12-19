@@ -386,10 +386,14 @@ export function nextPlanRaising(plan: PlanId, key: PlanLimitKey): PlanId | null 
  * What the console offers an owner when a limit is reached: `tier` (see the
  * tiers) on Core and on the trial, `add_on` at Team's seats and robots,
  * `enterprise` at Team's other limits, and `extension` (of the licence) at a
- * licensed number of seats or robots. Nobody raises a limit by hand, and no
+ * licensed number of seats or robots. `release_change` comes before any of
+ * them while a change waits for the period's end: release it first
+ * (`POST /api/billing/resume`), since it brings the smaller limit, or since
+ * a tier or an add-on is refused until then. For a scheduled cancellation it
+ * means taking the cancellation back. Nobody raises a limit by hand, and no
  * text says so.
  */
-export const limitWayOut = z.enum(['tier', 'add_on', 'enterprise', 'extension'])
+export const limitWayOut = z.enum(['tier', 'add_on', 'enterprise', 'extension', 'release_change'])
 export type LimitWayOut = z.infer<typeof limitWayOut>
 
 /**
@@ -397,11 +401,18 @@ export type LimitWayOut = z.infer<typeof limitWayOut>
  * `null` where nothing is offered: on Enterprise, for `history_days` (a
  * retention, never reached) and for `asset_bytes_per_robot` (the internal
  * goodwill exception of the catalogue, communicated nowhere).
+ *
+ * `scheduled` is what the change that waits for the period's end does to this
+ * limit: `lowers` it (fewer add-ons, a move to Core), `keeps` it, or `null`
+ * without one. A limit it lowers is lifted by releasing the change, whatever
+ * else is reached; one it keeps too, where a tier or an add-on is the way out.
  */
-export function limitWayOutFor(plan: PlanId, key: PlanLimitKey): LimitWayOut | null {
+export function limitWayOutFor(plan: PlanId, key: PlanLimitKey, scheduled: 'lowers' | 'keeps' | null = null): LimitWayOut | null {
   if (plan === 'enterprise' || key === 'history_days' || key === 'asset_bytes_per_robot') return null
+  const atEnterprise = plan === 'team' && key !== 'seats' && key !== 'robots'
+  if (scheduled === 'lowers' || (scheduled === 'keeps' && !atEnterprise)) return 'release_change'
   if (plan === 'core') return 'tier'
-  return key === 'seats' || key === 'robots' ? 'add_on' : 'enterprise'
+  return atEnterprise ? 'enterprise' : 'add_on'
 }
 
 /** A limit's meter turns amber from this share of the limit on. */
@@ -432,7 +443,8 @@ const usageCount = z.number().int().nonnegative()
  * One meter of `GET /api/limits`. `near` and `reached` are `limitState`'s;
  * `way_out` is `limitWayOutFor` and is set on every row, near or not, so
  * the console words the line before the limit bites the same way it words
- * the refusal at it.
+ * the refusal at it. While a change waits for the period's end, `limit` is
+ * still the one that holds now.
  */
 export const limitMeter = z.object({
   key: meteredLimitKey.meta({ description: 'The limit.' }),
@@ -442,7 +454,9 @@ export const limitMeter = z.object({
   near: z.boolean().meta({ description: `\`true\` from ${LIMIT_NEAR_PERCENT} % of the limit on: the meter turns amber.` }),
   reached: z.boolean().meta({ description: '`true` at the limit: the action that would pass it is refused `409 plan_limit`.' }),
   way_out: limitWayOut.nullable().meta({
-    description: 'What lifts the limit for an owner: `tier`, `add_on`, `enterprise` or `extension` (of the licence); `null` when nothing is offered.',
+    description: 
+      'What lifts the limit for an owner: `tier`, `add_on`, `enterprise` or `extension` (of the licence); `release_change` while a scheduled ' +
+      'change lowers it or refuses the other way out; `null` when nothing is offered.',
   }),
   by_app: z
     .array(

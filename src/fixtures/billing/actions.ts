@@ -387,4 +387,14 @@ export const billingConflictNotSold: BillingConflictDetails = { field: 'add_ons'
 export const planLimitRobotsTeam: PlanLimitDetails = { limit: 'robots', used: 35, max: 35, plan: 'team', lifted_by: { plan: 'enterprise' }, way_out: 'add_on' }
 export const planLimitAppUsersCore: PlanLimitDetails = { limit: 'app_users', used: 50, max: 50, plan: 'core', lifted_by: { plan: 'team' }, way_out: 'tier' }
 export const planLimitAppsTeam: PlanLimitDetails = { limit: 'apps', used: 10, max: 10, plan: 'team', lifted_by: { plan: 'enterprise' }, way_out: 'enterprise' }
+/** One seat fewer from Jan 2: the 12 seats paid for already count as 11, so release the removal first. */
+export const planLimitSeatsRemovalScheduled: PlanLimitDetails = {
+  limit: 'seats', used: 11, max: 11, max_from: PERIOD_END, plan: 'team', lifted_by: { plan: 'enterprise' }, way_out: 'release_change',
+}
+/** Core from Jan 2: its 2 apps are the limit already. Not `enterprise`, though Team's apps are. */
+export const planLimitAppsCoreScheduled: PlanLimitDetails = {
+  limit: 'apps', used: 2, max: 2, max_from: PERIOD_END, plan: 'core', lifted_by: { plan: 'team' }, way_out: 'release_change',
+}
+/** At Team's 35 robots while the switch to monthly is scheduled: the limit holds now, and a robot pack is refused until the switch is released. */
+export const planLimitRobotsChangeScheduled: PlanLimitDetails = { ...planLimitRobotsTeam, way_out: 'release_change' }
 export const stripeUnavailable: PaymentProviderUnavailableDetails = { provider: 'stripe', status: null }

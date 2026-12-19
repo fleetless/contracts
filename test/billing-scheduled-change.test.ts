@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
-import { ROUTES, addOnsPreviewResponse, billingView, cancelPreviewResponse, orgPlan, planPreviewResponse, type C4Display } from '../src/index.js'
+import {
+  PLAN_ORDER, ROUTES, addOnsPreviewResponse, assetPlanLimitDetails, billingView, cancelPreviewResponse, limitWayOutFor, limitsResponse, meteredLimitKey, orgPlan,
+  planLimitDetails, planLimitKey, planPreviewResponse, type C4Display,
+} from '../src/index.js'
 import { billingFixtures as f, fixtureDisplay } from '../src/fixtures/index.js'
 
 /** A change that waits for the period's end: the day its sentence names, its banner, and what the route notes say about it. */
@@ -77,6 +80,51 @@ describe('the banner of a scheduled change', () => {
   })
 })
 
+describe('the way out of a limit while a change is scheduled', () => {
+  const LIFTED = meteredLimitKey.options
+
+  it('a limit the change lowers: release the change, for every limit and before any other way out', () => {
+    for (const plan of ['core', 'team'] as const) {
+      for (const key of LIFTED) expect(limitWayOutFor(plan, key, 'lowers'), `${plan}.${key}`).toBe('release_change')
+    }
+  })
+  it('a limit the change keeps: the same where a tier or an add-on is refused until then; Enterprise is not', () => {
+    for (const key of LIFTED) {
+      expect(limitWayOutFor('core', key, 'keeps'), `core.${key}`).toBe('release_change')
+      expect(limitWayOutFor('team', key, 'keeps'), `team.${key}`).toBe(key === 'seats' || key === 'robots' ? 'release_change' : 'enterprise')
+    }
+  })
+  it('never without a scheduled change, and never where nothing is offered', () => {
+    for (const plan of PLAN_ORDER) {
+      for (const key of planLimitKey.options) {
+        expect(limitWayOutFor(plan, key), `${plan}.${key}`).not.toBe('release_change')
+        expect(limitWayOutFor(plan, key, null)).toBe(limitWayOutFor(plan, key))
+        if (limitWayOutFor(plan, key) === null) expect([limitWayOutFor(plan, key, 'lowers'), limitWayOutFor(plan, key, 'keeps')], `${plan}.${key}`).toEqual([null, null])
+      }
+    }
+  })
+  it('asset storage offers nothing, scheduled change or not', () => {
+    for (const scheduled of ['lowers', 'keeps', null] as const) expect(limitWayOutFor('team', 'asset_bytes_per_robot', scheduled)).toBeNull()
+  })
+  it('a refusal at a coming limit says from when it holds, and names the tier it belongs to', () => {
+    const { planLimitSeatsRemovalScheduled: seats, planLimitAppsCoreScheduled: apps, planLimitRobotsChangeScheduled: robots } = f.refusals
+    expect(seats).toMatchObject({ max: 11, max_from: f.world.PERIOD_END, plan: 'team', way_out: 'release_change' })
+    expect(apps).toMatchObject({ max: 2, max_from: f.world.PERIOD_END, plan: 'core', way_out: 'release_change' })
+    expect(robots).not.toHaveProperty('max_from')
+    // At Team's 10 apps as well: the coming limit is named, and releasing the change still comes first.
+    expect(planLimitDetails.safeParse({ ...apps, used: 10 }).success).toBe(true)
+    for (const way_out of ['tier', 'add_on', 'enterprise', null]) expect(planLimitDetails.safeParse({ ...apps, way_out }).success, String(way_out)).toBe(false)
+    expect(planLimitDetails.safeParse({ ...seats, max_from: 'soon' }).success).toBe(false)
+    expect(planLimitDetails.safeParse({ ...seats, max_from: null }).success).toBe(false)
+  })
+  it('asset storage has no coming limit to name', () => expect(assetPlanLimitDetails.shape).not.toHaveProperty('max_from'))
+  it('a meter names the same way out, with the limit that holds now', () => {
+    const now = f.limits.reached100
+    const meters = now.meters.map((m) => ({ ...m, way_out: limitWayOutFor('team', m.key, 'lowers') }))
+    expect(limitsResponse.safeParse({ ...now, meters }).success).toBe(true)
+  })
+})
+
 describe('the route notes on scheduled changes', () => {
   const BILLING = ROUTES.filter((x) => x.section === 'billing').map((x) => `${x.method} ${x.path}`)
   const notes = (key: string): string => ROUTES.find((x) => `${x.method} ${x.path}` === key)?.notes ?? ''
@@ -114,9 +162,12 @@ describe('the route notes on scheduled changes', () => {
   it('says what holds between an order and the period\'s end, and that releasing it is the way out', () => {
     expect(notes('POST /api/billing/add-ons')).toContain('From the order on, nothing may be added beyond the coming smaller limit')
     expect(notes('POST /api/billing/plan')).toContain('also without a `keep`')
-    expect(notes('POST /api/billing/plan')).toContain('From the order on, what is created is checked against Core\'s limits too')
+    expect(notes('POST /api/billing/plan')).toContain('From the order on, what is created is checked against Core\'s limits first, then Team\'s')
+    expect(notes('GET /api/limits')).toContain('`way_out` is `release_change` where the change lowers the limit')
+    expect(notes('GET /api/limits')).toContain('for a scheduled cancellation that means taking the cancellation back')
     for (const k of ['POST /api/billing/add-ons', 'POST /api/billing/plan']) {
       expect(notes(k), k).toContain('the way out is to release the change (`POST /api/billing/resume`)')
+      expect(notes(k), k).toContain('`409 plan_limit` (`details.way_out: release_change`, with the coming limit as `max` and its start as `max_from`)')
     }
   })
 })
