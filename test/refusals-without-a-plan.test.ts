@@ -56,7 +56,7 @@ describe('a refusal of 25.0.0 between a server and a client on different version
 
 describe('GET /api/limits', () => {
   it('names every way out at the meter', () => {
-    expect(limitMeter.shape.way_out.meta()?.description).toMatch(/`tier`, `add_on`, `enterprise` or `extension`/)
+    expect(limitMeter.shape.way_out.meta()?.description).toMatch(/`tier`, `add_on`, `enterprise` or `extension` \(of the licence\); `release_change`/)
   })
 })
 
@@ -74,7 +74,7 @@ describe('a refusal a licence decides', () => {
   })
 
   it('takes no way out it does not know, and keeps the two vocabularies apart', () => {
-    expect(limitWayOut.options).toEqual(['tier', 'add_on', 'enterprise', 'extension'])
+    expect(limitWayOut.options).toEqual(['tier', 'add_on', 'enterprise', 'extension', 'release_change'])
     expect(featureWayOut.options).toEqual(['tier', 'licence'])
     expect(planLimitDetails.safeParse({ ...licenceFixtures.limitSeats, way_out: 'licence' }).success).toBe(false)
     expect(planRequiredDetails.safeParse({ ...licenceFixtures.featureMissing, way_out: 'extension' }).success).toBe(false)

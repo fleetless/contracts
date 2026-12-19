@@ -27,6 +27,12 @@
       "maximum": 9007199254740991,
       "description": "The limit. For `robots` and `seats` on Team, the tier's with the add-ons on top; for `asset_bytes_per_robot`, the org's whole pool: robots × the tier's bytes per robot."
     },
+    "max_from": {
+      "description": "From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period's end. Absent where `max` holds now.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+    },
     "plan": {
       "description": "The tier whose limit refused, `core` on the trial; absent where a licence sets the limit.",
       "type": "string",
@@ -67,14 +73,15 @@
             "tier",
             "add_on",
             "enterprise",
-            "extension"
+            "extension",
+            "release_change"
           ]
         },
         {
           "type": "null"
         }
       ],
-      "description": "What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team's seats and robots, `enterprise` at Team's other limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise."
+      "description": "What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team's seats and robots, `enterprise` at Team's other limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back."
     }
   },
   "required": [

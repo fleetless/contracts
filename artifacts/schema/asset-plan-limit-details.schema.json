@@ -67,14 +67,15 @@
             "tier",
             "add_on",
             "enterprise",
-            "extension"
+            "extension",
+            "release_change"
           ]
         },
         {
           "type": "null"
         }
       ],
-      "description": "What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team's seats and robots, `enterprise` at Team's other limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise."
+      "description": "What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team's seats and robots, `enterprise` at Team's other limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back."
     },
     "store_bytes": {
       "type": "integer",

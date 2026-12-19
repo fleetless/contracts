@@ -157,6 +157,9 @@ export const billingFixtures = {
     planLimitRobotsTeam: actions.planLimitRobotsTeam,
     planLimitAppUsersCore: actions.planLimitAppUsersCore,
     planLimitAppsTeam: actions.planLimitAppsTeam,
+    planLimitSeatsRemovalScheduled: actions.planLimitSeatsRemovalScheduled,
+    planLimitAppsCoreScheduled: actions.planLimitAppsCoreScheduled,
+    planLimitRobotsChangeScheduled: actions.planLimitRobotsChangeScheduled,
     stripeUnavailable: actions.stripeUnavailable,
   },
 } as const
@@ -218,6 +221,8 @@ export const BILLING_FIXTURE_CASES: readonly BillingFixtureCase[] = [
   }),
   ...group('refusals', planLimitDetails, {
     planLimitRobotsTeam: f.refusals.planLimitRobotsTeam, planLimitAppUsersCore: f.refusals.planLimitAppUsersCore, planLimitAppsTeam: f.refusals.planLimitAppsTeam,
+    planLimitSeatsRemovalScheduled: f.refusals.planLimitSeatsRemovalScheduled, planLimitAppsCoreScheduled: f.refusals.planLimitAppsCoreScheduled,
+    planLimitRobotsChangeScheduled: f.refusals.planLimitRobotsChangeScheduled,
   }),
   { name: 'refusals.stripeUnavailable', schema: paymentProviderUnavailableDetails, value: f.refusals.stripeUnavailable },
 ]

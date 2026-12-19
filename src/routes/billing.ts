@@ -142,7 +142,7 @@ export const billingRoutes: readonly RouteEntry[] = [
     notes:
       'Fewer add-ons are ordered for the period\'s end and answer `scheduled`: nothing is charged or credited, the add-ons stay until ' +
       'then, and `GET /api/billing` shows `add_ons_scheduled`. From the order on, nothing may be added beyond the coming smaller limit: a ' +
-      'seat or robot past it is refused `409 plan_limit`, and the way out is to release the change (`POST /api/billing/resume`). More add-ons: `subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
+      'seat or robot past it is refused `409 plan_limit` (`details.way_out: release_change`, with the coming limit as `max` and its start as `max_from`), and the way out is to release the change (`POST /api/billing/resume`). More add-ons: `subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
       'as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call ' +
       'Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; ' +
       'nothing is applied until it succeeds, and when it does not the console discards the change (`POST ' +
@@ -197,7 +197,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'turns off app OIDC and hosted logos through the plan\'s apply path when the webhook lands at the period\'s end; with `keep`, what ' +
       'was not kept is deleted then. The move is stored first as the org\'s `pending_change` (`reason: downgrade`, its `cycle`, `effective_at: null`), ' +
       'also without a `keep`: no date applies it, only the webhook that reports the move to Core. From the order on, what is created is ' +
-      'checked against Core\'s limits too (`409 plan_limit`), and the way out is to release the change (`POST /api/billing/resume`). Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
+      'checked against Core\'s limits first, then Team\'s: `409 plan_limit` (`details.way_out: release_change`, with the coming limit as `max` and its start as `max_from`), and the way out is to release the change (`POST /api/billing/resume`). Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
       'preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since ' +
       'the preview, and otherwise refused as the preview, `one_change_at_a_time` included.' + KEPT_ORDER,
   },

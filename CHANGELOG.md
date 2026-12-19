@@ -97,7 +97,15 @@ version.
 - **Breaking:** `limitWayOut` is `tier`, `add_on`, `enterprise` or
   `extension`; `add_robot` and `upgrade_pro` are gone. Core and the trial
   point to a tier, Team's seats and robots to an add-on, Team's other limits
-  to Enterprise. `limitWayOutFor` takes the tier and the limit only.
+  to Enterprise. `limitWayOutFor` takes the tier and the limit, no longer the
+  robots paid for.
+  - A fifth value, `release_change`, comes first while a change is scheduled:
+    for every limit the change lowers, and where the tier or add-on is
+    refused until the change is released. For a scheduled cancellation it means
+    taking the cancellation back. `limitWayOutFor` takes what the change does
+    to the limit (`lowers` or `keeps`) as a third argument.
+  - `planLimitDetails` gains the optional `max_from`. It is set where `max` is
+    the coming limit of a scheduled change, and says from when it holds.
 - **Breaking:** `PATCH /api/admin/orgs/:id/plan` takes Enterprise's limits as
   `overrides` on every key; Core and Team take only the asset storage
   override. `robots` is gone from the request.

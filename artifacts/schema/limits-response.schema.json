@@ -120,14 +120,15 @@
                   "tier",
                   "add_on",
                   "enterprise",
-                  "extension"
+                  "extension",
+                  "release_change"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "description": "What lifts the limit for an owner: `tier`, `add_on`, `enterprise` or `extension` (of the licence); `null` when nothing is offered."
+            "description": "What lifts the limit for an owner: `tier`, `add_on`, `enterprise` or `extension` (of the licence); `release_change` while a scheduled change lowers it or refuses the other way out; `null` when nothing is offered."
           },
           "by_app": {
             "anyOf": [
