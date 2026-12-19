@@ -351,7 +351,7 @@ describe('the billing view', () => {
     expect(billingView.safeParse({ ...planScheduled, banners: [...planScheduled.banners, ...addOnsScheduled.banners] }).success).toBe(false)
     // A scheduled move to Core or fewer add-ons belong to Team, and their banners name no amount.
     expect(billingView.safeParse({ ...f.view.core, banners: planScheduled.banners }).success).toBe(false)
-    expect(planScheduled.banners).toEqual([{ kind: 'plan_scheduled', plan: 'core', from: f.world.PERIOD_END }])
+    expect(planScheduled.banners).toEqual([{ kind: 'plan_scheduled', plan: 'core', cycle: 'monthly', from: f.world.PERIOD_END }])
     expect(addOnsScheduled.banners).toEqual([{ kind: 'add_ons_scheduled', add_ons: { seats: 1, robot_packs: 1 }, from: f.world.PERIOD_END }])
     expect(billingView.safeParse({ ...f.view.cancelScheduled, banners: [] }).success).toBe(false)
   })

@@ -309,12 +309,20 @@
               ],
               "description": "The tier the org moves to."
             },
+            "cycle": {
+              "type": "string",
+              "enum": [
+                "monthly",
+                "yearly"
+              ],
+              "description": "How that tier is billed from then: monthly or yearly."
+            },
             "reason": {
               "type": "string",
               "enum": [
                 "downgrade"
               ],
-              "description": "Why the change is pending: `downgrade`, the owner chose what stays on a move from Team to Core."
+              "description": "Why the change is pending: `downgrade`, an owner ordered the move from Team to Core."
             },
             "effective_at": {
               "anyOf": [
@@ -406,6 +414,7 @@
           },
           "required": [
             "target_plan",
+            "cycle",
             "reason",
             "effective_at",
             "keep",

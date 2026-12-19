@@ -10739,7 +10739,7 @@
             }
           }
         },
-        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, `overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`."
+        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, `overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`. While an end the VAT check set stands (`vat_unconfirmed`), add-ons can be added and removed, and a tier or cycle change is refused. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again from the period's end; if the tier ends by the VAT check, the order falls away with it."
       }
     },
     "/api/billing/checkout/session": {
@@ -10901,7 +10901,7 @@
             }
           }
         },
-        "description": "More add-ons apply at once and charge the prorated rest of the period (Stripe's `invoices.createPreview` with the new quantities and a `proration_date`, `always_invoice`); fewer wait for the period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing. More and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current add-ons, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move to Core, fewer add-ons or the switch to monthly), an add-ons change is rule `one_change_at_a_time` until `POST /api/billing/resume` releases it, with one exception: add-ons may be added while the switch to monthly is scheduled. The cloud then sets the new quantities on the subscription schedule's current and monthly phases, so the switch keeps them.",
+        "description": "More add-ons apply at once and charge the prorated rest of the period (Stripe's `invoices.createPreview` with the new quantities and a `proration_date`, `always_invoice`); fewer wait for the period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing. More and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current add-ons, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move to Core, fewer add-ons or the switch to monthly), every add-ons change, more as well as fewer, is rule `one_change_at_a_time`: release the scheduled change first (`POST /api/billing/resume`), and order it again afterwards if it is still wanted.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10949,7 +10949,7 @@
             }
           }
         },
-        "description": "Fewer add-ons create the subscription schedule that drops them at the period's end and answer `scheduled`; the add-ons stay until then, and `GET /api/billing` shows `add_ons_scheduled`. More add-ons: `subscriptions.update` with the preview's `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; nothing is applied until it succeeds, and when it does not the console discards the change (`POST /api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: Stripe's `cancel_at` stays as it is, so the change never lifts or moves that end.",
+        "description": "Fewer add-ons are ordered for the period's end and answer `scheduled`: nothing is charged or credited, the add-ons stay until then, and `GET /api/billing` shows `add_ons_scheduled`. From the order on, nothing may be added beyond the coming smaller limit: a seat or robot past it is refused `409 plan_limit`, and the way out is to release the change (`POST /api/billing/resume`). More add-ons: `subscriptions.update` with the preview's `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; nothing is applied until it succeeds, and when it does not the console discards the change (`POST /api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: Stripe's `cancel_at` stays as it is, so the change never lifts or moves that end. While an end the VAT check set stands (`vat_unconfirmed`), add-ons can be added and removed, and a tier or cycle change is refused. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again from the period's end; if the tier ends by the VAT check, the order falls away with it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11083,7 +11083,7 @@
             }
           }
         },
-        "description": "Swaps the base item's Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or for Team → Core and yearly → monthly creates the subscription schedule (`scheduled`). A move to Core revokes deploy tokens and turns off app OIDC and hosted logos through the plan's apply path when the webhook lands at the period's end; with `keep`, what was not kept is deleted then. The `keep` is stored first as the org's `pending_change` (`reason: downgrade`, `effective_at: null`): no date applies it, only the webhook that reports the move to Core. Answers as `POST /api/billing/add-ons`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included.",
+        "description": "Swaps the base item's Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or orders Team → Core and yearly → monthly for the period's end (`scheduled`), with nothing charged or credited. A move to Core revokes deploy tokens and turns off app OIDC and hosted logos through the plan's apply path when the webhook lands at the period's end; with `keep`, what was not kept is deleted then. The move is stored first as the org's `pending_change` (`reason: downgrade`, its `cycle`, `effective_at: null`), also without a `keep`: no date applies it, only the webhook that reports the move to Core. From the order on, what is created is checked against Core's limits too (`409 plan_limit`), and the way out is to release the change (`POST /api/billing/resume`). Answers as `POST /api/billing/add-ons`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included. While an end the VAT check set stands (`vat_unconfirmed`), add-ons can be added and removed, and a tier or cycle change is refused. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again from the period's end; if the tier ends by the VAT check, the order falls away with it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -13924,7 +13924,7 @@
               "state": {
                 "type": "string",
                 "const": "scheduled",
-                "description": "Stripe scheduled the change for `effective_at`. Nothing is charged now."
+                "description": "The change is ordered for `effective_at`. Nothing is charged now."
               },
               "effective_at": {
                 "type": "string",
@@ -18395,6 +18395,14 @@
                       "const": "core",
                       "description": "The tier from then."
                     },
+                    "cycle": {
+                      "type": "string",
+                      "enum": [
+                        "monthly",
+                        "yearly"
+                      ],
+                      "description": "How Core is billed from then: monthly or yearly."
+                    },
                     "from": {
                       "type": "string",
                       "format": "date-time",
@@ -18405,6 +18413,7 @@
                   "required": [
                     "kind",
                     "plan",
+                    "cycle",
                     "from"
                   ],
                   "additionalProperties": false
@@ -37285,12 +37294,20 @@
                     ],
                     "description": "The tier the org moves to."
                   },
+                  "cycle": {
+                    "type": "string",
+                    "enum": [
+                      "monthly",
+                      "yearly"
+                    ],
+                    "description": "How that tier is billed from then: monthly or yearly."
+                  },
                   "reason": {
                     "type": "string",
                     "enum": [
                       "downgrade"
                     ],
-                    "description": "Why the change is pending: `downgrade`, the owner chose what stays on a move from Team to Core."
+                    "description": "Why the change is pending: `downgrade`, an owner ordered the move from Team to Core."
                   },
                   "effective_at": {
                     "anyOf": [
@@ -37382,6 +37399,7 @@
                 },
                 "required": [
                   "target_plan",
+                  "cycle",
                   "reason",
                   "effective_at",
                   "keep",
@@ -38638,7 +38656,7 @@
               "state": {
                 "type": "string",
                 "const": "scheduled",
-                "description": "Stripe scheduled the change for `effective_at`. Nothing is charged now."
+                "description": "The change is ordered for `effective_at`. Nothing is charged now."
               },
               "effective_at": {
                 "type": "string",

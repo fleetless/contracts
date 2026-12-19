@@ -268,6 +268,14 @@
           "const": "core",
           "description": "The tier from then."
         },
+        "cycle": {
+          "type": "string",
+          "enum": [
+            "monthly",
+            "yearly"
+          ],
+          "description": "How Core is billed from then: monthly or yearly."
+        },
         "from": {
           "type": "string",
           "format": "date-time",
@@ -278,6 +286,7 @@
       "required": [
         "kind",
         "plan",
+        "cycle",
         "from"
       ],
       "additionalProperties": false

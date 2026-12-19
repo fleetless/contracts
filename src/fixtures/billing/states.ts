@@ -139,6 +139,7 @@ export const orgPlanDowngradeScheduled = orgPlanOf('team', ADD_ONS_NOW, {
   usage: teamUsage,
   pending_change: {
     target_plan: 'core',
+    cycle: 'monthly',
     reason: 'downgrade',
     effective_at: null,
     keep: {
@@ -395,7 +396,7 @@ export const billingViewCycleScheduled: BillingView = {
 export const billingViewPlanScheduled: BillingView = {
   ...billingViewTeam,
   next_invoice: { at: PERIOD_END, amounts: amounts(9900, 1881) },
-  banners: [{ kind: 'plan_scheduled', plan: 'core', from: PERIOD_END }],
+  banners: [{ kind: 'plan_scheduled', plan: 'core', cycle: 'monthly', from: PERIOD_END }],
 }
 
 /** Team with one seat fewer from Jan 2: until then the two seats paid for stay. */

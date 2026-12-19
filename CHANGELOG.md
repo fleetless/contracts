@@ -123,7 +123,21 @@ version.
     with `proration_date: null`.
   - `scheduledChange` gains `switch_to_core` and `add_ons_removal`, so
     `POST /api/billing/resume` releases both. The billing view shows them with
-    the banners `plan_scheduled` and `add_ons_scheduled`.
+    the banners `plan_scheduled` and `add_ons_scheduled`. `plan_scheduled`
+    and `pendingPlanChange` have a `cycle`, how Core is billed from then.
+  - The day a sentence names is the day the change takes effect, in
+    Europe/Berlin: previews of these changes and of a cancellation that name
+    another day no longer parse.
+  - A billing view refuses a scheduled banner without a subscription, with a
+    `from` that is not the period's end, with add-ons that are not fewer than
+    now, or a switch to monthly on a monthly subscription. Only next to
+    `vat_unconfirmed` is `from` not checked.
+  - While one change is scheduled, every other answers
+    `one_change_at_a_time`. That now holds for adding add-ons during the
+    switch to monthly too: release the switch, add them, and order it again.
+  - The route notes say that the limits after the change already apply to what
+    is added between the order and the period's end, and that an end the VAT
+    check set does not lose an order.
 - **A cancellation is always accepted while another change is scheduled.** It
   takes the place of that change, where it used to answer
   `one_change_at_a_time` during a switch to monthly. The replaced change does

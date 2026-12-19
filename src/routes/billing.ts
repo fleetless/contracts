@@ -27,6 +27,13 @@ import { adaptivePricingResponse } from '../billing-adaptive-pricing.js'
 import type { RouteEntry } from './types.js'
 import { DEVELOPER_GUARD, BILLING_OFF, STRIPE } from './shared.js'
 
+/** What an ordered smaller change is while an end the VAT check set stands; in the notes of every route that orders or shows one. */
+const KEPT_ORDER =
+  ' While an end the VAT check set stands (`vat_unconfirmed`), add-ons can be added and removed, and a tier or cycle change is refused. The ' +
+  'cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: ' +
+  'the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again from the period\'s end; if the ' +
+  'tier ends by the VAT check, the order falls away with it.'
+
 export const billingRoutes: readonly RouteEntry[] = [
   /* --- billing (Stripe) ------------------------------------------------
    *
@@ -57,7 +64,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, ' +
       '`overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. ' +
       'Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded ' +
-      'the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`.',
+      'the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`.' + KEPT_ORDER,
   },
   {
     method: 'POST', path: '/api/billing/checkout/session', section: 'billing',
@@ -122,9 +129,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. ' +
       'The display\'s proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
       '`POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move ' +
-      'to Core, fewer add-ons or the switch to monthly), an add-ons change is rule `one_change_at_a_time` until ' +
-      '`POST /api/billing/resume` releases it, with one exception: add-ons may be added while the switch to monthly is scheduled. The ' +
-      'cloud then sets the new quantities on the subscription schedule\'s current and monthly phases, so the switch keeps them.',
+      'to Core, fewer add-ons or the switch to monthly), every add-ons change, more as well as fewer, is rule `one_change_at_a_time`: ' +
+      'release the scheduled change first (`POST /api/billing/resume`), and order it again afterwards if it is still wanted.',
   },
   {
     method: 'POST', path: '/api/billing/add-ons', section: 'billing',
@@ -134,15 +140,16 @@ export const billingRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Fewer add-ons create the subscription schedule that drops them at the period\'s end and answer `scheduled`; the add-ons stay until ' +
-      'then, and `GET /api/billing` shows `add_ons_scheduled`. More add-ons: `subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
+      'Fewer add-ons are ordered for the period\'s end and answer `scheduled`: nothing is charged or credited, the add-ons stay until ' +
+      'then, and `GET /api/billing` shows `add_ons_scheduled`. From the order on, nothing may be added beyond the coming smaller limit: a ' +
+      'seat or robot past it is refused `409 plan_limit`, and the way out is to release the change (`POST /api/billing/resume`). More add-ons: `subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
       'as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call ' +
       'Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; ' +
       'nothing is applied until it succeeds, and when it does not the console discards the change (`POST ' +
       '/api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An ' +
       'expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 ' +
       'target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: ' +
-      'Stripe\'s `cancel_at` stays as it is, so the change never lifts or moves that end.',
+      'Stripe\'s `cancel_at` stays as it is, so the change never lifts or moves that end.' + KEPT_ORDER,
   },
   {
     method: 'POST', path: '/api/billing/robots/request', section: 'billing',
@@ -186,12 +193,13 @@ export const billingRoutes: readonly RouteEntry[] = [
     transport: 'http',
     notes:
       'Swaps the base item\'s Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or ' +
-      'for Team → Core and yearly → monthly creates the subscription schedule (`scheduled`). A move to Core revokes deploy tokens and ' +
+      'orders Team → Core and yearly → monthly for the period\'s end (`scheduled`), with nothing charged or credited. A move to Core revokes deploy tokens and ' +
       'turns off app OIDC and hosted logos through the plan\'s apply path when the webhook lands at the period\'s end; with `keep`, what ' +
-      'was not kept is deleted then. The `keep` is stored first as the org\'s `pending_change` (`reason: downgrade`, `effective_at: null`): no date ' +
-      'applies it, only the webhook that reports the move to Core. Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
+      'was not kept is deleted then. The move is stored first as the org\'s `pending_change` (`reason: downgrade`, its `cycle`, `effective_at: null`), ' +
+      'also without a `keep`: no date applies it, only the webhook that reports the move to Core. From the order on, what is created is ' +
+      'checked against Core\'s limits too (`409 plan_limit`), and the way out is to release the change (`POST /api/billing/resume`). Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
       'preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since ' +
-      'the preview, and otherwise refused as the preview, `one_change_at_a_time` included.',
+      'the preview, and otherwise refused as the preview, `one_change_at_a_time` included.' + KEPT_ORDER,
   },
   {
     method: 'POST', path: '/api/billing/cancel/preview', section: 'billing',
