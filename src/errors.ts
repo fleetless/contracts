@@ -99,7 +99,7 @@ const planLimitShape = z.object({
   max: z.number().int().nonnegative().meta({
     description: 'The limit. For `robots` and `seats` on Team, the tier\'s with the add-ons on top; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the tier\'s bytes per robot.',
   }),
-  max_from: isoDateTime().optional().meta({ description: 'From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period\'s end. Absent where `max` holds now.' }),
+  max_from: isoDateTime().optional().meta({ description: 'From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period\'s end. Absent where `max` holds now, as for live video, which keeps Team\'s limit until Core holds.' }),
   plan: planId.optional().meta({ description: 'The tier whose limit refused, `core` on the trial; absent where a licence sets the limit.' }),
   lifted_by: z
     .object({
@@ -114,7 +114,7 @@ const planLimitShape = z.object({
       'first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back.',
   }),
 })
-export const planLimitDetails = planLimitShape.refine((d) => d.max_from === undefined || d.way_out === 'release_change', { path: ['max_from'], message: 'A coming limit is lifted by releasing the change.' })
+export const planLimitDetails = planLimitShape.refine((d) => d.max_from === undefined || (d.way_out === 'release_change' && d.limit !== 'live_video_ms_per_month'), { path: ['max_from'], message: 'A coming limit is lifted by releasing the change, and live video has none.' })
 export type PlanLimitDetails = z.infer<typeof planLimitDetails>
 
 /**
