@@ -3,6 +3,8 @@
   "type": "string",
   "enum": [
     "cancellation",
-    "switch_to_monthly"
+    "switch_to_monthly",
+    "switch_to_core",
+    "add_ons_removal"
   ]
 }

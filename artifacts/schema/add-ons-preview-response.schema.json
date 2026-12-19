@@ -64,11 +64,33 @@
       "additionalProperties": false,
       "description": "Add-ons paid for after the change."
     },
+    "effective": {
+      "type": "string",
+      "enum": [
+        "now",
+        "period_end"
+      ],
+      "description": "`now` for more, `period_end` for fewer."
+    },
+    "effective_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+      "description": "When the change takes effect."
+    },
     "proration_date": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 9007199254740991,
-      "description": "Stripe's proration date, in Unix seconds. Send it back unchanged so the change charges what the preview showed."
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Stripe's proration date, in Unix seconds. Send it back unchanged so the change charges what the preview showed."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Stripe's proration date in Unix seconds; `null` for fewer add-ons, at the period's end."
     },
     "due_today": {
       "type": "object",
@@ -383,7 +405,7 @@
         "at"
       ],
       "additionalProperties": false,
-      "description": "The next invoice after the change, with the credit of fewer add-ons on it."
+      "description": "The next invoice: the full period with the add-ons after the change."
     },
     "tax": {
       "type": "object",
@@ -535,7 +557,11 @@
               "type": "string",
               "format": "date",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-              "description": "The calendar date the period amount is first charged, or the cancellation takes effect."
+              "description": "The calendar date the period amount is first charged, and a change at the period's end or a cancellation takes effect."
+            },
+            "over_limit": {
+              "type": "boolean",
+              "description": "Whether the org is above Core's limits on a move from Team to Core, so what the owner did not keep is deleted on `from`. `false` for every other action."
             }
           },
           "required": [
@@ -546,7 +572,8 @@
             "cycle",
             "due_today_gross_cents",
             "period_gross_cents",
-            "from"
+            "from",
+            "over_limit"
           ],
           "additionalProperties": false,
           "description": "What the sentence is written from."
@@ -679,6 +706,8 @@
     "cycle",
     "current_add_ons",
     "add_ons",
+    "effective",
+    "effective_at",
     "proration_date",
     "due_today",
     "monthly",

@@ -26,10 +26,18 @@
       "description": "Add-ons after the change: the previewed `add_ons`."
     },
     "proration_date": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 9007199254740991,
-      "description": "Stripe's proration date, in Unix seconds. Send it back unchanged so the change charges what the preview showed."
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Stripe's proration date, in Unix seconds. Send it back unchanged so the change charges what the preview showed."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The preview's `proration_date`; `null` for fewer add-ons."
     },
     "operation_key": {
       "type": "string",

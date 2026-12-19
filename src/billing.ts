@@ -2,8 +2,6 @@
 import { z } from 'zod'
 import { isoDateTime } from './common.js'
 import {
-  ADD_ONS,
-  PLANS,
   addOnId,
   addOnQuantities,
   addOnsAllowed,
@@ -14,16 +12,17 @@ import {
   type AddOnQuantities,
 } from './plans.js'
 import { planChangeKeep } from './org-plan.js'
-import { legalDocumentReference } from './legal.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
 import { waitingChangeInvoice } from './billing-change-discard.js'
-import { countryCode, vatTreatment, vatIdStatus, taxLine, formatEur, formatBillingDate, billingAmounts } from './billing-tax.js'
+import { countryCode, vatTreatment, vatIdStatus, taxLine, billingAmounts } from './billing-tax.js'
+import { c4Display } from './billing-consent.js'
 export { purchaseOperationKey } from './purchase-operation-key.js'
 export { confirmationProof } from './confirmation-proof.js'
 export type { ConfirmationProof } from './confirmation-proof.js'
 export { billingCycle, type BillingCycle } from './plans.js'
 export * from './billing-tax.js'
+export * from './billing-consent.js'
 
 /**
  * Billing through Stripe: one subscription per organization, made of a
@@ -102,238 +101,6 @@ export type BillingDue = z.infer<typeof billingDue>
 
 /*
  * ---------------------------------------------------------------------------
- * The C.4 declaration: one consent sentence and one button label per action
- * (on Stripe's amounts; on tiers and add-ons since 25.0.0).
- *
- * A display names what the button below it does. The sentence and the label
- * are built here from the display's own values, so the cloud that issues a
- * display and every client that renders one write the same words, and a
- * display whose words do not match its action and values does not parse.
- * The words are the console's billing page's.
- *
- * Provisional until 25.0.0: the sentences of the `C4-1494-*` ids follow the
- * tiers and add-ons and are replaced by their final words before the release.
- * ---------------------------------------------------------------------------
- */
-
-/**
- * What the owner's one click does: `checkout` (buy Core or Team; Stripe's
- * Checkout shows the sentence as its terms consent and owns the button,
- * so a checkout has no `c4Display` of ours), `add_add_ons` and
- * `remove_add_ons` (Team's seats and robot packs), `change_plan` (Core ↔
- * Team), `change_cycle` (monthly → yearly now, yearly → monthly at the paid
- * year's end) or `cancel` (the tier ends at the period's end).
- */
-export const C4_ACTIONS = ['checkout', 'add_add_ons', 'remove_add_ons', 'change_plan', 'change_cycle', 'cancel'] as const
-export type C4Action = (typeof C4_ACTIONS)[number]
-export const c4Action = z.enum(C4_ACTIONS)
-
-/** The sentence of each action, by id, in the order of `C4_ACTIONS`. */
-export const C4_TEXT_IDS = [
-  'C4-1494-checkout', 'C4-1494-add-add-ons', 'C4-1494-remove-add-ons', 'C4-1494-change-plan', 'C4-1494-change-cycle', 'C4-1494-cancel',
-] as const
-export type C4TextId = (typeof C4_TEXT_IDS)[number]
-
-/** The words of one decision display. */
-export interface C4DeclarationText {
-  text_id: C4TextId
-  text: string
-  action_label: string
-}
-
-/**
- * What a sentence is written from. `plan`: the tier ordered, or for `cancel`
- * the tier cancelled. `add_ons`: the add-ons after the click; `current_add_ons`
- * before it (the label of an add-ons change counts the difference). `cycle`:
- * the billing period after the click. `due_today_gross_cents`: charged now;
- * `period_gross_cents`: one full period after the change, VAT included.
- * `from`: the calendar date the period amount is first charged, or the
- * cancellation takes effect.
- */
-export const c4Values = z.object({
-  org: z.string().min(1).meta({ description: 'The organization\'s name, as the sentence writes it.' }),
-  plan: paidPlanId.meta({ description: 'The tier ordered; the tier cancelled for `cancel`.' }),
-  add_ons: addOnQuantities.meta({ description: 'Add-ons after the click.' }),
-  current_add_ons: addOnQuantities.meta({ description: 'Add-ons before the click.' }),
-  cycle: billingCycle.meta({ description: 'Monthly or yearly after the click.' }),
-  due_today_gross_cents: z.number().int().nonnegative().meta({ description: 'Charged now, VAT included, in integer cents.' }),
-  period_gross_cents: z.number().int().nonnegative().meta({ description: 'One full period after the change, VAT included, in integer cents.' }),
-  from: z.iso.date().meta({ description: 'The calendar date the period amount is first charged, or the cancellation takes effect.' }),
-}).strict()
-export type C4Values = z.infer<typeof c4Values>
-
-/**
- * What the checkout's sentence is written from: org, tier, add-ons and cycle
- * only. Stripe Tax computes the VAT from the address typed into Checkout, so
- * the cloud knows no gross amount when it creates the session.
- */
-export const c4CheckoutValues = z.object({
-  org: z.string().min(1).meta({ description: 'The organization\'s name, as the sentence writes it.' }),
-  plan: paidPlanId.meta({ description: 'The tier bought: Core or Team.' }),
-  add_ons: addOnQuantities.meta({ description: 'Add-ons bought with it; both `0` on Core.' }),
-  cycle: billingCycle.meta({ description: 'Monthly or yearly.' }),
-}).strict()
-export type C4CheckoutValues = z.infer<typeof c4CheckoutValues>
-
-/**
- * Stripe's own label of the Checkout button for this account (a German
- * account, § 312j BGB). The checkout's C.4 record names it.
- */
-export const CHECKOUT_ACTION_LABEL = 'Subscribe with obligation to pay'
-
-const robotsOf = (packs: number) => packs * ADD_ONS.robot_packs.per_unit
-
-/** `2 developer seats and 10 robots`: what an add-ons change adds or removes. */
-function addOnsCountPhrase(a: AddOnQuantities): string {
-  const parts: string[] = []
-  if (a.seats > 0) parts.push(a.seats === 1 ? '1 developer seat' : `${a.seats} developer seats`)
-  if (a.robot_packs > 0) parts.push(`${robotsOf(a.robot_packs)} robots`)
-  return parts.join(' and ')
-}
-
-/** `Team with 2 more developer seats and 10 more robots`, or the tier's name alone without add-ons. */
-function orderPhrase(plan: z.infer<typeof paidPlanId>, a: AddOnQuantities): string {
-  const parts: string[] = []
-  if (a.seats > 0) parts.push(a.seats === 1 ? '1 more developer seat' : `${a.seats} more developer seats`)
-  if (a.robot_packs > 0) parts.push(`${robotsOf(a.robot_packs)} more robots`)
-  return parts.length === 0 ? PLANS[plan].name : `${PLANS[plan].name} with ${parts.join(' and ')}`
-}
-
-/** `after - before` per add-on when every one grows or stays, else `null`. */
-function addOnsGrowth(before: AddOnQuantities, after: AddOnQuantities): AddOnQuantities | null {
-  const d = { seats: after.seats - before.seats, robot_packs: after.robot_packs - before.robot_packs }
-  return d.seats >= 0 && d.robot_packs >= 0 && d.seats + d.robot_packs > 0 ? d : null
-}
-
-/**
- * The consent sentence, the button label and the text id of `action`. Money
- * is `formatEur`, dates `formatBillingDate`. For `checkout` the sentence is
- * the terms consent Stripe's Checkout shows (`custom_text`), written from
- * `C4CheckoutValues`, and the label is Stripe's own button,
- * `CHECKOUT_ACTION_LABEL`; the amount stands above it on Stripe's page.
- * `change_cycle` is `Switch to yearly and pay …` (at once) or
- * `Switch to monthly at period end` (at the paid year's end). Throws when the
- * values cannot describe the action (an add-ons change that changes nothing,
- * or adds one add-on and removes another; add-ons on a tier that sells none).
- */
-export function c4Declaration(action: 'checkout', v: C4CheckoutValues): C4DeclarationText
-export function c4Declaration(action: Exclude<C4Action, 'checkout'>, v: C4Values): C4DeclarationText
-export function c4Declaration(action: C4Action, values: C4Values | C4CheckoutValues): C4DeclarationText {
-  const text_id = C4_TEXT_IDS[C4_ACTIONS.indexOf(action)]!
-  const legal = 'agree to the Terms of Service and the Data Processing Agreement'
-  const fail = (why: string): never => { throw new Error(`c4Declaration(${action}): ${why}`) }
-  if (action === 'checkout') {
-    const c = c4CheckoutValues.parse(values)
-    if (!addOnsAllowed(c.plan, c.add_ons)) fail(`${c.plan} takes no add-ons`)
-    return {
-      text_id,
-      text: `I order ${orderPhrase(c.plan, c.add_ons)} for ${c.org} as a business and ${legal}.`,
-      action_label: CHECKOUT_ACTION_LABEL,
-    }
-  }
-  const v = values as C4Values
-  if (!addOnsAllowed(v.plan, v.add_ons)) fail(`${v.plan} takes no add-ons`)
-  const plan = PLANS[v.plan].name
-  const ordered = orderPhrase(v.plan, v.add_ons)
-  const org = v.org
-  const due = formatEur(v.due_today_gross_cents)
-  const gross = formatEur(v.period_gross_cents)
-  const from = formatBillingDate(v.from)
-  const every = v.cycle === 'yearly' ? 'year' : 'month'
-  const [label, rest] = ((): [string, string] => {
-    switch (action) {
-      case 'add_add_ons': {
-        const added = addOnsGrowth(v.current_add_ons, v.add_ons) ?? fail('adds at least one add-on and removes none')
-        return [
-          `Add ${addOnsCountPhrase(added)} and pay ${due}`,
-          `you order ${ordered} for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${due} now and ${gross} every ${every} from ${from} until you cancel or change the add-ons.`,
-        ]
-      }
-      case 'remove_add_ons': {
-        const removed = addOnsGrowth(v.add_ons, v.current_add_ons) ?? fail('removes at least one add-on and adds none')
-        return [
-          `Remove ${addOnsCountPhrase(removed)}`,
-          `you order ${ordered} for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${gross} every ${every} from ${from}, less the credit for this period, until you cancel or change the add-ons.`,
-        ]
-      }
-      case 'change_plan':
-      case 'change_cycle': {
-        if (action === 'change_cycle' && v.cycle === 'monthly') {
-          return [
-            'Switch to monthly at period end',
-            `you order ${ordered}, billed every month, for ${org} as a business from ${from}, ${legal}, and authorise Fleetless to charge ${gross} every month from ${from} until you cancel or change the plan or the add-ons.`,
-          ]
-        }
-        const paying = v.due_today_gross_cents > 0
-        const label = action === 'change_cycle'
-          ? (paying ? `Switch to yearly and pay ${due}` : 'Switch to yearly')
-          : (paying ? `Switch to ${plan} and pay ${due}` : `Switch to ${plan}`)
-        return [
-          label,
-          `you order ${ordered}, billed every ${every}, for ${org} as a business from today, ${legal}, and authorise Fleetless to charge ${paying ? `${due} now and ` : ''}${gross} every ${every} from ${from}${paying ? '' : ', less the credit for this period'}, until you cancel or change the plan or the add-ons.`,
-        ]
-      }
-      case 'cancel':
-        return [
-          'Cancel at period end',
-          `you cancel ${plan} for ${org} at the end of the current period, and nothing more is charged.`,
-        ]
-    }
-  })()
-  return { text_id, text: `By selecting “${label}”, ${rest}`, action_label: label }
-}
-
-const utcInstant = isoDateTime().regex(/Z$/)
-
-/** The sentence, its button and the legal texts it names, as a display shows them. */
-export const c4DeclarationShape = z.object({
-  text_id: z.enum(C4_TEXT_IDS).meta({ description: 'The sentence this display shows, one per action.' }),
-  text: z.string().min(1).meta({ description: 'The consent sentence shown directly above the button, naming the button.' }),
-  action_label: z.string().min(1).meta({ description: 'The label of the one button that confirms this decision.' }),
-  terms: legalDocumentReference.meta({ description: 'The Terms of Service version the sentence names.' }),
-  dpa: legalDocumentReference.meta({ description: 'The Data Processing Agreement version the sentence names.' }),
-}).strict().superRefine((value, ctx) => {
-  if (value.terms.url === value.dpa.url) ctx.addIssue({ code: 'custom', path: ['dpa'], message: 'Terms and DPA require separate version URLs.' })
-})
-
-/**
- * **A C.4 display**: what the owner sees above the one button
- * of an add-ons change, a tier or cycle change, or a cancellation, and the
- * proof that the click confirms it. Show
- * `declaration.text` directly above one button labelled
- * `declaration.action_label`; that click sends `confirmation_proof` with the
- * same `operation_key`. The declaration must be `c4Declaration(action,
- * values)`, word for word, or the display does not parse.
- */
-export const c4Display = z.object({
-  decision_id: z.uuid().meta({ description: 'The decision this display belongs to.' }),
-  operation_key: purchaseOperationKey,
-  action: c4Action.meta({ description: 'What the button does.' }),
-  values: c4Values.meta({ description: 'What the sentence is written from.' }),
-  declaration: c4DeclarationShape.meta({ description: 'The sentence, the button label and the legal texts.' }),
-  confirmation_proof: confirmationProof,
-  expires_at: utcInstant.meta({ description: 'After this instant the proof is refused; preview again.' }),
-}).strict().superRefine((value, ctx) => {
-  if (value.action === 'checkout') {
-    ctx.addIssue({ code: 'custom', path: ['action'], message: 'A checkout has no display of ours: Stripe\'s Checkout shows its consent.' })
-    return
-  }
-  let expected: C4DeclarationText
-  try {
-    expected = c4Declaration(value.action, c4Values.parse(value.values))
-  } catch (error) {
-    ctx.addIssue({ code: 'custom', path: ['values'], message: (error as Error).message })
-    return
-  }
-  const d = value.declaration
-  if (d.text_id !== expected.text_id || d.text !== expected.text || d.action_label !== expected.action_label) {
-    ctx.addIssue({ code: 'custom', path: ['declaration'], message: 'The declaration must be c4Declaration(action, values), word for word.' })
-  }
-})
-export type C4Display = z.infer<typeof c4Display>
-
-/*
- * ---------------------------------------------------------------------------
  * Buy: `POST /api/billing/checkout/session`.
  * ---------------------------------------------------------------------------
  */
@@ -405,31 +172,46 @@ const prorationDate = z.number().int().positive().meta({
   description: 'Stripe\'s proration date, in Unix seconds. Send it back unchanged so the change charges what the preview showed.',
 })
 
+const effective = z.enum(['now', 'period_end'])
+
+/** Whether at least one add-on grows and none shrinks. */
+const onlyGrows = (before: AddOnQuantities, after: AddOnQuantities): boolean =>
+  after.seats >= before.seats && after.robot_packs >= before.robot_packs && !sameAddOns(before, after)
+
+/** A preview says when its change takes effect: at the period's end exactly for a change that waits (`later`), and then without a proration date. */
+function checkPreviewTiming(
+  value: { effective: z.infer<typeof effective>, proration_date: number | null }, later: boolean, message: string, ctx: z.RefinementCtx,
+): void {
+  if ((value.effective === 'period_end') !== later) ctx.addIssue({ code: 'custom', path: ['effective'], message })
+  if ((value.proration_date === null) !== later) ctx.addIssue({ code: 'custom', path: ['proration_date'], message: 'A change at the period\'s end has no proration date.' })
+}
+
 const paymentMethodLabel = z.string().min(1).nullable().meta({
   description: 'The Customer\'s default payment method as the console names it (`Visa •••• 4242`, `SEPA •••• 3000`); `null` when Stripe has none.',
 })
 
 /**
  * What an add-ons change costs, from Stripe's invoice preview
- * (`invoices.createPreview` with the new quantities and `proration_date`):
- * `due_today` for more (`always_invoice`), nothing today for fewer
- * (`create_prorations`, the credit is on `next_invoice`), and the recurring
- * amount after it. One direction per change. Carries the C.4 display of
- * `add_add_ons` or `remove_add_ons`.
+ * (`invoices.createPreview`). More take effect now and charge `due_today`,
+ * the prorated rest of the period (`always_invoice`); fewer take effect at
+ * the period's end, with nothing due and nothing credited. One direction per
+ * change. Carries the C.4 display of `add_add_ons` or `remove_add_ons`.
  */
 export const addOnsPreviewResponse = z.object({
   plan: paidPlanId.meta({ description: 'The org\'s tier: Team, the one that takes add-ons.' }),
   cycle: billingCycle.meta({ description: 'The org\'s billing period.' }),
   current_add_ons: addOnQuantities.meta({ description: 'Add-ons paid for now.' }),
   add_ons: addOnQuantities.meta({ description: 'Add-ons paid for after the change.' }),
-  proration_date: prorationDate,
+  effective: effective.meta({ description: '`now` for more, `period_end` for fewer.' }),
+  effective_at: isoDateTime().meta({ description: 'When the change takes effect.' }),
+  proration_date: prorationDate.nullable().meta({ description: 'Stripe\'s proration date in Unix seconds; `null` for fewer add-ons, at the period\'s end.' }),
   due_today: billingDue.meta({ description: 'Charged at once: the prorated rest of the period for what is added. Zero for fewer.' }),
   monthly: billingAmounts.meta({
     description: 'The recurring amount after the change, per billing period: a month, or a year on a yearly subscription (`cycle`).',
   }),
   next_invoice: billingDue.safeExtend({
     at: isoDateTime().meta({ description: 'When Stripe issues the next invoice: the current period\'s end.' }),
-  }).meta({ description: 'The next invoice after the change, with the credit of fewer add-ons on it.' }),
+  }).meta({ description: 'The next invoice: the full period with the add-ons after the change.' }),
   tax: taxLine,
   payment_method_label: paymentMethodLabel,
   display: c4Display.meta({ description: 'The C.4 display of `add_add_ons` or `remove_add_ons`.' }),
@@ -437,14 +219,15 @@ export const addOnsPreviewResponse = z.object({
   if (!addOnsAllowed(value.plan, value.add_ons) || !addOnsAllowed(value.plan, value.current_add_ons)) {
     ctx.addIssue({ code: 'custom', path: ['plan'], message: 'Only Team takes add-ons.' })
   }
-  const adding = addOnsGrowth(value.current_add_ons, value.add_ons) !== null
-  const removing = addOnsGrowth(value.add_ons, value.current_add_ons) !== null
+  const adding = onlyGrows(value.current_add_ons, value.add_ons)
+  const removing = onlyGrows(value.add_ons, value.current_add_ons)
   if (!adding && !removing) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A preview adds add-ons or removes them, one direction at a time.' })
   const expected = adding ? 'add_add_ons' : 'remove_add_ons'
   if (value.display.action !== expected) ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: `This change is ${expected}.` })
   if (removing && value.due_today.gross_cents !== 0) {
     ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'Fewer add-ons charge nothing today.' })
   }
+  checkPreviewTiming(value, removing, 'More add-ons take effect now, fewer at the period\'s end.', ctx)
   const v = value.display.values
   if (!sameAddOns(v.add_ons, value.add_ons) || !sameAddOns(v.current_add_ons, value.current_add_ons)
     || v.due_today_gross_cents !== value.due_today.gross_cents || v.period_gross_cents !== value.monthly.gross_cents
@@ -457,7 +240,7 @@ export type AddOnsPreviewResponse = z.infer<typeof addOnsPreviewResponse>
 /** `POST /api/billing/add-ons`: the previewed change, confirmed with the display's proof. */
 export const addOnsChangeRequest = z.object({
   add_ons: addOnQuantities.meta({ description: 'Add-ons after the change: the previewed `add_ons`.' }),
-  proration_date: prorationDate,
+  proration_date: prorationDate.nullable().meta({ description: 'The preview\'s `proration_date`; `null` for fewer add-ons.' }),
   operation_key: purchaseOperationKey,
   confirmation_proof: confirmationProof,
 }).strict()
@@ -465,6 +248,10 @@ export type AddOnsChangeRequest = z.infer<typeof addOnsChangeRequest>
 
 const appliedResult = z.object({
   state: z.literal('applied').meta({ description: 'Stripe applied the change and, where one was due, the charge succeeded. The webhook moves the org.' }),
+}).strict()
+const scheduledResult = z.object({
+  state: z.literal('scheduled').meta({ description: 'Stripe scheduled the change for `effective_at`. Nothing is charged now.' }),
+  effective_at: isoDateTime().meta({ description: 'When the change takes effect: the current period\'s end.' }),
 }).strict()
 const actionRequiredResult = z.object({
   state: z.literal('action_required').meta({ description: 'The bank wants a confirmation (3-D Secure), or Stripe.js shows a decline. Nothing is applied until it succeeds; when it does not, the console discards the change.' }),
@@ -481,9 +268,10 @@ const failedResult = z.object({
 /**
  * What Stripe answered to a change that may charge (`payment_behavior:
  * pending_if_incomplete`). Requests write no plan state themselves: the
- * webhook does, so `applied` carries no plan.
+ * webhook does, so `applied` carries no plan. `scheduled` is the answer to
+ * fewer add-ons, which a subscription schedule applies at the period's end.
  */
-export const addOnsChangeResponse = z.discriminatedUnion('state', [appliedResult, actionRequiredResult, failedResult])
+export const addOnsChangeResponse = z.discriminatedUnion('state', [appliedResult, scheduledResult, actionRequiredResult, failedResult])
 export type AddOnsChangeResponse = z.infer<typeof addOnsChangeResponse>
 
 /*
@@ -510,7 +298,7 @@ export const planPreviewRequest = z.object({
 })
 export type PlanPreviewRequest = z.infer<typeof planPreviewRequest>
 
-/** What a move from Team to Core turns off at once, with counts for the dialog. */
+/** What a move from Team to Core turns off when it takes effect, with counts for the dialog. */
 export const planTurnsOff = z.object({
   deploy_tokens: z.number().int().nonnegative().meta({ description: 'Deploy tokens revoked. They do not come back with a later move to Team.' }),
   oidc_apps: z.number().int().nonnegative().meta({ description: 'Apps whose sign-in with an identity provider stops.' }),
@@ -532,26 +320,26 @@ const planPreviewShape = z.object({
   plan: paidPlanId.meta({ description: 'The tier after the change.' }),
   cycle: billingCycle.meta({ description: 'The billing period after the change.' }),
   add_ons: addOnQuantities.meta({ description: 'The add-ons after the change.' }),
-  effective: z.enum(['now', 'period_end']).meta({ description: '`now`, or `period_end` for yearly → monthly.' }),
+  effective: effective.meta({ description: '`now`, or `period_end` for Team → Core and yearly → monthly.' }),
   effective_at: isoDateTime().meta({ description: 'When the change takes effect.' }),
   proration_date: prorationDate.nullable().meta({ description: 'Stripe\'s proration date in Unix seconds; `null` for a change at the period\'s end.' }),
-  due_today: billingDue.meta({ description: 'Charged at once: the prorated difference of a move up. Zero for a move down or a change at the period\'s end.' }),
+  due_today: billingDue.meta({ description: 'Charged at once: the prorated difference of a move up. Zero for a change at the period\'s end.' }),
   monthly: billingAmounts.meta({ description: 'The recurring amount after the change, per billing period of `cycle`.' }),
   next_invoice: billingDue.safeExtend({
     at: isoDateTime().meta({ description: 'When Stripe issues the next invoice.' }),
-  }).meta({ description: 'The next invoice after the change, with the credit of a move down on it.' }),
+  }).meta({ description: 'The next invoice: the full period after the change, less what a move to yearly still credits.' }),
   tax: taxLine,
   payment_method_label: paymentMethodLabel,
   yearly_saving_net_cents: z.number().int().nonnegative().nullable().meta({
     description: 'For monthly → yearly: twelve months less the yearly price, net, with these add-ons. `null` otherwise.',
   }),
-  turns_off: planTurnsOff.nullable().meta({ description: 'What a move from Team to Core turns off at once; `null` for every other change.' }),
+  turns_off: planTurnsOff.nullable().meta({ description: 'What a move from Team to Core turns off when it takes effect; `null` for every other change.' }),
   over_limit: overLimit,
   display: c4Display.meta({ description: 'The C.4 display of `change_plan` or `change_cycle`.' }),
 }).strict()
 type PlanPreviewShape = z.infer<typeof planPreviewShape>
 
-/** What changes and when: one change per preview, and yearly → monthly at the period's end. */
+/** What changes and when: one change per preview, Team → Core and yearly → monthly at the period's end. */
 function checkPlanPreviewChange(value: PlanPreviewShape, ctx: z.RefinementCtx): void {
   const samePlan = value.plan === value.current_plan
   if (samePlan && value.cycle === value.current_cycle) ctx.addIssue({ code: 'custom', path: ['plan'], message: 'A preview changes the tier or the cycle.' })
@@ -560,10 +348,10 @@ function checkPlanPreviewChange(value: PlanPreviewShape, ctx: z.RefinementCtx): 
   }
   const action = samePlan ? 'change_cycle' : 'change_plan'
   if (value.display.action !== action) ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: `This change is ${action}.` })
-  const later = value.cycle === 'monthly' && value.current_cycle === 'yearly'
-  if (later && !samePlan) ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A tier change and yearly → monthly are two changes: one_change_at_a_time.' })
-  if ((value.effective === 'period_end') !== later) ctx.addIssue({ code: 'custom', path: ['effective'], message: 'Only yearly → monthly waits for the period\'s end.' })
-  if ((value.proration_date === null) !== later) ctx.addIssue({ code: 'custom', path: ['proration_date'], message: 'A change at the period\'s end has no proration date.' })
+  const toMonthly = value.cycle === 'monthly' && value.current_cycle === 'yearly'
+  const later = toMonthly || (value.current_plan === 'team' && value.plan === 'core')
+  if (toMonthly && !samePlan) ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A tier change and yearly → monthly are two changes: one_change_at_a_time.' })
+  checkPreviewTiming(value, later, 'Team → Core and yearly → monthly wait for the period\'s end, and nothing else does.', ctx)
   if (later && value.due_today.gross_cents !== 0) ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'A change at the period\'s end charges nothing today.' })
 }
 
@@ -583,14 +371,17 @@ function checkPlanPreviewNames(value: PlanPreviewShape, ctx: z.RefinementCtx): v
     || v.due_today_gross_cents !== value.due_today.gross_cents || v.period_gross_cents !== value.monthly.gross_cents) {
     ctx.addIssue({ code: 'custom', path: ['display', 'values'], message: 'The display names the tier, cycle, add-ons and amounts of this preview.' })
   }
+  if (v.over_limit !== (value.turns_off !== null && value.over_limit.length > 0)) {
+    ctx.addIssue({ code: 'custom', path: ['display', 'values', 'over_limit'], message: 'The display says that something is deleted exactly for Team → Core over Core\'s limits.' })
+  }
 }
 
 /**
  * What a tier or cycle change costs and turns off. `effective: now` for
- * Core ↔ Team and monthly → yearly (charged now with `always_invoice`, or
- * credited on the next invoice with `create_prorations`); `period_end` for
- * yearly → monthly, which waits for the paid year's end (a subscription
- * schedule), charges nothing and has no `proration_date`. One change per
+ * Core → Team and monthly → yearly on the same tier (charged now with
+ * `always_invoice`); `period_end` for Team → Core and yearly → monthly, which
+ * wait for the paid period's end (a subscription schedule), charge and credit
+ * nothing and have no `proration_date`. One change per
  * request: a tier change together with yearly → monthly is refused
  * (`one_change_at_a_time`), so Core → Team always applies at once; a change
  * of add-ons alone is `POST /api/billing/add-ons/preview`. Carries the C.4
@@ -607,7 +398,7 @@ export const planChangeConfirmRequest = z.object({
   plan: paidPlanId.meta({ description: 'The tier after the change: the previewed `plan`.' }),
   cycle: billingCycle.meta({ description: 'The billing period after the change: the previewed `cycle`.' }),
   add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: the previewed `add_ons`.' }),
-  proration_date: prorationDate.nullable().meta({ description: 'The preview\'s `proration_date`; `null` for yearly → monthly.' }),
+  proration_date: prorationDate.nullable().meta({ description: 'The preview\'s `proration_date`; `null` for Team → Core and yearly → monthly.' }),
   operation_key: purchaseOperationKey,
   confirmation_proof: confirmationProof,
   keep: planChangeKeep.nullable().optional().meta({ description: 'The previewed `keep`; required when the preview listed `over_limit`.' }),
@@ -615,16 +406,13 @@ export const planChangeConfirmRequest = z.object({
 export type PlanChangeConfirmRequest = z.infer<typeof planChangeConfirmRequest>
 
 /**
- * What Stripe answered to a tier or cycle change: as an add-ons change, plus
- * `scheduled` for yearly → monthly, which a subscription schedule applies at
- * the paid year's end.
+ * What Stripe answered to a tier or cycle change, as to an add-ons change:
+ * `scheduled` for Team → Core and yearly → monthly, which a subscription
+ * schedule applies at the paid period's end.
  */
 export const planChangeConfirmResponse = z.discriminatedUnion('state', [
   appliedResult,
-  z.object({
-    state: z.literal('scheduled').meta({ description: 'Stripe scheduled the change for `effective_at`. Nothing is charged now.' }),
-    effective_at: isoDateTime().meta({ description: 'When the change takes effect: the paid year\'s end.' }),
-  }).strict(),
+  scheduledResult,
   actionRequiredResult,
   failedResult,
 ])
@@ -681,23 +469,26 @@ export const billingCancelResponse = z.object({
 export type BillingCancelResponse = z.infer<typeof billingCancelResponse>
 
 /**
- * `POST /api/billing/resume`: releases the change that is scheduled, a
- * cancellation (`Keep Team`) or the switch to monthly (`Keep yearly`). One
- * change is scheduled at a time. No consent sentence: nothing new is ordered.
+ * `POST /api/billing/resume`: releases the change that is scheduled: a
+ * cancellation (`Keep Team`), the switch to monthly (`Keep yearly`), the move
+ * to Core or the removal of add-ons. One change is scheduled at a time. No
+ * consent sentence: nothing new is ordered.
  */
 export const billingResumeRequest = z.object({
   operation_key: purchaseOperationKey,
 }).strict()
 export type BillingResumeRequest = z.infer<typeof billingResumeRequest>
 
-/** A change that waits for the period's end: a cancellation, or the switch from yearly to monthly. */
-export const scheduledChange = z.enum(['cancellation', 'switch_to_monthly'])
+/** A change that waits for the period's end: a cancellation, the switch from yearly to monthly, the move from Team to Core, or fewer add-ons. */
+export const scheduledChange = z.enum(['cancellation', 'switch_to_monthly', 'switch_to_core', 'add_ons_removal'])
 export type ScheduledChange = z.infer<typeof scheduledChange>
 
-/** What `POST /api/billing/resume` released; the tier and cycle continue as they are. */
+/** What `POST /api/billing/resume` released; the tier, cycle and add-ons continue as they are. */
 export const billingResumeResponse = z.object({
   released: scheduledChange.meta({
-    description: '`cancellation`: the tier continues past the period\'s end. `switch_to_monthly`: the subscription stays yearly.',
+    description:
+      '`cancellation`: the tier continues past the period\'s end. `switch_to_monthly`: the subscription stays yearly. `switch_to_core`: ' +
+      'Team and its add-ons continue, and nothing is deleted. `add_ons_removal`: the add-ons stay.',
   }),
 }).strict()
 export type BillingResumeResponse = z.infer<typeof billingResumeResponse>
@@ -859,6 +650,16 @@ export const billingBanner = z.discriminatedUnion('kind', [
     cycle: z.literal('monthly').meta({ description: 'The billing period from then.' }),
     from: isoDateTime().meta({ description: 'When monthly billing starts.' }),
   }).strict(),
+  z.object({
+    kind: z.literal('plan_scheduled').meta({ description: 'Core from the paid period\'s end; Team and its add-ons run until then.' }),
+    plan: z.literal('core').meta({ description: 'The tier from then.' }),
+    from: isoDateTime().meta({ description: 'When Core starts.' }),
+  }).strict(),
+  z.object({
+    kind: z.literal('add_ons_scheduled').meta({ description: 'Fewer add-ons from the paid period\'s end; the ones paid for stay until then.' }),
+    add_ons: addOnQuantities.meta({ description: 'The add-ons from then.' }),
+    from: isoDateTime().meta({ description: 'When they change.' }),
+  }).strict(),
 ])
 export type BillingBanner = z.infer<typeof billingBanner>
 
@@ -931,7 +732,9 @@ function checkBillingViewSubscription(value: BillingViewShape, ctx: z.Refinement
   }
 }
 
-/** What is scheduled: a cancellation, with its banner and the invoice `Keep` would bring, or the switch to monthly. */
+const SCHEDULED_BANNERS: readonly BillingBanner['kind'][] = ['cancel_scheduled', 'cycle_scheduled', 'plan_scheduled', 'add_ons_scheduled']
+
+/** What is scheduled, one change at most: a cancellation, with its banner and the invoice `Keep` would bring, or a change of tier, cycle or add-ons. */
 function checkBillingViewSchedule(value: BillingViewShape, ctx: z.RefinementCtx): void {
   if (value.cancel_at_period_end && value.status === 'none') ctx.addIssue({ code: 'custom', path: ['cancel_at_period_end'], message: 'Only a subscription ends at its period\'s end.' })
   if (value.cancel_at_period_end && value.next_invoice !== null) ctx.addIssue({ code: 'custom', path: ['next_invoice'], message: 'An ending tier has no next invoice.' })
@@ -942,8 +745,11 @@ function checkBillingViewSchedule(value: BillingViewShape, ctx: z.RefinementCtx)
   if (value.cancel_at_period_end !== kinds.includes('cancel_scheduled')) {
     ctx.addIssue({ code: 'custom', path: ['banners'], message: 'The cancel_scheduled banner shows exactly while a cancellation is scheduled.' })
   }
-  if (value.cancel_at_period_end && kinds.includes('cycle_scheduled')) {
-    ctx.addIssue({ code: 'custom', path: ['banners'], message: 'One change is scheduled at a time: a cancellation or the switch to monthly.' })
+  if (kinds.filter((kind) => SCHEDULED_BANNERS.includes(kind)).length > 1) {
+    ctx.addIssue({ code: 'custom', path: ['banners'], message: 'One change is scheduled at a time.' })
+  }
+  if (value.plan !== 'team' && kinds.some((kind) => kind === 'plan_scheduled' || kind === 'add_ons_scheduled')) {
+    ctx.addIssue({ code: 'custom', path: ['banners'], message: 'Only Team moves to Core or has add-ons to remove.' })
   }
 }
 
@@ -985,10 +791,10 @@ export type BillingView = z.infer<typeof billingView>
  * `cancel_scheduled` (an add-ons change or a second cancellation while the
  * owner's cancellation stands; resume first), `one_change_at_a_time` (a tier
  * change together with yearly → monthly; adding one add-on and removing
- * another; a tier or cycle change while the owner's cancellation, the switch
- * to monthly or a choice of what stays is scheduled; a cancellation while the
- * switch to monthly is scheduled; resume first. Add-ons may change while the
- * switch is scheduled), `not_scheduled` (resume with nothing of the owner's
+ * another; a change of tier, cycle or add-ons while another change is
+ * scheduled: resume first. Only adding add-ons passes while the switch to
+ * monthly is scheduled, and a cancellation always passes: it takes the place
+ * of the scheduled change), `not_scheduled` (resume with nothing of the owner's
  * scheduled, an end the VAT check set included) and `billed` (the operator's
  * `PATCH /api/admin/orgs/:id/plan` names `plan`, `currency` or
  * `period_ends_at` on an org with a Stripe subscription, which owns them).

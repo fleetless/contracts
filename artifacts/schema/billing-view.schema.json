@@ -861,6 +861,78 @@
               "from"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "plan_scheduled",
+                "description": "Core from the paid period's end; Team and its add-ons run until then."
+              },
+              "plan": {
+                "type": "string",
+                "const": "core",
+                "description": "The tier from then."
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When Core starts."
+              }
+            },
+            "required": [
+              "kind",
+              "plan",
+              "from"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "add_ons_scheduled",
+                "description": "Fewer add-ons from the paid period's end; the ones paid for stay until then."
+              },
+              "add_ons": {
+                "type": "object",
+                "properties": {
+                  "seats": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Developer seats added, one each."
+                  },
+                  "robot_packs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Robot packs added, ten robots each."
+                  }
+                },
+                "required": [
+                  "seats",
+                  "robot_packs"
+                ],
+                "additionalProperties": false,
+                "description": "The add-ons from then."
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                "description": "When they change."
+              }
+            },
+            "required": [
+              "kind",
+              "add_ons",
+              "from"
+            ],
+            "additionalProperties": false
           }
         ]
       },

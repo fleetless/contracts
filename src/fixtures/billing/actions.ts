@@ -70,9 +70,11 @@ const DE: TaxLine = { treatment: 'de_standard', rate_percent: 19 }
 const REVERSE_CHARGE: TaxLine = { treatment: 'reverse_charge', rate_percent: 0 }
 const OUTSIDE_EU: TaxLine = { treatment: 'outside_eu', rate_percent: 0 }
 
-/** A C.4 display of `action`, its words from `c4Declaration`. */
-export function fixtureDisplay(action: Exclude<C4Action, 'checkout'>, values: Omit<C4Values, 'org'>, decisionId = DECISION_ID): C4Display {
-  const full: C4Values = { org: ORG_NAME, ...values }
+/** A C.4 display of `action`, its words from `c4Declaration`. `over_limit` is `false` unless the fixture says otherwise. */
+export function fixtureDisplay(
+  action: Exclude<C4Action, 'checkout'>, values: Omit<C4Values, 'org' | 'over_limit'> & { over_limit?: boolean }, decisionId = DECISION_ID,
+): C4Display {
+  const full: C4Values = { org: ORG_NAME, over_limit: false, ...values }
   return {
     decision_id: decisionId,
     operation_key: OPERATION_KEY,
@@ -97,7 +99,6 @@ const line = (kind: BillingPreviewLine['kind'], item: SubscriptionItem, start: s
 const TEAM_REST = 28935
 const SEATS_2_REST = 4839
 const PACK_REST = 4839
-const SEAT_REST = 2419
 const CORE_REST = 4790
 
 /*
@@ -133,6 +134,8 @@ function addOnePack(tax: TaxLine, vat: { due: number; period: number }): AddOnsP
     cycle: 'monthly',
     current_add_ons: { ...ADD_ONS_NOW },
     add_ons: { seats: 2, robot_packs: 2 },
+    effective: 'now',
+    effective_at: NOW,
     proration_date: PRORATION_DATE,
     due_today: { ...due, lines: [line('charge', packs(1), NOW, PERIOD_END, PACK_REST)] },
     monthly,
@@ -160,21 +163,23 @@ export const addOnsPreviewAddReverseCharge = addOnePack(REVERSE_CHARGE, { due: 0
 /** A Swiss company: not taxable in Germany. */
 export const addOnsPreviewAddOutsideEu = addOnePack(OUTSIDE_EU, { due: 0, period: 0 })
 
-/** One seat fewer: nothing today, the credit for the 15 days on the next invoice. */
+/** One seat fewer: from the period's end, nothing today and no credit. */
 export const addOnsPreviewRemove: AddOnsPreviewResponse = {
   plan: 'team',
   cycle: 'monthly',
   current_add_ons: { ...ADD_ONS_NOW },
   add_ons: { seats: 1, robot_packs: 1 },
-  proration_date: PRORATION_DATE,
+  effective: 'period_end',
+  effective_at: PERIOD_END,
+  proration_date: null,
   due_today: { ...amounts(0, 0), lines: [] },
   monthly: amounts(74800, 14212),
   next_invoice: {
-    ...amounts(72381, 13752),
+    ...amounts(74800, 14212),
     at: PERIOD_END,
     lines: [
-      line('credit', seats(1), NOW, PERIOD_END, -SEAT_REST), line('period', BASE_TEAM, PERIOD_END, NEXT_PERIOD_END, 59800),
-      line('period', seats(1), PERIOD_END, NEXT_PERIOD_END, 5000), line('period', packs(1), PERIOD_END, NEXT_PERIOD_END, 10000),
+      line('period', BASE_TEAM, PERIOD_END, NEXT_PERIOD_END, 59800), line('period', seats(1), PERIOD_END, NEXT_PERIOD_END, 5000),
+      line('period', packs(1), PERIOD_END, NEXT_PERIOD_END, 10000),
     ],
   },
   tax: DE,
@@ -189,7 +194,13 @@ export const addOnsChangeRequestAdd: AddOnsChangeRequest = {
   add_ons: { seats: 2, robot_packs: 2 }, proration_date: PRORATION_DATE, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
 }
 
+export const addOnsChangeRequestRemove: AddOnsChangeRequest = {
+  add_ons: { seats: 1, robot_packs: 1 }, proration_date: null, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
+}
+
 export const addOnsChangeApplied: AddOnsChangeResponse = { state: 'applied' }
+/** Fewer add-ons: from the period's end. */
+export const addOnsChangeScheduled: AddOnsChangeResponse = { state: 'scheduled', effective_at: PERIOD_END }
 export const addOnsChangeActionRequired: AddOnsChangeResponse = {
   state: 'action_required', client_secret: CLIENT_SECRET_PAYMENT, publishable_key: PUBLISHABLE_KEY, hosted_invoice_url: HOSTED_INVOICE_URL,
 }
@@ -242,28 +253,20 @@ export const planPreviewUpgrade: PlanPreviewResponse = {
   }),
 }
 
-/** Team → Core: nothing today, the credit on the next invoice; Team's features go, and 8 developers do not fit 3 seats. */
+/** Team → Core at the period's end: nothing today, no credit; Team's features go then, and 8 developers do not fit 3 seats. */
 export const planPreviewDowngrade: PlanPreviewResponse = {
   ...common,
   current_plan: 'team', current_cycle: 'monthly', current_add_ons: { ...ADD_ONS_NOW }, plan: 'core', cycle: 'monthly', add_ons: { ...NO_ADD_ONS },
-  effective: 'now', effective_at: NOW, proration_date: PRORATION_DATE,
+  effective: 'period_end', effective_at: PERIOD_END, proration_date: null,
   due_today: { ...amounts(0, 0), lines: [] },
   monthly: amounts(9900, 1881),
-  next_invoice: {
-    ...amounts(-23923, -4545),
-    at: PERIOD_END,
-    lines: [
-      line('credit', BASE_TEAM, NOW, PERIOD_END, -TEAM_REST), line('credit', seats(2), NOW, PERIOD_END, -SEATS_2_REST),
-      line('credit', packs(1), NOW, PERIOD_END, -PACK_REST), line('charge', BASE_CORE, NOW, PERIOD_END, CORE_REST),
-      line('period', BASE_CORE, PERIOD_END, NEXT_PERIOD_END, 9900),
-    ],
-  },
+  next_invoice: { ...amounts(9900, 1881), at: PERIOD_END, lines: [line('period', BASE_CORE, PERIOD_END, NEXT_PERIOD_END, 9900)] },
   yearly_saving_net_cents: null,
   turns_off: { deploy_tokens: 2, oidc_apps: 1, logo_apps: 2, history_days_after: 30 },
   over_limit: ['seats', 'robots', 'apps', 'app_users'],
   display: fixtureDisplay('change_plan', {
     plan: 'core', add_ons: { ...NO_ADD_ONS }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',
-    due_today_gross_cents: 0, period_gross_cents: 11781, from: PERIOD_END_DATE,
+    due_today_gross_cents: 0, period_gross_cents: 11781, from: PERIOD_END_DATE, over_limit: true,
   }),
 }
 
@@ -317,6 +320,9 @@ export const planPreviewMonthly: PlanPreviewResponse = {
 export const planChangeConfirmRequestUpgrade: PlanChangeConfirmRequest = {
   plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, proration_date: PRORATION_DATE, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
 }
+export const planChangeConfirmRequestDowngrade: PlanChangeConfirmRequest = {
+  plan: 'core', cycle: 'monthly', add_ons: { ...NO_ADD_ONS }, proration_date: null, operation_key: OPERATION_KEY, confirmation_proof: PROOF, keep: keepCore,
+}
 export const planChangeConfirmRequestMonthly: PlanChangeConfirmRequest = {
   plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, proration_date: null, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
 }
@@ -352,6 +358,10 @@ export const billingResumeRequestTeam: BillingResumeRequest = { operation_key: O
 export const billingResumeReleasedCancellation: BillingResumeResponse = { released: 'cancellation' }
 /** `Keep yearly`: the scheduled switch to monthly is released. */
 export const billingResumeReleasedSwitch: BillingResumeResponse = { released: 'switch_to_monthly' }
+/** The scheduled move to Core is released: Team continues, nothing is deleted. */
+export const billingResumeReleasedSwitchToCore: BillingResumeResponse = { released: 'switch_to_core' }
+/** The scheduled removal of add-ons is released: they stay. */
+export const billingResumeReleasedAddOnsRemoval: BillingResumeResponse = { released: 'add_ons_removal' }
 
 /** `POST /api/billing/change/discard`: the waiting change's invoice voided. */
 export const changeDiscarded: ChangeDiscardResponse = { state: 'discarded' }

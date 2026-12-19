@@ -2303,7 +2303,10 @@ describe('billing through Stripe', () => {
     expect(r('POST /api/billing/portal').notes).toContain('`no_customer`')
     expect(r('POST /api/billing/portal').notes).not.toContain('`no_subscription`')
     expect(r('PATCH /api/admin/orgs/:id/plan').notes).toContain('`billingConflictDetails`')
-    expect(r('POST /api/billing/cancel/preview').notes).toContain('`one_change_at_a_time`')
+    // A cancellation is always accepted: it takes the place of what is scheduled, which does not come back.
+    expect(r('POST /api/billing/cancel/preview').notes).not.toContain('one_change_at_a_time')
+    expect(r('POST /api/billing/cancel').notes).not.toContain('one_change_at_a_time')
+    expect(r('POST /api/billing/resume').notes).toContain('does not come back when the cancellation is released')
     expect(r('POST /api/billing/resume').notes).toMatch(/`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set/)
   })
 
@@ -2390,7 +2393,7 @@ describe('billing through Stripe', () => {
       'POST /api/billing/add-ons': ['preview_stale'],
       'POST /api/billing/plan/preview': ['one_change_at_a_time', 'unchanged', 'locked', 'no_subscription'],
       'POST /api/billing/plan': ['keep_required', 'preview_stale'],
-      'POST /api/billing/cancel/preview': ['no_subscription', 'locked', 'one_change_at_a_time', 'cancel_scheduled'],
+      'POST /api/billing/cancel/preview': ['no_subscription', 'locked', 'cancel_scheduled'],
       'POST /api/billing/cancel': ['preview_stale'],
       'POST /api/billing/resume': ['not_scheduled', 'locked'],
       'POST /api/billing/portal': ['no_customer'],

@@ -135,7 +135,11 @@
               "type": "string",
               "format": "date",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-              "description": "The calendar date the period amount is first charged, or the cancellation takes effect."
+              "description": "The calendar date the period amount is first charged, and a change at the period's end or a cancellation takes effect."
+            },
+            "over_limit": {
+              "type": "boolean",
+              "description": "Whether the org is above Core's limits on a move from Team to Core, so what the owner did not keep is deleted on `from`. `false` for every other action."
             }
           },
           "required": [
@@ -146,7 +150,8 @@
             "cycle",
             "due_today_gross_cents",
             "period_gross_cents",
-            "from"
+            "from",
+            "over_limit"
           ],
           "additionalProperties": false,
           "description": "What the sentence is written from."
