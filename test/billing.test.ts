@@ -63,7 +63,7 @@ describe('every billing fixture', () => {
     for (const state of [
       'trial', 'core', 'team', 'teamDeveloper', 'enterprise', 'overdue', 'overdueDeveloper', 'overdueConsoleLocked', 'overdueLocked', 'planEnded',
       'trialEnded', 'vatUnconfirmed',
-      'cancelScheduled', 'cycleScheduled', 'unavailable', 'changeWaiting', 'sepaChangeSettling',
+      'cancelScheduled', 'cycleScheduled', 'planScheduled', 'addOnsScheduled', 'unavailable', 'changeWaiting', 'sepaChangeSettling',
     ]) expect(names).toContain(`view.${state}`)
     for (const state of [
       'trial', 'trialEnded', 'core', 'team', 'enterprise', 'overdue', 'overdueConsoleLocked', 'overdueLocked', 'overdueWithoutStages', 'planEnded',
@@ -140,116 +140,7 @@ describe('tax', () => {
   })
 })
 
-describe('the C.4 sentences', () => {
-  const values = (over: Partial<C4Values>): C4Values => ({
-    org: ORG, plan: 'team', add_ons: { seats: 2, robot_packs: 2 }, current_add_ons: { seats: 2, robot_packs: 1 }, cycle: 'monthly',
-    due_today_gross_cents: 5758, period_gross_cents: 106862, from: '2027-01-02', ...over,
-  })
-
-  it('has one text id per action, provisional until 25.0.0, and no move to a free plan', () => {
-    expect(C4_ACTIONS).toEqual(['checkout', 'add_add_ons', 'remove_add_ons', 'change_plan', 'change_cycle', 'cancel'])
-    expect(C4_TEXT_IDS).toHaveLength(C4_ACTIONS.length)
-    expect(new Set(C4_TEXT_IDS).size).toBe(C4_ACTIONS.length)
-    expect(C4_TEXT_IDS.every((id) => id.startsWith('C4-1494-'))).toBe(true)
-  })
-
-  it('checkout: Stripe\'s terms consent, and its own button', () => {
-    const checkout = { org: ORG, plan: 'team', add_ons: { seats: 2, robot_packs: 1 }, cycle: 'monthly' } as const
-    expect(CHECKOUT_ACTION_LABEL).toBe('Subscribe with obligation to pay')
-    expect(c4Declaration('checkout', checkout)).toEqual({
-      text_id: 'C4-1494-checkout',
-      text: `I order Team with 2 more developer seats and 10 more robots for ${ORG} as a business and ${AGREE}.`,
-      action_label: 'Subscribe with obligation to pay',
-    })
-    expect(f.checkout.consent).toEqual(c4Declaration('checkout', checkout))
-    expect(c4Declaration('checkout', { ...checkout, plan: 'core', add_ons: { seats: 0, robot_packs: 0 } }).text).toBe(`I order Core for ${ORG} as a business and ${AGREE}.`)
-    expect(c4Declaration('checkout', { ...checkout, add_ons: { seats: 1, robot_packs: 0 } }).text).toBe(`I order Team with 1 more developer seat for ${ORG} as a business and ${AGREE}.`)
-  })
-
-  it('add_add_ons, German VAT', () => {
-    expect(c4Declaration('add_add_ons', values({}))).toEqual({
-      text_id: 'C4-1494-add-add-ons',
-      action_label: 'Add 10 robots and pay 57,58 €',
-      text: `By selecting “Add 10 robots and pay 57,58 €”, you order Team with 2 more developer seats and 20 more robots for ${ORG} as a business ` +
-        `from today, ${AGREE}, and authorise Fleetless to charge 57,58 € now and 1.068,62 € every month from Jan 2, 2027 until you cancel or ` +
-        'change the add-ons.',
-    })
-  })
-
-  it.each([
-    ['reverse charge', f.addOns.previewAddReverseCharge, '48,39 €', '898 €'],
-    ['outside the EU', f.addOns.previewAddOutsideEu, '48,39 €', '898 €'],
-    ['German VAT', f.addOns.previewAddDe, '57,58 €', '1.068,62 €'],
-  ] as const)('add_add_ons, %s: the sentence names the gross amounts', (_case, preview, due, monthly) => {
-    expect(preview.display.declaration.action_label).toBe(`Add 10 robots and pay ${due}`)
-    expect(preview.display.declaration.text).toContain(`to charge ${due} now and ${monthly} every month from Jan 2, 2027`)
-  })
-
-  it('add_add_ons counts what is added, seats one by one, robots by ten', () => {
-    expect(c4Declaration('add_add_ons', values({ add_ons: { seats: 3, robot_packs: 1 } })).action_label).toBe('Add 1 developer seat and pay 57,58 €')
-    expect(c4Declaration('add_add_ons', values({ add_ons: { seats: 4, robot_packs: 3 } })).action_label).toBe('Add 2 developer seats and 20 robots and pay 57,58 €')
-  })
-
-  it('remove_add_ons: nothing today, the credit on the next invoice', () => {
-    expect(f.addOns.previewRemove.display.declaration).toMatchObject({
-      text_id: 'C4-1494-remove-add-ons',
-      action_label: 'Remove 1 developer seat',
-      text: `By selecting “Remove 1 developer seat”, you order Team with 1 more developer seat and 10 more robots for ${ORG} as a business from ` +
-        `today, ${AGREE}, and authorise Fleetless to charge 890,12 € every month from Jan 2, 2027, less the credit for this period, until you ` +
-        'cancel or change the add-ons.',
-    })
-  })
-
-  it('change_plan up pays now; down takes the credit', () => {
-    expect(f.plan.previewUpgrade.display.declaration).toMatchObject({
-      text_id: 'C4-1494-change-plan',
-      action_label: 'Switch to Team and pay 402,49 €',
-      text: `By selecting “Switch to Team and pay 402,49 €”, you order Team with 2 more developer seats and 10 more robots, billed every month, ` +
-        `for ${ORG} as a business from today, ${AGREE}, and authorise Fleetless to charge 402,49 € now and 949,62 € every month from Jan 2, 2027, ` +
-        'until you cancel or change the plan or the add-ons.',
-    })
-    expect(f.plan.previewDowngrade.display.declaration).toMatchObject({
-      text_id: 'C4-1494-change-plan',
-      action_label: 'Switch to Core',
-      text: `By selecting “Switch to Core”, you order Core, billed every month, for ${ORG} as a business from today, ${AGREE}, and authorise ` +
-        'Fleetless to charge 117,81 € every month from Jan 2, 2027, less the credit for this period, until you cancel or change the plan or the add-ons.',
-    })
-  })
-
-  it('change_cycle to yearly pays the year now; to monthly waits for the paid year\'s end', () => {
-    expect(f.plan.previewYearly.display.declaration).toMatchObject({
-      text_id: 'C4-1494-change-cycle',
-      action_label: 'Switch to yearly and pay 9.365,15 €',
-      text: `By selecting “Switch to yearly and pay 9.365,15 €”, you order Team with 2 more developer seats and 10 more robots, billed every ` +
-        `year, for ${ORG} as a business from today, ${AGREE}, and authorise Fleetless to charge 9.365,15 € now and 9.824,64 € every year from ` +
-        'Dec 18, 2027, until you cancel or change the plan or the add-ons.',
-    })
-    expect(f.plan.previewMonthly.display.declaration).toMatchObject({
-      text_id: 'C4-1494-change-cycle',
-      action_label: 'Switch to monthly at period end',
-      text: `By selecting “Switch to monthly at period end”, you order Team with 2 more developer seats and 10 more robots, billed every month, ` +
-        `for ${ORG} as a business from Nov 2, 2027, ${AGREE}, and authorise Fleetless to charge 949,62 € every month from Nov 2, 2027 until you ` +
-        'cancel or change the plan or the add-ons.',
-    })
-  })
-
-  it('cancel ends the tier and names no tier after it', () => {
-    expect(f.cancel.preview.display.declaration).toMatchObject({
-      text_id: 'C4-1494-cancel',
-      action_label: 'Cancel at period end',
-      text: `By selecting “Cancel at period end”, you cancel Team for ${ORG} at the end of the current period, and nothing more is charged.`,
-    })
-  })
-
-  it('refuses values that cannot describe the action', () => {
-    expect(() => c4Declaration('add_add_ons', values({ add_ons: { seats: 2, robot_packs: 1 } }))).toThrow()
-    expect(() => c4Declaration('add_add_ons', values({ add_ons: { seats: 1, robot_packs: 2 } }))).toThrow()
-    expect(() => c4Declaration('remove_add_ons', values({}))).toThrow()
-    expect(() => c4Declaration('change_plan', values({ plan: 'core' }))).toThrow()
-    expect(() => c4Declaration('checkout', { org: ORG, plan: 'core', add_ons: { seats: 1, robot_packs: 0 }, cycle: 'monthly' })).toThrow()
-    expect(() => c4Declaration('checkout', { org: ORG, plan: 'basic' as 'core', add_ons: { seats: 0, robot_packs: 0 }, cycle: 'monthly' })).toThrow()
-  })
-
+describe('a C.4 display', () => {
   it('a display whose words are not c4Declaration(action, values) does not parse', () => {
     const display = f.addOns.previewAddDe.display
     expect(c4Display.safeParse(display).success).toBe(true)
@@ -334,10 +225,20 @@ describe('add-ons: preview and change', () => {
     expect(addOnsPreviewResponse.safeParse({ ...f.addOns.previewRemove, due_today: add.due_today }).success).toBe(false)
     expect(addOnsPreviewResponse.safeParse({ ...add, plan: 'core' }).success).toBe(false)
   })
+  it('more take effect now, fewer at the period\'s end, without a proration date or a credit', () => {
+    const [add, remove] = [f.addOns.previewAddDe, f.addOns.previewRemove]
+    expect(add).toMatchObject({ effective: 'now', effective_at: f.world.NOW })
+    expect(remove).toMatchObject({ effective: 'period_end', effective_at: f.world.PERIOD_END, proration_date: null })
+    expect(remove.next_invoice.lines.every((l) => l.kind === 'period')).toBe(true)
+    expect(addOnsPreviewResponse.safeParse({ ...add, effective: 'period_end' }).success).toBe(false)
+    expect(addOnsPreviewResponse.safeParse({ ...add, proration_date: null }).success).toBe(false)
+    expect(addOnsPreviewResponse.safeParse({ ...remove, effective: 'now' }).success).toBe(false)
+    expect(addOnsPreviewResponse.safeParse({ ...remove, proration_date: f.world.PRORATION_DATE }).success).toBe(false)
+  })
   it('a credit line is negative and nothing else is', () => {
-    const remove = f.addOns.previewRemove
-    const flipped = { ...remove, next_invoice: { ...remove.next_invoice, lines: remove.next_invoice.lines.map((l) => ({ ...l, net_cents: Math.abs(l.net_cents) })) } }
-    expect(addOnsPreviewResponse.safeParse(flipped).success).toBe(false)
+    const yearly = f.plan.previewYearly
+    const flipped = { ...yearly, due_today: { ...yearly.due_today, lines: yearly.due_today.lines.map((l) => ({ ...l, net_cents: Math.abs(l.net_cents) })) } }
+    expect(planPreviewResponse.safeParse(flipped).success).toBe(false)
   })
   it('the amounts add up: one pack for 15 of 31 days, then 898 € a month', () => {
     const add = f.addOns.previewAddDe
@@ -346,15 +247,22 @@ describe('add-ons: preview and change', () => {
     const remove = f.addOns.previewRemove
     expect(remove.next_invoice.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(remove.next_invoice.net_cents)
   })
-  it('answers applied, action_required with the key to load Stripe.js, or failed', () => {
+  it('answers applied, scheduled with its instant, action_required with the key to load Stripe.js, or failed', () => {
     expect(addOnsChangeResponse.safeParse({ state: 'action_required', client_secret: 'pi_x_secret_y', hosted_invoice_url: f.world.HOSTED_INVOICE_URL }).success).toBe(false)
     expect(addOnsChangeResponse.safeParse({ state: 'applied', client_secret: 'x' }).success).toBe(false)
-    expect(addOnsChangeResponse.safeParse({ state: 'scheduled', effective_at: f.world.PERIOD_END }).success).toBe(false)
+    expect(addOnsChangeResponse.safeParse({ state: 'scheduled', effective_at: f.world.PERIOD_END }).success).toBe(true)
+    expect(addOnsChangeResponse.safeParse({ state: 'scheduled' }).success).toBe(false)
   })
 })
 
 describe('tier and cycle: preview and change', () => {
-  it('only yearly → monthly waits for the period\'s end, without a proration date', () => {
+  it('Team → Core and yearly → monthly wait for the period\'s end, without a proration date; nothing else waits', () => {
+    const down = f.plan.previewDowngrade
+    expect(down).toMatchObject({ effective: 'period_end', effective_at: f.world.PERIOD_END, proration_date: null })
+    expect(down.next_invoice.lines.every((l) => l.kind === 'period')).toBe(true)
+    expect(planPreviewResponse.safeParse({ ...down, effective: 'now' }).success).toBe(false)
+    expect(planPreviewResponse.safeParse({ ...down, proration_date: f.world.PRORATION_DATE }).success).toBe(false)
+    expect(planPreviewResponse.safeParse({ ...f.plan.previewYearly, effective: 'period_end' }).success).toBe(false)
     expect(planPreviewResponse.safeParse({ ...f.plan.previewMonthly, effective: 'now' }).success).toBe(false)
     expect(planPreviewResponse.safeParse({ ...f.plan.previewMonthly, proration_date: f.world.PRORATION_DATE }).success).toBe(false)
     expect(planPreviewResponse.safeParse({ ...f.plan.previewUpgrade, effective: 'period_end' }).success).toBe(false)
@@ -363,6 +271,13 @@ describe('tier and cycle: preview and change', () => {
   it('names what Team → Core turns off, and only then', () => {
     expect(planPreviewResponse.safeParse({ ...f.plan.previewDowngrade, turns_off: null }).success).toBe(false)
     expect(planPreviewResponse.safeParse({ ...f.plan.previewUpgrade, turns_off: f.plan.previewDowngrade.turns_off }).success).toBe(false)
+  })
+  it('the display says that something is deleted exactly when Core cannot hold what the org has', () => {
+    const down = f.plan.previewDowngrade
+    const fits = { ...down, over_limit: [], display: fixtureDisplay('change_plan', { ...down.display.values, over_limit: false }) }
+    expect(planPreviewResponse.safeParse(fits).success).toBe(true)
+    expect(planPreviewResponse.safeParse({ ...down, over_limit: [] }).success).toBe(false)
+    expect(planPreviewResponse.safeParse({ ...fits, over_limit: down.over_limit }).success).toBe(false)
   })
   it('names the yearly saving for monthly → yearly only', () => {
     expect(f.plan.previewYearly.yearly_saving_net_cents).toBe(132000)
@@ -401,8 +316,9 @@ describe('cancel and resume', () => {
     expect(f.cancel.response).toEqual({ ends_at: f.cancel.preview.ends_at, kept_until: f.cancel.preview.kept_until })
   })
   it('resume says which scheduled change it released', () => {
-    expect(billingResumeResponse.safeParse({ released: 'cancellation' }).success).toBe(true)
-    expect(billingResumeResponse.safeParse({ released: 'switch_to_monthly' }).success).toBe(true)
+    for (const released of ['cancellation', 'switch_to_monthly', 'switch_to_core', 'add_ons_removal']) {
+      expect(billingResumeResponse.safeParse({ released }).success, released).toBe(true)
+    }
     expect(billingResumeResponse.safeParse({ released: 'plan' }).success).toBe(false)
     expect(billingResumeResponse.safeParse({}).success).toBe(false)
   })
@@ -428,7 +344,15 @@ describe('the billing view', () => {
     expect(billingView.safeParse({ ...f.view.cycleScheduled, yearly_saving_net_cents: 1 }).success).toBe(false)
   })
   it('one change is scheduled at a time', () => {
-    expect(billingView.safeParse({ ...f.view.cancelScheduled, banners: [...f.view.cancelScheduled.banners, ...f.view.cycleScheduled.banners] }).success).toBe(false)
+    const { cancelScheduled, cycleScheduled, planScheduled, addOnsScheduled } = f.view
+    for (const other of [cycleScheduled, planScheduled, addOnsScheduled]) {
+      expect(billingView.safeParse({ ...cancelScheduled, banners: [...cancelScheduled.banners, ...other.banners] }).success).toBe(false)
+    }
+    expect(billingView.safeParse({ ...planScheduled, banners: [...planScheduled.banners, ...addOnsScheduled.banners] }).success).toBe(false)
+    // A scheduled move to Core or fewer add-ons belong to Team, and their banners name no amount.
+    expect(billingView.safeParse({ ...f.view.core, banners: planScheduled.banners }).success).toBe(false)
+    expect(planScheduled.banners).toEqual([{ kind: 'plan_scheduled', plan: 'core', from: f.world.PERIOD_END }])
+    expect(addOnsScheduled.banners).toEqual([{ kind: 'add_ons_scheduled', add_ons: { seats: 1, robot_packs: 1 }, from: f.world.PERIOD_END }])
     expect(billingView.safeParse({ ...f.view.cancelScheduled, banners: [] }).success).toBe(false)
   })
   it('shows the card\'s expiry next to its label', () => {

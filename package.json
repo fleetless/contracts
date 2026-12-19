@@ -33,7 +33,6 @@
     "./artifacts/*": "./artifacts/*",
     "./package.json": "./package.json"
   },
-  "sideEffects": false,
   "files": [
     "dist",
     "artifacts",

@@ -391,6 +391,20 @@ export const billingViewCycleScheduled: BillingView = {
   banners: [{ kind: 'cycle_scheduled', cycle: 'monthly', from: '2027-11-02T00:00:00Z' }],
 }
 
+/** Team until Jan 2, Core from then: the next invoice is Core's 117,81 €. */
+export const billingViewPlanScheduled: BillingView = {
+  ...billingViewTeam,
+  next_invoice: { at: PERIOD_END, amounts: amounts(9900, 1881) },
+  banners: [{ kind: 'plan_scheduled', plan: 'core', from: PERIOD_END }],
+}
+
+/** Team with one seat fewer from Jan 2: until then the two seats paid for stay. */
+export const billingViewAddOnsScheduled: BillingView = {
+  ...billingViewTeam,
+  next_invoice: { at: PERIOD_END, amounts: amounts(74800, 14212) },
+  banners: [{ kind: 'add_ons_scheduled', add_ons: { seats: 1, robot_packs: 1 }, from: PERIOD_END }],
+}
+
 /** A cloud without a Stripe key: the page says billing is off. */
 export const billingViewUnavailable: BillingView = {
   ...billingViewTrial,

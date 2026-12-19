@@ -11,9 +11,8 @@ version.
 
 ### Changed
 
-- **Breaking: tiers replace the plans**. `planId`
-  is `core`, `team` or `enterprise`, and `paidPlanId` is `core` or `team`.
-  Basic, Plus and Pro are gone. Field and schema names keep the word `plan`
+- **Breaking: tiers replace the plans.** `planId` is `core`, `team` or
+  `enterprise`, and `paidPlanId` is `core` or `team`. Basic, Plus and Pro are gone. Field and schema names keep the word `plan`
   (`plan`, `required_plan`, `PLANS`); their values are tiers now.
   - `PLANS` gives each tier its limits, features, support and base fee.
     `planPrices` is `eur_month` and `eur_year`, in cents, per organization
@@ -106,7 +105,29 @@ version.
   `add_robots` and `remove_robots`, `keep_basic` is gone, and `c4Values` and
   `c4CheckoutValues` name `add_ons` (and `current_add_ons`) instead of
   `robots`. `c4Values.cycle` is never `null`. The text ids are `C4-1494-*`.
-- The consent sentences of the `C4-1494-*` ids are provisional until 25.0.0.
+- **Breaking: new consent sentences.** `c4Declaration` writes the new
+  sentences and button labels for every action. `c4Values` has a new required
+  field, `over_limit`: on a move from Team to Core it says whether the
+  organization is above Core's limits, and then the sentence says what is
+  deleted and when. `c4Declaration` refuses an amount due now for a change
+  that waits for the period's end.
+- **Breaking: a smaller order takes effect at the period's end.** Removing
+  robots and moving to the smaller plan applied at once, with a credit.
+  Removing add-ons and moving from Team to Core now wait, like the switch from
+  yearly to monthly. Nothing is charged today or credited, and what is paid
+  for stays until then.
+  - `addOnsPreviewResponse` gains `effective` and `effective_at`, and its
+    `proration_date` is `null` for fewer add-ons, as it is in
+    `addOnsChangeRequest`. `addOnsChangeResponse` can answer `scheduled`.
+  - `planPreviewResponse` is `effective: 'period_end'` for Team to Core too,
+    with `proration_date: null`.
+  - `scheduledChange` gains `switch_to_core` and `add_ons_removal`, so
+    `POST /api/billing/resume` releases both. The billing view shows them with
+    the banners `plan_scheduled` and `add_ons_scheduled`.
+- **A cancellation is always accepted while another change is scheduled.** It
+  takes the place of that change, where it used to answer
+  `one_change_at_a_time` during a switch to monthly. The replaced change does
+  not come back when the cancellation is released.
 - **Breaking:** the `plan` of a price offer (`legalOfferSummary` of kind
   `price`, and the display and decision snapshot built from it) is a tier one
   can buy, `core` or `team`; it was `plus` or `pro`. A stored offer that names
@@ -120,8 +141,6 @@ version.
   `capabilitiesFixtures`, `licenceFixtures` and `CAPABILITIES_FIXTURE_CASES`
   are no longer exported from the package root, and the billing fixtures
   follow the tiers.
-- **Breaking:** `package.json` sets `"sideEffects": false`, so a bundler drops
-  every module a client does not import.
 
 ### Removed
 

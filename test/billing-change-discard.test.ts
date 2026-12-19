@@ -38,7 +38,7 @@ describe('discarding a change that waits for its payment', () => {
     }
     expect(route('POST /api/billing/add-ons').notes).toContain('`POST /api/billing/change/discard`')
     // The add-ons answer the rule only for more and fewer in one request; the tier keeps it for its other cases (a cancellation, the switch to monthly).
-    expect(route('POST /api/billing/add-ons/preview').notes).toMatch(/more and fewer in one request is rule `one_change_at_a_time`/)
+    expect(route('POST /api/billing/add-ons/preview').notes).toMatch(/More and fewer in one request is rule `one_change_at_a_time`/)
     expect(route('POST /api/billing/plan/preview').notes).toContain('`one_change_at_a_time`')
   })
 

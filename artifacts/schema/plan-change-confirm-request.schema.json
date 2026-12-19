@@ -53,7 +53,7 @@
           "type": "null"
         }
       ],
-      "description": "The preview's `proration_date`; `null` for yearly → monthly."
+      "description": "The preview's `proration_date`; `null` for Team → Core and yearly → monthly."
     },
     "operation_key": {
       "type": "string",

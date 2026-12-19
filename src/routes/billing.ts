@@ -112,27 +112,30 @@ export const billingRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Stripe\'s `invoices.createPreview` with the new quantities and a `proration_date`, `always_invoice` for more, ' +
-      '`create_prorations` for fewer; more and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with ' +
+      'More add-ons apply at once and charge the prorated rest of the period (Stripe\'s `invoices.createPreview` with the new quantities ' +
+      'and a `proration_date`, `always_invoice`); fewer wait for the period\'s end (`effective: period_end`, no `proration_date`), charge ' +
+      'nothing today and credit nothing. More and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with ' +
       'rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current ' +
       'add-ons, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
       'cancellation stands, and `locked` while the org is locked or an operator\'s contract end is the end in force. A change that ' +
       'waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or ' +
       'moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. ' +
       'The display\'s proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
-      '`POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. Add-ons may change while the switch to ' +
-      'monthly is scheduled: the cloud sets the new quantities on the subscription schedule\'s current and monthly phases, so the ' +
-      'switch keeps them.',
+      '`POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move ' +
+      'to Core, fewer add-ons or the switch to monthly), an add-ons change is rule `one_change_at_a_time` until ' +
+      '`POST /api/billing/resume` releases it, with one exception: add-ons may be added while the switch to monthly is scheduled. The ' +
+      'cloud then sets the new quantities on the subscription schedule\'s current and monthly phases, so the switch keeps them.',
   },
   {
     method: 'POST', path: '/api/billing/add-ons', section: 'billing',
-    summary: 'Changes Team\'s add-ons, as previewed, and charges the prorated difference at once.',
+    summary: 'Changes Team\'s add-ons, as previewed: more at once, for the prorated difference, fewer at the period end.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
     params: [], query: null, request: addOnsChangeRequest, response: addOnsChangeResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      '`subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
+      'Fewer add-ons create the subscription schedule that drops them at the period\'s end and answer `scheduled`; the add-ons stay until ' +
+      'then, and `GET /api/billing` shows `add_ons_scheduled`. More add-ons: `subscriptions.update` with the preview\'s `proration_date`, `payment_behavior: pending_if_incomplete` and the `operation_key` ' +
       'as the idempotency key, so two tabs or a double click change nothing twice. `action_required`: the bank wants 3-D Secure; call ' +
       'Stripe.js `handleNextAction` with `client_secret` (loaded with `publishable_key`), or send the owner to `hosted_invoice_url`; ' +
       'nothing is applied until it succeeds, and when it does not the console discards the change (`POST ' +
@@ -160,12 +163,12 @@ export const billingRoutes: readonly RouteEntry[] = [
     transport: 'http',
     notes:
       'Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference ' +
-      '(`always_invoice`); Team → Core applies at once with a credit on the next invoice (`create_prorations`), drops the add-ons, and ' +
-      '`turns_off` counts what goes; yearly → monthly waits for the paid year\'s end (`effective: period_end`, no `proration_date`) and ' +
-      'keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: a tier change together with yearly → ' +
-      'monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation or the switch to ' +
-      'monthly is scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
-      'corrected VAT ID lifts it, not a click), and while a choice of what stays is stored; a change that waits for its payment is ' +
+      '(`always_invoice`). Team → Core and yearly → monthly wait for the paid period\'s end (`effective: period_end`, no ' +
+      '`proration_date`), charge nothing today and credit nothing: the move to Core drops the add-ons then, and `turns_off` counts what ' +
+      'goes with them, also when it is billed yearly from then; the switch to monthly keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: a tier change together with yearly → ' +
+      'monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch ' +
+      'to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
+      'corrected VAT ID lifts it, not a click); a change that waits for its payment is ' +
       'replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +
       'end in force; ' +
       '`no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names ' +
@@ -183,9 +186,9 @@ export const billingRoutes: readonly RouteEntry[] = [
     transport: 'http',
     notes:
       'Swaps the base item\'s Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or ' +
-      'for yearly → monthly creates the subscription schedule (`scheduled`). A move to Core revokes deploy tokens and turns off app ' +
-      'OIDC and hosted logos through the plan\'s apply path when the webhook lands; with `keep`, what was not kept is ' +
-      'deleted then. The `keep` is stored first as the org\'s `pending_change` (`reason: downgrade`, `effective_at: null`): no date ' +
+      'for Team → Core and yearly → monthly creates the subscription schedule (`scheduled`). A move to Core revokes deploy tokens and ' +
+      'turns off app OIDC and hosted logos through the plan\'s apply path when the webhook lands at the period\'s end; with `keep`, what ' +
+      'was not kept is deleted then. The `keep` is stored first as the org\'s `pending_change` (`reason: downgrade`, `effective_at: null`): no date ' +
       'applies it, only the webhook that reports the move to Core. Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
       'preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since ' +
       'the preview, and otherwise refused as the preview, `one_change_at_a_time` included.',
@@ -202,9 +205,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'lock. Nothing is chosen and nothing is deleted at the end. Never refused by `plan_purchase_closed`, nor by ' +
       '`legal_acceptance_required`: a cancellation never waits on new Terms. `409 target_state_conflict` ' +
       '(`billingConflictDetails`) with rule `no_subscription` without one, `locked` while the org is locked or an operator recorded the ' +
-      'end of its contract (the tier ends with it), `one_change_at_a_time` while the switch to monthly is scheduled (`Keep yearly` ' +
-      'first: Stripe refuses `cancel_at_period_end` on a subscription its schedule manages), and `cancel_scheduled` when the owner already ' +
-      'cancelled. A synthetic organization answers ' +
+      'end of its contract (the tier ends with it), and `cancel_scheduled` when the owner already cancelled. Another scheduled change ' +
+      'never refuses it: the cancellation takes the place of a switch to monthly, a move to Core or fewer add-ons. A synthetic organization answers ' +
       '`403 forbidden`, a support session `403 support_forbidden`. While only the VAT check set the tier\'s ' +
       'end (`vat_unconfirmed`), the owner may still cancel: that is the owner\'s own cancellation, shown as `cancel_scheduled`, and it ' +
       'stands even if the VAT ID is corrected.',
@@ -217,7 +219,9 @@ export const billingRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Sets `cancel_at_period_end` at Stripe and records the C.4 decision; at the period\'s end Stripe deletes the subscription and ' +
+      'Sets `cancel_at_period_end` at Stripe and records the C.4 decision. A change that was scheduled falls away first (the cloud ' +
+      'releases its subscription schedule, since Stripe refuses `cancel_at_period_end` on a subscription a schedule manages, and drops a ' +
+      'stored `keep`): the tier ends at the same instant. It does not come back when the cancellation is released; at the period\'s end Stripe deletes the subscription and ' +
       'the webhook locks the org (`plan_ended`), kept until `kept_until`. Nothing is charged or refunded. The `reason` is ' +
       'idempotency metadata, shown to nobody but Fleetless. An exact replay with the same `operation_key` answers the first result. ' +
       'Refused as the preview; an expired or foreign proof, or a tier changed since the preview, is `409 target_state_conflict` with ' +
@@ -226,7 +230,7 @@ export const billingRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'POST', path: '/api/billing/resume', section: 'billing',
-    summary: 'Releases the change scheduled for the period end: a cancellation or the switch to monthly.',
+    summary: 'Releases the change scheduled for the period end: a cancellation, the switch to monthly, a move to Core or fewer add-ons.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: billingResumeRequest, response: billingResumeResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'forbidden', 'support_forbidden', 'validation_error', 'target_state_conflict', ...BILLING_OFF, ...STRIPE],
@@ -235,7 +239,9 @@ export const billingRoutes: readonly RouteEntry[] = [
       'One change of the owner\'s is scheduled at a time, and this releases it. `Keep Team`: withdraws the owner\'s cancellation and ' +
       'sets `cancel_at_period_end: false` at Stripe unless the VAT check\'s end still stands ' +
       '(`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly ' +
-      '(`released: switch_to_monthly`). No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
+      '(`released: switch_to_monthly`). A scheduled move to Core (`released: switch_to_core`, which also drops the stored `keep`) and fewer ' +
+      'add-ons (`released: add_ons_removal`) are released the same way: Team and its add-ons continue. A change that a cancellation ' +
+      'replaced does not come back when the cancellation is released. No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
       '`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected ' +
       'and verified VAT ID lifts that, not a click; rule `locked` while an operator\'s contract end is the end in force, and for a cancellation while the org ' +
       'is locked. ' +
