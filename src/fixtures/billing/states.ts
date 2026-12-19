@@ -397,7 +397,7 @@ export const billingViewUnavailable: BillingView = {
   available: false,
 }
 
-/** Ten robots added to Team whose card was declined: the change waits for its payment, not applied (#1355). */
+/** Ten robots added to Team whose card was declined: the change waits for its payment, not applied. */
 const waitingChangeInvoice: BillingInvoice = {
   id: 'in_fixture0020', number: 'FL-2026-0020', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
   period_end: PERIOD_END, reason: 'subscription_update', description: '10 robots added', plan: 'team', add_ons: { seats: 2, robot_packs: 2 },

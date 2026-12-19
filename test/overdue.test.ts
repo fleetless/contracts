@@ -16,7 +16,7 @@ function berlin(at: string): { day: string, time: string } {
 
 const daysBetween = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
 
-describe('an overdue org (fleetless/fleetless#1494)', () => {
+describe('an overdue org', () => {
   const overdue = f.orgPlan.overdue.overdue!
 
   it('every overdue fixture is an org plan', () => {

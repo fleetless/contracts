@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The world every billing fixture is set in (fleetless/fleetless#1355; tiers
- * since fleetless/fleetless#1494). Northwind Robotics is on Team, monthly,
+ * The world every billing fixture is set in. Northwind Robotics is on Team, monthly,
  * with 2 more developer seats and one robot pack (10 more robots): 798 € a
  * month net. The period runs from Dec 2, 2026 to Jan 2, 2027; today is
  * Dec 18, 2026, 15 of 31 days left. Every id, key and URL is made up and

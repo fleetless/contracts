@@ -132,6 +132,8 @@ version.
   `planChangeDecisionStatusResponse`), `orgPlan.switch`, and the rules
   `not_locked` and `downgrade_scheduled`. `pendingPlanChange.reason` is
   `downgrade` only.
+- **Breaking:** `POST /console/support/renew/fail`, with
+  `supportRenewFailRequest` and `supportRenewFailRefusal`.
 - **Breaking:** the code `robots_above_plan_max` with
   `robotsAbovePlanMaxDetails`, and `PLAN_ROBOTS_MAX`, `planRobots`,
   `yearlyEurCents` and `pricesFromEurMonth`.

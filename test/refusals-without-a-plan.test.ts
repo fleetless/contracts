@@ -25,7 +25,7 @@ const limitRefusals = PLAN_ORDER.flatMap((plan) => planLimitKey.exclude(['histor
 const requiredRefusals = PLAN_ORDER.flatMap((plan) => planFeature.options.map((feature) => ({ feature, plan, required_plan: requiredPlanFor(feature) })))
 const asset = { store_bytes: 1000, used_bytes: 900, size_bytes: 200 }
 
-describe('a refusal of 25.0.0 between a server and a client on different versions (fleetless/fleetless#1494)', () => {
+describe('a refusal of 25.0.0 between a server and a client on different versions', () => {
   it('builds refusals with every way out a tier has', () => {
     expect(new Set(limitRefusals.map((d) => d.way_out))).toEqual(new Set(['tier', 'add_on', 'enterprise', null]))
     expect(requiredRefusals).toHaveLength(PLAN_ORDER.length * planFeature.options.length)

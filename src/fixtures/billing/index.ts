@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Billing fixtures (fleetless/fleetless#1355; tiers since
- * fleetless/fleetless#1494): one for every billing request and answer, and
+ * Billing fixtures: one for every billing request and answer, and
  * every state the billing page shows, all set in one world (`world.ts`). The
  * cloud's fake Stripe, the console's billing page and their tests start from
  * these instead of writing their own, so a shape change breaks them here

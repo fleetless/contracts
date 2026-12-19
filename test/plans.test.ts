@@ -44,7 +44,7 @@ import { billingFixtures } from '../src/fixtures/index.js'
  * trial and the self-hosted side.
  */
 
-describe('the tier catalogue (fleetless/fleetless#1494)', () => {
+describe('the tier catalogue', () => {
   it('knows Core, Team and Enterprise, cheapest first, and nothing of the plans before them', () => {
     expect(planId.options).toEqual(['core', 'team', 'enterprise'])
     expect(PLAN_ORDER).toEqual(['core', 'team', 'enterprise'])
@@ -236,7 +236,7 @@ describe("the organization's plan", () => {
   })
 })
 
-describe('the lock (fleetless/fleetless#1494)', () => {
+describe('the lock', () => {
   const since = '2027-01-16T09:00:00Z'
   const later = '2027-02-15T09:00:00Z'
   it('a lock of ours is called operator; migration and payment are gone; the trial and an overdue org have their own', () => {

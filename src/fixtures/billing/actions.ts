@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Every billing request and answer of fleetless/fleetless#1355, on tiers and
- * add-ons since fleetless/fleetless#1494, in the fixtures' world, with
+ * Every billing request and answer, on tiers and add-ons, in the fixtures' world, with
  * amounts as Stripe would preview them: Team at 598 € a month, Core at 99 €,
  * 50 € a seat and 100 € a robot pack, 15 of 31 days left, 19 % German VAT
  * unless the fixture says otherwise. Each C.4 display is built with

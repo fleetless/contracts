@@ -692,8 +692,8 @@ export type {
 export { FEEDBACK_KINDS, FEEDBACK_MESSAGE_MAX, feedbackKind, feedbackRequest, feedbackResponse } from './feedback.js'
 export type { FeedbackKind, FeedbackRequest, FeedbackResponse } from './feedback.js'
 // Support sessions: an operator temporarily holding a console session for one org (internal, additive).
-export { supportSessionInfo, supportTokenRequest, supportTokenResponse, supportRenewFailRequest, supportRenewFailRefusal, authMeSupportResponse } from './support.js'
-export type { SupportSessionInfo, SupportTokenRequest, SupportTokenResponse, SupportRenewFailRequest, SupportRenewFailRefusal, AuthMeSupportResponse } from './support.js'
+export { supportSessionInfo, supportTokenRequest, supportTokenResponse, authMeSupportResponse } from './support.js'
+export type { SupportSessionInfo, SupportTokenRequest, SupportTokenResponse, AuthMeSupportResponse } from './support.js'
 export {
   appIdentifier,
   app,
@@ -1043,7 +1043,7 @@ export type {
   RouteMethod,
   RouteTransport,
 } from './routes.js'
-// 2026-10-02 — plans (#103); tiers since fleetless/fleetless#1494. `PLANS` is a value of this
+// 2026-10-02 — plans; tiers since 25.0.0. `PLANS` is a value of this
 // barrel, not a constants export: the bridge vendors `constants.json`, which stays unchanged.
 export {
   planId,

@@ -31,8 +31,7 @@ export const billingRoutes: readonly RouteEntry[] = [
   /* --- billing (Stripe) ------------------------------------------------
    *
    * One Stripe subscription per org: a base item (Core or Team) and, on
-   * Team, add-on items for seats and robot packs (fleetless/fleetless#1494).
-   * Every route
+   * Team, add-on items for seats and robot packs. Every route
    * here but `GET /api/billing`, the developer's robots request and the
    * webhook is owner-only (`ownerTier: true`); a developer answers
    * `403 tier_required`. Requests that change Stripe return what Stripe
