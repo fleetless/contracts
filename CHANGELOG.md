@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [24.4.1] — 2026-12-19
+
 ### Changed
 
 - Schema descriptions and route notes no longer cite issues that readers of
