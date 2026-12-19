@@ -28,7 +28,7 @@
       "description": "The limit. For `robots` and `seats` on Team, the tier's with the add-ons on top; for `asset_bytes_per_robot`, the org's whole pool: robots × the tier's bytes per robot."
     },
     "max_from": {
-      "description": "From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period's end. Absent where `max` holds now.",
+      "description": "From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period's end. Absent where `max` holds now, as for live video, which keeps Team's limit until Core holds.",
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"

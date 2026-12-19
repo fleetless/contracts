@@ -2307,7 +2307,7 @@ describe('billing through Stripe', () => {
     expect(r('POST /api/billing/cancel/preview').notes).not.toContain('one_change_at_a_time')
     expect(r('POST /api/billing/cancel').notes).not.toContain('one_change_at_a_time')
     expect(r('POST /api/billing/resume').notes).toContain('does not come back when the cancellation is released')
-    expect(r('POST /api/billing/resume').notes).toMatch(/`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set/)
+    expect(r('POST /api/billing/resume').notes).toContain('`not_scheduled` when neither an order for the period\'s end nor an end of the owner\'s own is there')
   })
 
   it('a cancellation locks the org at the period\'s end and names until when it is kept', () => {
@@ -2380,7 +2380,7 @@ describe('billing through Stripe', () => {
   })
 
   it('changes the add-ons during an end the VAT check set, and never lifts or moves it', () => {
-    expect(r('POST /api/billing/add-ons/preview').notes).toMatch(/`vat_unconfirmed`\) refuses nothing: the change never lifts or\s+moves it/)
+    expect(r('POST /api/billing/add-ons/preview').notes).toMatch(/`vat_unconfirmed`\) refuses no add-ons change by itself: the change never lifts or\s+moves it/)
     expect(r('POST /api/billing/add-ons').notes).toMatch(/never lifts or moves that end/)
     // Tier and cycle changes are refused while that end stands.
     expect(r('POST /api/billing/plan/preview').notes).toMatch(/end the VAT check set stands/)

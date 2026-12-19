@@ -100,9 +100,9 @@ version.
   to Enterprise. `limitWayOutFor` takes the tier and the limit, no longer the
   robots paid for.
   - A fifth value, `release_change`, comes first while a change is scheduled:
-    for every limit the change lowers, and where the tier or add-on is
-    refused until the change is released. For a scheduled cancellation it means
-    taking the cancellation back. `limitWayOutFor` takes what the change does
+    for every limit the change lowers but live video, and where the tier or
+    add-on is refused until the change is released. For a scheduled
+    cancellation it means taking the cancellation back. `limitWayOutFor` takes what the change does
     to the limit (`lowers` or `keeps`) as a third argument.
   - `planLimitDetails` gains the optional `max_from`. It is set where `max` is
     the coming limit of a scheduled change, and says from when it holds.
@@ -144,8 +144,11 @@ version.
     `one_change_at_a_time`. That now holds for adding add-ons during the
     switch to monthly too: release the switch, add them, and order it again.
   - The route notes say that the limits after the change already apply to what
-    is added between the order and the period's end, and that an end the VAT
-    check set does not lose an order.
+    is added between the order and the period's end (live video keeps Team's
+    limit until Core holds), and that an end the VAT check set does not lose an
+    order. `POST /api/billing/resume` releases an order beside such an end too.
+    An order that is no longer smaller, because a change paid by debit was
+    taken back, falls away with that change.
 - **A cancellation is always accepted while another change is scheduled.** It
   takes the place of that change, where it used to answer
   `one_change_at_a_time` during a switch to monthly. The replaced change does

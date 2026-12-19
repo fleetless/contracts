@@ -393,9 +393,10 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     notes:
       'One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, ' +
       'apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `tier` on Core and on the ' +
-      'trial, `add_on` for Team\'s seats and robots, `enterprise` for Team\'s other limits (`limitWayOutFor`). While a change waits for the period\'s end, `limit` ' +
-      'stays the one that holds now, and `way_out` is `release_change` where the change lowers the limit or where the tier or add-on is refused until it is released ' +
-      '(`POST /api/billing/resume`); for a scheduled cancellation that means taking the cancellation back. `by_app` splits ' +
+      'trial, `add_on` for Team\'s seats and robots, `enterprise` for Team\'s other limits (`limitWayOutFor`). `limit` is the one that holds now; while a ' +
+      'change is scheduled, the coming one follows from its banner in the billing view (`GET /api/billing`), and `way_out` is `release_change` where the change lowers the limit or where the tier or add-on is refused until it is released ' +
+      '(`POST /api/billing/resume`); for a scheduled cancellation that means taking the cancellation back. On Core, while an end the VAT check set stands ' +
+      '(banner `vat_unconfirmed`), the way out `tier` opens once the VAT ID is confirmed. `by_app` splits ' +
       'collection storage by app. Owners and developers read the same answer; nothing here requests or raises a limit.',
   },
   {

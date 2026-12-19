@@ -29,10 +29,11 @@ import { DEVELOPER_GUARD, BILLING_OFF, STRIPE } from './shared.js'
 
 /** What an ordered smaller change is while an end the VAT check set stands; in the notes of every route that orders or shows one. */
 const KEPT_ORDER =
-  ' While an end the VAT check set stands (`vat_unconfirmed`), add-ons can be added and removed, and a tier or cycle change is refused. The ' +
-  'cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: ' +
-  'the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again from the period\'s end; if the ' +
-  'tier ends by the VAT check, the order falls away with it.'
+  ' While an end the VAT check set stands (`vat_unconfirmed`), a tier or cycle change is refused, and add-ons can be added and removed only ' +
+  'while no order for the period\'s end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and ' +
+  '`POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, ' +
+  'or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the ' +
+  'order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it.'
 
 export const billingRoutes: readonly RouteEntry[] = [
   /* --- billing (Stripe) ------------------------------------------------
@@ -64,7 +65,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, ' +
       '`overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. ' +
       'Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded ' +
-      'the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`.' + KEPT_ORDER,
+      'the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`. An order ' +
+      'that is no longer smaller than what runs, because a change paid by debit was taken back, falls away with that change.' + KEPT_ORDER,
   },
   {
     method: 'POST', path: '/api/billing/checkout/session', section: 'billing',
@@ -125,11 +127,11 @@ export const billingRoutes: readonly RouteEntry[] = [
       'rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current ' +
       'add-ons, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
       'cancellation stands, and `locked` while the org is locked or an operator\'s contract end is the end in force. A change that ' +
-      'waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses nothing: the change never lifts or ' +
+      'waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses no add-ons change by itself: the change never lifts or ' +
       'moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. ' +
       'The display\'s proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
       '`POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move ' +
-      'to Core, fewer add-ons or the switch to monthly), every add-ons change, more as well as fewer, is rule `one_change_at_a_time`: ' +
+      'to Core, fewer add-ons or the switch to monthly), an order kept beside an end the VAT check set included, every add-ons change, more as well as fewer, is rule `one_change_at_a_time`: ' +
       'release the scheduled change first (`POST /api/billing/resume`), and order it again afterwards if it is still wanted.',
   },
   {
@@ -148,7 +150,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'nothing is applied until it succeeds, and when it does not the console discards the change (`POST ' +
       '/api/billing/change/discard`). `failed`: nothing changed; the change waits until it is discarded or replaced. `applied`: the webhook moves the org within seconds. An ' +
       'expired or foreign proof, a subscription changed since the preview, or a change Stripe refuses outright, is `409 ' +
-      'target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set: ' +
+      'target_state_conflict` with rule `preview_stale`; otherwise refused as the preview. Allowed during an end the VAT check set while no order stands: ' +
       'Stripe\'s `cancel_at` stays as it is, so the change never lifts or moves that end.' + KEPT_ORDER,
   },
   {
@@ -197,7 +199,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'turns off app OIDC and hosted logos through the plan\'s apply path when the webhook lands at the period\'s end; with `keep`, what ' +
       'was not kept is deleted then. The move is stored first as the org\'s `pending_change` (`reason: downgrade`, its `cycle`, `effective_at: null`), ' +
       'also without a `keep`: no date applies it, only the webhook that reports the move to Core. From the order on, what is created is ' +
-      'checked against Core\'s limits first, then Team\'s: `409 plan_limit` (`details.way_out: release_change`, with the coming limit as `max` and its start as `max_from`), and the way out is to release the change (`POST /api/billing/resume`). Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
+      'checked against Core\'s limits first, then Team\'s: `409 plan_limit` (`details.way_out: release_change`, with the coming limit as `max` and its start as `max_from`), and the way out is to release the change (`POST /api/billing/resume`). Live video keeps Team\'s limit until Core holds. Answers as `POST /api/billing/add-ons`; `keep_required` when the ' +
       'preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since ' +
       'the preview, and otherwise refused as the preview, `one_change_at_a_time` included.' + KEPT_ORDER,
   },
@@ -250,8 +252,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       '(`released: switch_to_monthly`). A scheduled move to Core (`released: switch_to_core`, which also drops the stored `keep`) and fewer ' +
       'add-ons (`released: add_ons_removal`) are released the same way: Team and its add-ons continue. A change that a cancellation ' +
       'replaced does not come back when the cancellation is released. No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
-      '`not_scheduled` when nothing is scheduled, and while the only end is the one the VAT check set (`vat_unconfirmed`): a corrected ' +
-      'and verified VAT ID lifts that, not a click; rule `locked` while an operator\'s contract end is the end in force, and for a cancellation while the org ' +
+      '`not_scheduled` when neither an order for the period\'s end nor an end of the owner\'s own is there. An order is released also while an ' +
+      'end the VAT check set stands (`vat_unconfirmed`), and that end stays: a corrected and verified VAT ID lifts it, not a click. Rule `locked` while an operator\'s contract end is the end in force, and for a cancellation while the org ' +
       'is locked. ' +
       'Releasing the cancellation arms the next end that still stands, the VAT check\'s or an operator\'s contract end, whichever ' +
       'comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with ' +

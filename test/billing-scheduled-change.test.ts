@@ -82,10 +82,11 @@ describe('the banner of a scheduled change', () => {
 
 describe('the way out of a limit while a change is scheduled', () => {
   const LIFTED = meteredLimitKey.options
+  const LOWERED = meteredLimitKey.exclude(['live_video_ms_per_month']).options
 
   it('a limit the change lowers: release the change, for every limit and before any other way out', () => {
     for (const plan of ['core', 'team'] as const) {
-      for (const key of LIFTED) expect(limitWayOutFor(plan, key, 'lowers'), `${plan}.${key}`).toBe('release_change')
+      for (const key of LOWERED) expect(limitWayOutFor(plan, key, 'lowers'), `${plan}.${key}`).toBe('release_change')
     }
   })
   it('a limit the change keeps: the same where a tier or an add-on is refused until then; Enterprise is not', () => {
@@ -93,6 +94,14 @@ describe('the way out of a limit while a change is scheduled', () => {
       expect(limitWayOutFor('core', key, 'keeps'), `core.${key}`).toBe('release_change')
       expect(limitWayOutFor('team', key, 'keeps'), `team.${key}`).toBe(key === 'seats' || key === 'robots' ? 'release_change' : 'enterprise')
     }
+  })
+  it('live video keeps Team\'s limit until Core holds: never lowered ahead, and no start to name', () => {
+    expect(limitWayOutFor('team', 'live_video_ms_per_month', 'lowers')).toBe('enterprise')
+    expect(limitWayOutFor('team', 'live_video_ms_per_month', 'lowers')).toBe(limitWayOutFor('team', 'live_video_ms_per_month'))
+    const coming = { ...f.refusals.planLimitAppsCoreScheduled, limit: 'live_video_ms_per_month' }
+    expect(planLimitDetails.safeParse(coming).success).toBe(false)
+    expect(planLimitDetails.safeParse({ ...coming, max_from: undefined }).success).toBe(true)
+    for (const limit of LOWERED) expect(planLimitDetails.safeParse({ ...coming, limit }).success, limit).toBe(true)
   })
   it('never without a scheduled change, and never where nothing is offered', () => {
     for (const plan of PLAN_ORDER) {
@@ -129,14 +138,28 @@ describe('the route notes on scheduled changes', () => {
   const BILLING = ROUTES.filter((x) => x.section === 'billing').map((x) => `${x.method} ${x.path}`)
   const notes = (key: string): string => ROUTES.find((x) => `${x.method} ${x.path}` === key)?.notes ?? ''
 
-  it('an end the VAT check set refuses a tier or cycle change, not add-ons, and loses no order', () => {
+  it('an end the VAT check set refuses a tier or cycle change, add-ons only beside an order, and loses no order', () => {
     for (const k of ['GET /api/billing', 'POST /api/billing/add-ons', 'POST /api/billing/plan']) {
-      expect(notes(k), k).toContain('add-ons can be added and removed, and a tier or cycle change is refused')
+      expect(notes(k), k).toContain('a tier or cycle change is refused, and add-ons can be added and removed only while no order for the period\'s end stands')
+      expect(notes(k), k).toContain('beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and `POST /api/billing/resume` releases the order')
       expect(notes(k), k).toContain('one ordered before that end, or fewer add-ons ordered during it, is not lost')
       expect(notes(k), k).toContain('the end has precedence, and both banners may show')
-      expect(notes(k), k).toContain('the order holds again from the period\'s end')
+      expect(notes(k), k).toContain('the order holds again and starts at the end of the current period')
       expect(notes(k), k).toContain('if the tier ends by the VAT check, the order falls away with it')
     }
+    expect(notes('POST /api/billing/add-ons/preview')).toContain('an order kept beside an end the VAT check set included, every add-ons change')
+    expect(notes('POST /api/billing/add-ons')).toContain('Allowed during an end the VAT check set while no order stands')
+    expect(notes('POST /api/billing/resume')).toContain('An order is released also while an end the VAT check set stands (`vat_unconfirmed`), and that end stays')
+  })
+
+  it('an order falls away with the change it was smaller than', () => {
+    expect(notes('GET /api/billing')).toContain('no longer smaller than what runs, because a change paid by debit was taken back, falls away with that change')
+  })
+
+  it('says what a meter does not show: the coming limit, and when a tier opens on Core under a VAT end', () => {
+    expect(notes('GET /api/limits')).toContain('`limit` is the one that holds now; while a change is scheduled, the coming one follows from its banner in the billing view')
+    expect(notes('GET /api/limits')).toContain('On Core, while an end the VAT check set stands (banner `vat_unconfirmed`), the way out `tier` opens once the VAT ID is confirmed')
+    expect(notes('POST /api/billing/plan')).toContain('Live video keeps Team\'s limit until Core holds')
   })
 
   it('says when each change takes effect: a smaller order waits, without a charge or a credit', () => {

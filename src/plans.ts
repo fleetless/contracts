@@ -406,11 +406,13 @@ export type LimitWayOut = z.infer<typeof limitWayOut>
  * limit: `lowers` it (fewer add-ons, a move to Core), `keeps` it, or `null`
  * without one. A limit it lowers is lifted by releasing the change, whatever
  * else is reached; one it keeps too, where a tier or an add-on is the way out.
+ * Live video is never lowered ahead: the org keeps Team's limit until Core holds.
  */
 export function limitWayOutFor(plan: PlanId, key: PlanLimitKey, scheduled: 'lowers' | 'keeps' | null = null): LimitWayOut | null {
   if (plan === 'enterprise' || key === 'history_days' || key === 'asset_bytes_per_robot') return null
   const atEnterprise = plan === 'team' && key !== 'seats' && key !== 'robots'
-  if (scheduled === 'lowers' || (scheduled === 'keeps' && !atEnterprise)) return 'release_change'
+  const lowered = scheduled === 'lowers' && key !== 'live_video_ms_per_month'
+  if (lowered || (scheduled !== null && !atEnterprise)) return 'release_change'
   if (plan === 'core') return 'tier'
   return atEnterprise ? 'enterprise' : 'add_on'
 }

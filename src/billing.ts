@@ -823,8 +823,9 @@ export type BillingView = z.infer<typeof billingView>
  * change together with yearly → monthly; adding one add-on and removing
  * another; a change of tier, cycle or add-ons, adding some included, while
  * another change is scheduled: resume first. Only a cancellation always
- * passes: it takes the place of the scheduled change), `not_scheduled` (resume with nothing of the owner's
- * scheduled, an end the VAT check set included) and `billed` (the operator's
+ * passes: it takes the place of the scheduled change), `not_scheduled` (resume with neither an
+ * order for the period's end nor an end of the owner's own; an end the VAT
+ * check set is neither) and `billed` (the operator's
  * `PATCH /api/admin/orgs/:id/plan` names `plan`, `currency` or
  * `period_ends_at` on an org with a Stripe subscription, which owns them).
  */
