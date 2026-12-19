@@ -2,15 +2,13 @@
 /**
  * **Generated. Do not edit by hand.**
  *
- * The default HTML of the four app mails, as the cloud's
- * `scripts/print-app-mail-defaults.ts` prints it on cloud branch
- * `feat/1322-app-mail-defaults`,
- * pull request fleetless/cloud#293.
+ * The default HTML of the four app mails, as the server's
+ * `scripts/print-app-mail-defaults.ts` prints it.
  * Written by `scripts/write-app-mail-html.ts`, which says how to regenerate
  * it.
  *
- * Each value is a Liquid template: the cloud's mail layout for the app frame,
- * with Liquid where the values go. A hand edit here is caught by the cloud
+ * Each value is a Liquid template: the server's mail layout for the app frame,
+ * with Liquid where the values go. A hand edit here is caught by the server's
  * test that renders each default and compares it with the layout's own
  * output (`test/app-mail-defaults.test.ts`). `DEFAULT_MAIL_TEMPLATES` in
  * `app-users.ts` carries these as its `html`.
