@@ -68,6 +68,12 @@ const CASES: Case[] = [
     text: 'By selecting “Switch to Core at period end”, you order Core, billed every month, for Northwind Robotics as a business from Jan 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 117,81 € every month from Jan 2, 2027 until you cancel or change the tier. Team\'s add-ons end on Jan 2, 2027. What you did not keep is deleted on Jan 2, 2027.',
   },
   {
+    name: 'Team to Core, billed yearly',
+    action: 'change_plan', values: values({ plan: 'core', add_ons: NONE, cycle: 'yearly', period_gross_cents: 127092, from: '2027-11-02' }),
+    text_id: 'C4-1494-change-plan', label: 'Switch to Core at period end',
+    text: 'By selecting “Switch to Core at period end”, you order Core, billed every year, for Northwind Robotics as a business from Nov 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 1.270,92 € every year from Nov 2, 2027 until you cancel or change the tier. Team\'s add-ons end on Nov 2, 2027.',
+  },
+  {
     name: 'monthly to yearly',
     action: 'change_cycle', values: values({ cycle: 'yearly', due_today_gross_cents: 936515, period_gross_cents: 982464, from: '2027-12-18' }),
     text_id: 'C4-1494-change-cycle', label: 'Switch to yearly and pay 9.365,15 €',
@@ -90,6 +96,12 @@ const CASES: Case[] = [
     action: 'cancel', values: values({ period_gross_cents: 0 }),
     text_id: 'C4-1494-cancel', label: 'Cancel at period end',
     text: 'By selecting “Cancel at period end”, you cancel Team for Northwind Robotics at the end of the current period, under the Terms of Service and the Data Processing Agreement. Northwind Robotics is then locked and kept for at least 30 days for export or a new tier; we tell the owners before we delete it. Nothing more is charged.',
+  },
+  {
+    name: 'a cancellation of Core',
+    action: 'cancel', values: values({ plan: 'core', add_ons: NONE, current_add_ons: NONE, period_gross_cents: 0 }),
+    text_id: 'C4-1494-cancel', label: 'Cancel at period end',
+    text: 'By selecting “Cancel at period end”, you cancel Core for Northwind Robotics at the end of the current period, under the Terms of Service and the Data Processing Agreement. Northwind Robotics is then locked and kept for at least 30 days for export or a new tier; we tell the owners before we delete it. Nothing more is charged.',
   },
 ]
 

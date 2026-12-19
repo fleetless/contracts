@@ -12,11 +12,12 @@ import {
   type AddOnQuantities,
 } from './plans.js'
 import { planChangeKeep } from './org-plan.js'
+import { berlinDayOf } from './instant-day.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 import { confirmationProof } from './confirmation-proof.js'
 import { waitingChangeInvoice } from './billing-change-discard.js'
 import { countryCode, vatTreatment, vatIdStatus, taxLine, billingAmounts } from './billing-tax.js'
-import { c4Display } from './billing-consent.js'
+import { c4Display, type C4Display } from './billing-consent.js'
 export { purchaseOperationKey } from './purchase-operation-key.js'
 export { confirmationProof } from './confirmation-proof.js'
 export type { ConfirmationProof } from './confirmation-proof.js'
@@ -178,12 +179,20 @@ const effective = z.enum(['now', 'period_end'])
 const onlyGrows = (before: AddOnQuantities, after: AddOnQuantities): boolean =>
   after.seats >= before.seats && after.robot_packs >= before.robot_packs && !sameAddOns(before, after)
 
-/** A preview says when its change takes effect: at the period's end exactly for a change that waits (`later`), and then without a proration date. */
+/** The day a sentence names (`from`) is the calendar day of the instant its change takes effect, in Europe/Berlin. */
+function checkDisplayDay(display: C4Display, at: string, ctx: z.RefinementCtx): void {
+  if (Number.isFinite(Date.parse(at)) && display.values.from !== berlinDayOf(at, 'start')) {
+    ctx.addIssue({ code: 'custom', path: ['display', 'values', 'from'], message: 'The display names the day the change takes effect, in Europe/Berlin.' })
+  }
+}
+
+/** A preview says when its change takes effect: at the period's end exactly for a change that waits (`later`), then without a proration date and on the day its sentence names. */
 function checkPreviewTiming(
-  value: { effective: z.infer<typeof effective>, proration_date: number | null }, later: boolean, message: string, ctx: z.RefinementCtx,
+  value: { effective: z.infer<typeof effective>, effective_at: string, proration_date: number | null, display: C4Display }, later: boolean, message: string, ctx: z.RefinementCtx,
 ): void {
   if ((value.effective === 'period_end') !== later) ctx.addIssue({ code: 'custom', path: ['effective'], message })
   if ((value.proration_date === null) !== later) ctx.addIssue({ code: 'custom', path: ['proration_date'], message: 'A change at the period\'s end has no proration date.' })
+  if (later) checkDisplayDay(value.display, value.effective_at, ctx)
 }
 
 const paymentMethodLabel = z.string().min(1).nullable().meta({
@@ -250,7 +259,7 @@ const appliedResult = z.object({
   state: z.literal('applied').meta({ description: 'Stripe applied the change and, where one was due, the charge succeeded. The webhook moves the org.' }),
 }).strict()
 const scheduledResult = z.object({
-  state: z.literal('scheduled').meta({ description: 'Stripe scheduled the change for `effective_at`. Nothing is charged now.' }),
+  state: z.literal('scheduled').meta({ description: 'The change is ordered for `effective_at`. Nothing is charged now.' }),
   effective_at: isoDateTime().meta({ description: 'When the change takes effect: the current period\'s end.' }),
 }).strict()
 const actionRequiredResult = z.object({
@@ -269,7 +278,7 @@ const failedResult = z.object({
  * What Stripe answered to a change that may charge (`payment_behavior:
  * pending_if_incomplete`). Requests write no plan state themselves: the
  * webhook does, so `applied` carries no plan. `scheduled` is the answer to
- * fewer add-ons, which a subscription schedule applies at the period's end.
+ * fewer add-ons, which apply at the period's end.
  */
 export const addOnsChangeResponse = z.discriminatedUnion('state', [appliedResult, scheduledResult, actionRequiredResult, failedResult])
 export type AddOnsChangeResponse = z.infer<typeof addOnsChangeResponse>
@@ -380,7 +389,7 @@ function checkPlanPreviewNames(value: PlanPreviewShape, ctx: z.RefinementCtx): v
  * What a tier or cycle change costs and turns off. `effective: now` for
  * Core → Team and monthly → yearly on the same tier (charged now with
  * `always_invoice`); `period_end` for Team → Core and yearly → monthly, which
- * wait for the paid period's end (a subscription schedule), charge and credit
+ * wait for the paid period's end, charge and credit
  * nothing and have no `proration_date`. One change per
  * request: a tier change together with yearly → monthly is refused
  * (`one_change_at_a_time`), so Core → Team always applies at once; a change
@@ -407,8 +416,8 @@ export type PlanChangeConfirmRequest = z.infer<typeof planChangeConfirmRequest>
 
 /**
  * What Stripe answered to a tier or cycle change, as to an add-ons change:
- * `scheduled` for Team → Core and yearly → monthly, which a subscription
- * schedule applies at the paid period's end.
+ * `scheduled` for Team → Core and yearly → monthly, which apply at the paid
+ * period's end.
  */
 export const planChangeConfirmResponse = z.discriminatedUnion('state', [
   appliedResult,
@@ -449,6 +458,7 @@ export const cancelPreviewResponse = z.object({
 }).strict().superRefine((value, ctx) => {
   if (value.display.action !== 'cancel') ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: 'This display is cancel.' })
   if (value.display.values.plan !== value.plan) ctx.addIssue({ code: 'custom', path: ['display', 'values', 'plan'], message: 'The display names the tier that ends.' })
+  checkDisplayDay(value.display, value.ends_at, ctx)
   if (Date.parse(value.kept_until) <= Date.parse(value.ends_at)) ctx.addIssue({ code: 'custom', path: ['kept_until'], message: 'kept_until lies after ends_at.' })
 })
 export type CancelPreviewResponse = z.infer<typeof cancelPreviewResponse>
@@ -653,6 +663,7 @@ export const billingBanner = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('plan_scheduled').meta({ description: 'Core from the paid period\'s end; Team and its add-ons run until then.' }),
     plan: z.literal('core').meta({ description: 'The tier from then.' }),
+    cycle: billingCycle.meta({ description: 'How Core is billed from then: monthly or yearly.' }),
     from: isoDateTime().meta({ description: 'When Core starts.' }),
   }).strict(),
   z.object({
@@ -754,6 +765,24 @@ function checkBillingViewSchedule(value: BillingViewShape, ctx: z.RefinementCtx)
 }
 
 /**
+ * The banner of a smaller change: a subscription's, from its period's end, and
+ * smaller than what runs now. An end the VAT check set can lie after the
+ * period's end, so an order kept beside it may name an end that has passed:
+ * the date is not checked then.
+ */
+function checkScheduledBanners(value: BillingViewShape, ctx: z.RefinementCtx): void {
+  const refuse = (message: string) => ctx.addIssue({ code: 'custom', path: ['banners'], message })
+  const vatEnd = value.banners.some((b) => b.kind === 'vat_unconfirmed')
+  for (const b of value.banners) {
+    if (b.kind !== 'cycle_scheduled' && b.kind !== 'plan_scheduled' && b.kind !== 'add_ons_scheduled') continue
+    if (value.period_end === null) refuse('Only a subscription has a scheduled change.')
+    else if (!vatEnd && Date.parse(b.from) !== Date.parse(value.period_end)) refuse('A scheduled change starts at the period\'s end.')
+    if (b.kind === 'cycle_scheduled' && value.cycle !== 'yearly') refuse('Only a yearly subscription switches to monthly.')
+    if (b.kind === 'add_ons_scheduled' && !onlyGrows(b.add_ons, value.add_ons)) refuse('Scheduled add-ons are fewer than the ones now.')
+  }
+}
+
+/**
  * `GET /api/billing`: the Usage & billing page's tiles, invoices and banners.
  * Read by owners and developers; a developer gets no `hosted_invoice_url`
  * anywhere (invoices without `Pay`). Limits and usage come from
@@ -765,6 +794,7 @@ function checkBillingViewSchedule(value: BillingViewShape, ctx: z.RefinementCtx)
 export const billingView = billingViewShape.superRefine((value, ctx) => {
   checkBillingViewSubscription(value, ctx)
   checkBillingViewSchedule(value, ctx)
+  checkScheduledBanners(value, ctx)
   if (value.banners.filter((b) => b.kind.startsWith('overdue')).length > 1) {
     ctx.addIssue({ code: 'custom', path: ['banners'], message: 'An overdue org shows one band: the one of its stage.' })
   }
@@ -791,10 +821,9 @@ export type BillingView = z.infer<typeof billingView>
  * `cancel_scheduled` (an add-ons change or a second cancellation while the
  * owner's cancellation stands; resume first), `one_change_at_a_time` (a tier
  * change together with yearly → monthly; adding one add-on and removing
- * another; a change of tier, cycle or add-ons while another change is
- * scheduled: resume first. Only adding add-ons passes while the switch to
- * monthly is scheduled, and a cancellation always passes: it takes the place
- * of the scheduled change), `not_scheduled` (resume with nothing of the owner's
+ * another; a change of tier, cycle or add-ons, adding some included, while
+ * another change is scheduled: resume first. Only a cancellation always
+ * passes: it takes the place of the scheduled change), `not_scheduled` (resume with nothing of the owner's
  * scheduled, an end the VAT check set included) and `billed` (the operator's
  * `PATCH /api/admin/orgs/:id/plan` names `plan`, `currency` or
  * `period_ends_at` on an org with a Stripe subscription, which owns them).

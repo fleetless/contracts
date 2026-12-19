@@ -86,9 +86,8 @@ export const planChangeKeep = z.object({
 export type PlanChangeKeep = z.infer<typeof planChangeKeep>
 
 /**
- * Why a change is pending: `downgrade`, the owner's choice of what stays on
- * a move from Team to Core over Core's limits (`POST /api/billing/plan` with
- * `keep`). A cancellation is no pending change: the tier ends at the
+ * Why a change is pending: `downgrade`, the move from Team to Core an owner
+ * ordered (`POST /api/billing/plan`), with or without a `keep`. A cancellation is no pending change: the tier ends at the
  * period's end and the org is locked, with nothing deleted.
  */
 export const planChangeReason = z.enum(['downgrade'])
@@ -107,7 +106,8 @@ export type PlanChangeReason = z.infer<typeof planChangeReason>
  */
 export const pendingPlanChange = z.object({
   target_plan: planId.meta({ description: 'The tier the org moves to.' }),
-  reason: planChangeReason.meta({ description: 'Why the change is pending: `downgrade`, the owner chose what stays on a move from Team to Core.' }),
+  cycle: billingCycle.meta({ description: 'How that tier is billed from then: monthly or yearly.' }),
+  reason: planChangeReason.meta({ description: 'Why the change is pending: `downgrade`, an owner ordered the move from Team to Core.' }),
   effective_at: isoDateTime().nullable().meta({
     description:
       'When the change takes effect. `null` while it waits for Stripe to move the subscription, then the time it applied, while it is ' +

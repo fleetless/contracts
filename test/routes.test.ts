@@ -2292,9 +2292,9 @@ describe('billing through Stripe', () => {
     expect(r('POST /api/billing/resume')).toMatchObject({ status: 200, response: billingResumeResponse })
   })
 
-  it('resume releases a cancellation or the switch to monthly', () => {
+  it('resume releases every scheduled change', () => {
     const notes = r('POST /api/billing/resume').notes ?? ''
-    for (const word of ['`Keep Team`', '`Keep yearly`', 'cancellation', 'switch_to_monthly', '`not_scheduled`']) expect(notes).toContain(word)
+    for (const word of ['`Keep Team`', '`Keep yearly`', 'cancellation', 'switch_to_monthly', 'switch_to_core', 'add_ons_removal', '`not_scheduled`']) expect(notes).toContain(word)
   })
 
   it('refuses a tier change together with yearly → monthly, and the portal only without a customer', () => {

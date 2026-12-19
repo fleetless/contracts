@@ -21,7 +21,7 @@
         "state": {
           "type": "string",
           "const": "scheduled",
-          "description": "Stripe scheduled the change for `effective_at`. Nothing is charged now."
+          "description": "The change is ordered for `effective_at`. Nothing is charged now."
         },
         "effective_at": {
           "type": "string",
