@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * **Writes `src/app-mail-html.ts` from the cloud's printer**.
+ * **Writes `src/app-mail-html.ts` from the server's printer**.
  * One pipe:
  *
- *     pnpm --dir <cloud> exec tsx scripts/print-app-mail-defaults.ts \
- *       | pnpm exec tsx scripts/write-app-mail-html.ts \
- *           --cloud-branch <branch> --cloud-pr <owner/repo#number>
+ *     pnpm --dir <server> exec tsx scripts/print-app-mail-defaults.ts \
+ *       | pnpm exec tsx scripts/write-app-mail-html.ts
  *
  * stdin is the printer's JSON, `{"invite": "<html>", "verify": "…", "reset": "…",
  * "login_code": "…"}`. It goes into the file unchanged, after a header that
- * names the cloud script, branch and pull request it came from. Branch and
- * pull request are arguments because stdin carries neither, and a header that
- * guessed them would name a source nobody can find again. No commit: the
- * cloud merges by rebase, so a commit of the branch names nothing once the
- * pull request is merged, and the pull request keeps its number.
+ * names the printer. The header names no branch, pull request or commit: the
+ * file is the source, and the server's test that compares each default with
+ * its own layout says whether it is still the printer's output.
  *
  * Refused before anything is written: input that is not JSON, a key set that
  * is not exactly the four kinds, a value that is not a non-empty string or is
@@ -32,16 +29,7 @@ function fail(message: string): never {
   process.exit(1)
 }
 
-function arg(name: string): string {
-  const at = process.argv.indexOf(name)
-  const value = at === -1 ? undefined : process.argv[at + 1]
-  if (!value || value.startsWith('--')) fail(`${name} is required`)
-  return value
-}
-
-const branch = arg('--cloud-branch')
-const pr = arg('--cloud-pr')
-if (!/^[\w.-]+\/[\w.-]+#\d+$/.test(pr)) fail(`--cloud-pr is not a pull request (owner/repo#number): ${pr}`)
+if (process.argv.length > 2) fail(`takes no arguments: ${process.argv.slice(2).join(' ')}`)
 
 const raw = readFileSync(0, 'utf8')
 let parsed: unknown
@@ -68,15 +56,13 @@ writeFileSync(OUT, `// SPDX-License-Identifier: Apache-2.0
 /**
  * **Generated. Do not edit by hand.**
  *
- * The default HTML of the four app mails, as the cloud's
- * \`${SCRIPT}\` prints it on cloud branch
- * \`${branch}\`,
- * pull request ${pr}.
+ * The default HTML of the four app mails, as the server's
+ * \`${SCRIPT}\` prints it.
  * Written by \`scripts/write-app-mail-html.ts\`, which says how to regenerate
  * it.
  *
- * Each value is a Liquid template: the cloud's mail layout for the app frame,
- * with Liquid where the values go. A hand edit here is caught by the cloud
+ * Each value is a Liquid template: the server's mail layout for the app frame,
+ * with Liquid where the values go. A hand edit here is caught by the server's
  * test that renders each default and compares it with the layout's own
  * output (\`test/app-mail-defaults.test.ts\`). \`DEFAULT_MAIL_TEMPLATES\` in
  * \`app-users.ts\` carries these as its \`html\`.
@@ -85,4 +71,4 @@ import type { MailTemplateKind } from './app-users.js'
 
 export const DEFAULT_MAIL_HTML: Record<MailTemplateKind, string> = ${body}`)
 
-process.stdout.write(`write-app-mail-html: wrote src/app-mail-html.ts from ${branch} (${pr})\n`)
+process.stdout.write('write-app-mail-html: wrote src/app-mail-html.ts\n')

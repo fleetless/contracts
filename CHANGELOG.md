@@ -13,6 +13,9 @@ version.
 
 - Schema descriptions and route notes no longer cite issues that readers of
   this repository cannot open. Nothing on the wire changes.
+- The header of `src/app-mail-html.ts` names the script that prints the
+  defaults, not a branch and pull request elsewhere. The HTML is the same, and
+  `scripts/write-app-mail-html.ts` takes no arguments now.
 
 ## [24.4.0] — 2026-12-18
 
