@@ -78,9 +78,6 @@ export const ROUTE_SECTIONS: readonly { readonly id: RouteSection; readonly titl
 
 /** The routes that verify a credential inside the handler; `auth: 'in_handler'` is refused elsewhere. */
 export const IN_HANDLER_ROUTES: readonly string[] = [
-  // The old support bearer must reach the flow transaction after a newer
-  // generation wins; a generic current-generation guard would hide that race.
-  'POST /console/support/renew/fail',
   'POST /mcp',
   // The per-app endpoint, all three verbs: the bearer decides which app user
   // is calling, and the path names none of that. Built from `MCP_APP` so the

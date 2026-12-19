@@ -18,8 +18,8 @@ const limit = z.number().int().positive().nullable()
 const usageCount = z.number().int().nonnegative()
 
 /**
- * The organization's plan (2026-10-02, fleetless/fleetless#103; Stripe since
- * fleetless/fleetless#1355; tiers since fleetless/fleetless#1494).
+ * The organization's plan (2026-10-02; Stripe since 21.0.0; tiers since
+ * 25.0.0).
  *
  * `plans.ts` is the catalogue: the same three rows for every org. This is
  * one org's position in it — its tier and add-ons, what it is using, its
@@ -125,7 +125,7 @@ export const pendingPlanChange = z.object({
 export type PendingPlanChange = z.infer<typeof pendingPlanChange>
 
 /**
- * The words every exclusive end shares (fleetless/fleetless#1494): at
+ * The words every exclusive end shares: at
  * the instant itself it is over, and a message names the calendar day of the
  * instant just before it, in Europe/Berlin.
  */
@@ -204,7 +204,7 @@ export const overdueStage = z.enum(['overdue', 'console_locked', 'locked'])
 export type OverdueStage = z.infer<typeof overdueStage>
 
 /**
- * An org whose payment is overdue (fleetless/fleetless#1494): the renewal
+ * An org whose payment is overdue: the renewal
  * of its tier was not paid, and the tier runs on with its invoice open.
  * Days are calendar days in Europe/Berlin after the day the period fell due;
  * day N begins at 00:00 on the Nth day after it. The server works both

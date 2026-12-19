@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 /**
  * Countries, VAT, and money and dates as the console writes them: the part
- * of billing (fleetless/fleetless#1355) that knows no tier. `billing.ts`
+ * of billing that knows no tier. `billing.ts`
  * re-exports all of it.
  */
 

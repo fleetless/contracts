@@ -26,8 +26,7 @@ export { billingCycle, type BillingCycle } from './plans.js'
 export * from './billing-tax.js'
 
 /**
- * Billing through Stripe (fleetless/fleetless#1355; tiers since
- * fleetless/fleetless#1494): one subscription per organization, made of a
+ * Billing through Stripe: one subscription per organization, made of a
  * base item (Core or Team, monthly or yearly) and, on Team, add-on items
  * with quantities (developer seats, robot packs of ten). Stripe computes
  * every amount, period, proration and tax (Stripe Tax); these shapes carry
@@ -104,8 +103,7 @@ export type BillingDue = z.infer<typeof billingDue>
 /*
  * ---------------------------------------------------------------------------
  * The C.4 declaration: one consent sentence and one button label per action
- * (fleetless/fleetless#1168, rebuilt on Stripe's amounts in
- * fleetless/fleetless#1355, on tiers and add-ons in fleetless/fleetless#1494).
+ * (on Stripe's amounts; on tiers and add-ons since 25.0.0).
  *
  * A display names what the button below it does. The sentence and the label
  * are built here from the display's own values, so the cloud that issues a

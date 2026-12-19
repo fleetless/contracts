@@ -2227,7 +2227,7 @@ describe('the Fleetless-hosted app pages', () => {
   })
 })
 
-describe("the organization's plan routes (2026-10-02, fleetless/fleetless#103)", () => {
+describe("the organization's plan routes (2026-10-02)", () => {
   it('reads the plan, and changes it only as the operator', () => {
     const r = (m: string, p: string) => ROUTES.find((x) => x.method === m && x.path === p)
     expect(r('GET', '/api/org/plan')?.response).toBe(orgPlan)
@@ -2236,7 +2236,7 @@ describe("the organization's plan routes (2026-10-02, fleetless/fleetless#103)",
     expect(ROUTES.filter((x) => x.path.startsWith('/api/admin/')).every((x) => x.auth === 'ops')).toBe(true)
   })
 
-  it('has no move to a free plan any more (fleetless/fleetless#1494)', () => {
+  it('has no move to a free plan any more', () => {
     expect(ROUTES.filter((x) => x.path.startsWith('/api/org/plan/change')).map(key)).toEqual([])
   })
 })

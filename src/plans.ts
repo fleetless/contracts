@@ -3,8 +3,7 @@ import { z } from 'zod'
 import { isoDateTime } from './common.js'
 
 /**
- * The tier catalogue (fleetless/fleetless#1494; Stripe billing since
- * fleetless/fleetless#1355).
+ * The tier catalogue (Stripe billing since 21.0.0, tiers since 25.0.0).
  *
  * Three tiers, cheapest first: `core`, `team` and `enterprise`. Core and Team
  * are bought through Stripe, each for a base fee, monthly or yearly; Team
@@ -96,7 +95,7 @@ export type PlanLimits = z.infer<typeof planLimits>
  * to an external IdP), `hosted_logo` (a custom logo on the app's hosted
  * pages), `audit_export` (the audit log's CSV export) and `deploy_tokens` (an
  * owner may make tokens that save and publish a robot's configuration from
- * CI; fleetless/fleetless#896). `app_oidc`, `hosted_logo` and `deploy_tokens`
+ * CI). `app_oidc`, `hosted_logo` and `deploy_tokens`
  * are Team's; every other feature is on in every tier. A move to Core revokes
  * every live deploy token and turns the other two off; a move back revives no
  * token.
@@ -189,7 +188,7 @@ const HOUR_MS = 3_600_000
 const GB = 1_000_000_000
 
 /**
- * The catalogue (fleetless/fleetless#1494): Core 99 € a month, or 89 € a
+ * The catalogue: Core 99 € a month, or 89 € a
  * month billed yearly; Team 598 € a month, or 488 € a month billed yearly,
  * with seats and robot packs on top; Enterprise by contract. Prices are net.
  *
