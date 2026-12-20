@@ -19,6 +19,7 @@ import {
   planChangeConfirmResponse,
   planPreviewRequest,
   planPreviewResponse,
+  robotsRequestRequest,
   robotsRequestResponse,
   vatStatusResponse,
 } from '../billing.js'
@@ -51,7 +52,7 @@ export const billingRoutes: readonly RouteEntry[] = [
    * webhook is owner-only (`ownerTier: true`); a developer answers
    * `403 tier_required`. Requests that change Stripe return what Stripe
    * answered and write no plan state themselves: the webhook does
-   * itself. Billing is Owner tier and has no MCP action. The routes
+   * itself. Billing needs the access level Owner and has no MCP action. The routes
    * that list `billing_unavailable` and `payment_provider_unavailable`
    * spread them from `BILLING_OFF` and `STRIPE` near the top of this file.
    */
@@ -69,8 +70,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` ' +
       '`null`; the page shows the tile without an amount. `items` are the subscription\'s base item and add-ons with their net price ' +
       'per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every ' +
-      'banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, ' +
-      '`overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. ' +
+      'banner of a lock after an end, and of an end that leads to one, names `kept_until`. What is owed is `open_invoice`, also after the ' +
+      'tier ended; its stages are `orgPlan.overdue`. `available: false` when this cloud has no Stripe key. ' +
       'Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded ' +
       'the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`. An order ' +
       'that is no longer smaller than what runs, because a change paid by debit was taken back, falls away with that change.' + KEPT_ORDER,
@@ -171,11 +172,11 @@ export const billingRoutes: readonly RouteEntry[] = [
     method: 'POST', path: '/api/billing/robots/request', section: 'billing',
     summary: 'Lets a developer at a limit ask the owners, by mail, once a day.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: false, status: 200,
-    params: [], query: null, request: null, response: robotsRequestResponse,
-    errors: [...DEVELOPER_GUARD, 'support_forbidden'], transport: 'http',
+    params: [], query: null, request: robotsRequestRequest, response: robotsRequestResponse,
+    errors: [...DEVELOPER_GUARD, 'support_forbidden', 'validation_error'], transport: 'http',
     notes:
       '`Ask the owners`, at any limit of the tier. The owners get one mail per org and day (`robots-requested`); a second request that day answers ' +
-      '`already_sent` and sends nothing. It asks; it changes nothing.',
+      '`already_sent` and sends nothing, whichever limit it names. A request without a body means robots. It asks; it changes nothing.',
   },
   {
     method: 'POST', path: '/api/billing/plan/preview', section: 'billing',

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "smallest_plan": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "core",
+            "team"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The smallest tier that holds the apps, app users, app data and features in use. `null` where neither does, and with more than 50 robots in use, which only Enterprise takes, by contract."
+    }
+  },
+  "required": [
+    "smallest_plan"
+  ],
+  "additionalProperties": false
+}

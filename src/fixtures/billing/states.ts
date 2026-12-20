@@ -88,11 +88,11 @@ function orgPlanOf(plan: PlanId, addOns: AddOnQuantities, over: Partial<OrgPlan>
 
 /** On the trial, 16 days left: Core's limits, no subscription. */
 export const orgPlanTrial = orgPlanOf('core', NO_ADD_ONS, {
-  usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: MONTH_END, trial: { ends_at: TRIAL_ENDS_AT, ended: false },
+  usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: MONTH_END, trial: { ends_at: TRIAL_ENDS_AT, ended: false, days_left: 16 },
 })
 /** The trial ended on Jan 3 without a tier: locked, kept until Feb 3. */
 export const orgPlanTrialEnded = orgPlanOf('core', NO_ADD_ONS, {
-  usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: '2027-02-01T00:00:00Z', trial: { ends_at: TRIAL_ENDS_AT, ended: true },
+  usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: '2027-02-01T00:00:00Z', trial: { ends_at: TRIAL_ENDS_AT, ended: true, days_left: 0 },
   lock: { reason: 'trial_ended', since: TRIAL_ENDS_AT, kept_until: TRIAL_KEPT_UNTIL },
 })
 /** On the trial while tiers are closed (`paid_plans: closed`): the tier dialog shows no purchase. */
@@ -245,19 +245,19 @@ const billedToDe: BilledTo = {
 
 const invoicesTeam: BillingInvoice[] = [
   {
-    id: 'in_fixture0012', number: 'FL-2026-0012', status: 'paid', created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
+    id: 'in_fixture0012', number: 'FL-2026-0012', status: 'paid', payment_state: null, overdue_from: null, created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
     period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Team, 2 more developer seats and 3 more robots', plan: 'team',
     add_ons: { ...ADD_ONS_NOW }, total_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, tax_cents: TEAM_MONTH_VAT,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0012/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0012',
   },
   {
-    id: 'in_fixture0007', number: 'FL-2026-0007', status: 'paid', created_at: '2026-11-17T14:20:00Z', period_start: '2026-11-17T14:20:00Z',
+    id: 'in_fixture0007', number: 'FL-2026-0007', status: 'paid', payment_state: null, overdue_from: null, created_at: '2026-11-17T14:20:00Z', period_start: '2026-11-17T14:20:00Z',
     period_end: PERIOD_START, reason: 'subscription_update', description: '3 robots added', plan: 'team', add_ons: { ...ADD_ONS_NOW },
     total_cents: 3927, tax_cents: 627,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0007/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0007',
   },
   {
-    id: 'in_fixture0001', number: 'FL-2026-0001', status: 'paid', created_at: '2026-11-02T10:05:00Z', period_start: '2026-11-02T10:05:00Z',
+    id: 'in_fixture0001', number: 'FL-2026-0001', status: 'paid', payment_state: null, overdue_from: null, created_at: '2026-11-02T10:05:00Z', period_start: '2026-11-02T10:05:00Z',
     period_end: PERIOD_START, reason: 'subscription_create', description: 'Team, 2 more developer seats', plan: 'team',
     add_ons: { seats: 2, robots: 0 }, total_cents: 32725, tax_cents: 5225,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0001/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0001',
@@ -265,31 +265,37 @@ const invoicesTeam: BillingInvoice[] = [
 ]
 
 const openInvoice: BillingInvoice = {
-  id: 'in_fixture0003', number: 'FL-2027-0003', status: 'open', created_at: '2027-01-02T09:00:00Z', period_start: PERIOD_END,
+  id: 'in_fixture0003', number: 'FL-2027-0003', status: 'open', payment_state: 'overdue', overdue_from: null, created_at: '2027-01-02T09:00:00Z', period_start: PERIOD_END,
   period_end: NEXT_PERIOD_END, reason: 'subscription_cycle', description: 'Team, 2 more developer seats and 3 more robots', plan: 'team',
   add_ons: { ...ADD_ONS_NOW }, total_cents: TEAM_MONTH_NET + TEAM_MONTH_VAT, tax_cents: TEAM_MONTH_VAT,
   invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0003/pdf', hosted_invoice_url: HOSTED_INVOICE_URL,
 }
 
+/** 3 seats and 6 robots in use: one robot more than a tier includes. */
+const IN_USE_OF_SIX: AddOnQuantities = { seats: 0, robots: 1 }
+
 /** On the trial, nothing bought: nothing to show but the tiers. */
 export const billingViewTrial: BillingView = {
-  available: true, plan: 'core', cycle: null, add_ons: { ...NO_ADD_ONS }, robots_in_use: 3, items: [], status: 'none',
+  available: true, plan: 'core', cycle: null, add_ons: { ...NO_ADD_ONS }, robots_in_use: 3, add_ons_in_use: { ...NO_ADD_ONS },
+  first_purchase: { smallest_plan: 'core' }, items: [], status: 'none',
   cancel_at_period_end: false, period_end: null, next_invoice: null, next_invoice_if_kept: null, yearly_saving_net_cents: null,
-  payment_method_label: null, payment_method_expiry: null, billed_to: null, invoices: [], waiting_change_invoice: null, banners: [],
+  payment_method_label: null, payment_method_expiry: null, billed_to: null, invoices: [], waiting_change_invoice: null, open_invoice: null, banners: [],
 }
 
 /** Core, monthly, paid by SEPA Direct Debit: 99 € a month net. */
 export const billingViewCore: BillingView = {
-  available: true, plan: 'core', cycle: 'monthly', add_ons: { ...NO_ADD_ONS }, robots_in_use: 3, items: pricedItems('core', 'monthly', NO_ADD_ONS),
+  available: true, plan: 'core', cycle: 'monthly', add_ons: { ...NO_ADD_ONS }, robots_in_use: 3,
+  add_ons_in_use: { ...NO_ADD_ONS }, first_purchase: null, items: pricedItems('core', 'monthly', NO_ADD_ONS),
   status: 'active', cancel_at_period_end: false, period_end: PERIOD_END, next_invoice: { at: PERIOD_END, amounts: amounts(9900, 1881) },
   next_invoice_if_kept: null, yearly_saving_net_cents: 12 * 9900 - 106800,
   payment_method_label: 'SEPA •••• 3000', payment_method_expiry: null, billed_to: billedToDe,
   invoices: [{
-    id: 'in_fixture0010', number: 'FL-2026-0010', status: 'paid', created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
+    id: 'in_fixture0010', number: 'FL-2026-0010', status: 'paid', payment_state: null, overdue_from: null, created_at: '2026-12-02T09:00:00Z', period_start: PERIOD_START,
     period_end: PERIOD_END, reason: 'subscription_cycle', description: 'Core', plan: 'core', add_ons: { ...NO_ADD_ONS }, total_cents: 11781, tax_cents: 1881,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0010/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0010',
   }],
   waiting_change_invoice: null,
+  open_invoice: null,
   banners: [],
 }
 
@@ -298,6 +304,7 @@ export const billingViewCoreAddOns: BillingView = {
   ...billingViewCore,
   add_ons: { ...ADD_ONS_NOW },
   robots_in_use: 6,
+  add_ons_in_use: IN_USE_OF_SIX,
   items: pricedItems('core', 'monthly', ADD_ONS_NOW),
   next_invoice: { at: PERIOD_END, amounts: amounts(CORE_ADD_ONS_MONTH_NET, CORE_ADD_ONS_MONTH_VAT) },
   yearly_saving_net_cents: 12 * CORE_ADD_ONS_MONTH_NET - CORE_ADD_ONS_YEAR_NET,
@@ -309,11 +316,13 @@ export const billingViewCoreAddOns: BillingView = {
 
 /** Team, monthly, 2 more seats and 3 more robots: the home state. */
 export const billingViewTeam: BillingView = {
-  available: true, plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, robots_in_use: 6, items: pricedItems('team', 'monthly', ADD_ONS_NOW),
+  available: true, plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, robots_in_use: 6,
+  add_ons_in_use: IN_USE_OF_SIX, first_purchase: null, items: pricedItems('team', 'monthly', ADD_ONS_NOW),
   status: 'active', cancel_at_period_end: false, period_end: PERIOD_END,
   next_invoice: { at: PERIOD_END, amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT) }, next_invoice_if_kept: null,
   yearly_saving_net_cents: 12 * TEAM_MONTH_NET - TEAM_YEAR_NET,
   payment_method_label: PAYMENT_METHOD, payment_method_expiry: PAYMENT_METHOD_EXPIRY, billed_to: billedToDe, invoices: invoicesTeam, waiting_change_invoice: null,
+  open_invoice: null,
   banners: [],
 }
 
@@ -328,35 +337,25 @@ export const billingViewEnterprise: BillingView = {
   ...billingViewTrial,
   plan: 'enterprise',
   robots_in_use: 6,
+  add_ons_in_use: IN_USE_OF_SIX,
+  first_purchase: null,
 }
 
-/** Team, overdue since Jan 2, days 0 to 9: the band says an invoice is unpaid, with `Pay now`; the invoice is open. */
+/** Team, overdue since Jan 2: the renewal's invoice is open, with its page to pay it. How far it has gone is `orgPlan.overdue`. */
 export const billingViewOverdue: BillingView = {
   ...billingViewTeam,
   status: 'past_due',
   period_end: NEXT_PERIOD_END,
   next_invoice: { at: NEXT_PERIOD_END, amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT) },
   invoices: [openInvoice, ...invoicesTeam],
-  banners: [{ kind: 'overdue', hosted_invoice_url: HOSTED_INVOICE_URL }],
+  open_invoice: { amounts: amounts(TEAM_MONTH_NET, TEAM_MONTH_VAT), tax: { treatment: 'de_standard', rate_percent: 19 }, hosted_invoice_url: HOSTED_INVOICE_URL },
 }
 
-/** The same, as a developer reads it: the band without `Pay now`, no hosted invoice pages. */
+/** The same, as a developer reads it: what is owed, without Stripe's pages. */
 export const billingViewOverdueDeveloper: BillingView = {
   ...billingViewOverdue,
   invoices: billingViewOverdue.invoices.map((invoice) => ({ ...invoice, hosted_invoice_url: null })),
-  banners: [{ kind: 'overdue', hosted_invoice_url: null }],
-}
-
-/** From day 10, as the owner reads it: the console and MCP are locked until the invoice is paid. */
-export const billingViewOverdueConsoleLocked: BillingView = {
-  ...billingViewOverdue,
-  banners: [{ kind: 'overdue_console_locked', hosted_invoice_url: HOSTED_INVOICE_URL }],
-}
-
-/** From day 30: Northwind Robotics is locked (`overdue`); paying unlocks it. */
-export const billingViewOverdueLocked: BillingView = {
-  ...billingViewOverdue,
-  banners: [{ kind: 'overdue_locked', hosted_invoice_url: HOSTED_INVOICE_URL }],
+  open_invoice: { ...billingViewOverdue.open_invoice!, hosted_invoice_url: null },
 }
 
 /** Team ended on Jan 2 (a cancellation, or the VAT ID deadline): locked, no invoice open, kept until Feb 1. Buying a tier lifts it. */
@@ -364,11 +363,20 @@ export const billingViewPlanEnded: BillingView = {
   ...billingViewTrial,
   plan: 'team',
   robots_in_use: 6,
+  add_ons_in_use: IN_USE_OF_SIX,
+  first_purchase: { smallest_plan: 'team' },
   payment_method_label: PAYMENT_METHOD,
   payment_method_expiry: PAYMENT_METHOD_EXPIRY,
   billed_to: billedToDe,
   invoices: invoicesTeam,
   banners: [{ kind: 'locked_plan_ended', plan: 'team', ended_at: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL }],
+}
+
+/** The same, with the last renewal still owed: it is paid before a tier is bought. */
+export const billingViewPlanEndedOwed: BillingView = {
+  ...billingViewPlanEnded,
+  invoices: [openInvoice, ...invoicesTeam],
+  open_invoice: billingViewOverdue.open_invoice,
 }
 
 /** The trial ended on Jan 3 without a tier: locked, kept until Feb 3. */
@@ -438,7 +446,7 @@ export const billingViewUnavailable: BillingView = {
 
 /** A robot added to Team whose card was declined: the change waits for its payment, not applied. */
 const waitingChangeInvoice: BillingInvoice = {
-  id: 'in_fixture0020', number: 'FL-2026-0020', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
+  id: 'in_fixture0020', number: 'FL-2026-0020', status: 'open', payment_state: null, overdue_from: null, created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
   period_end: PERIOD_END, reason: 'subscription_update', description: '1 robot added', plan: 'team', add_ons: { seats: 2, robots: 4 },
   total_cents: 1435, tax_cents: 229,
   invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0020/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0020',
@@ -459,7 +467,7 @@ export const billingViewSepaChangeSettling: BillingView = {
   payment_method_label: 'SEPA •••• 3000',
   payment_method_expiry: null,
   invoices: [{
-    id: 'in_fixture0021', number: 'FL-2026-0021', status: 'open', created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
+    id: 'in_fixture0021', number: 'FL-2026-0021', status: 'open', payment_state: 'processing', overdue_from: null, created_at: '2026-12-15T10:00:00Z', period_start: '2026-12-15T10:00:00Z',
     period_end: PERIOD_END, reason: 'subscription_update', description: '1 developer seat added', plan: 'team', add_ons: { seats: 3, robots: 3 },
     total_cents: 2154, tax_cents: 344,
     invoice_pdf: 'https://pay.stripe.com/invoice/acct_fixture/test_fixture0021/pdf', hosted_invoice_url: 'https://invoice.stripe.com/i/acct_fixture/test_fixture0021',
@@ -472,6 +480,6 @@ export const billingViewChangeTakenBack: BillingView = {
   ...billingViewTeam,
   payment_method_label: 'SEPA •••• 3000',
   payment_method_expiry: null,
-  invoices: billingViewSepaChangeSettling.invoices.map((invoice, i) => (i === 0 ? { ...invoice, status: 'void', hosted_invoice_url: null } : invoice)),
+  invoices: billingViewSepaChangeSettling.invoices.map((invoice, i) => (i === 0 ? { ...invoice, status: 'void', payment_state: null, hosted_invoice_url: null } : invoice)),
   banners: [{ kind: 'change_taken_back', reason: 'debit_failed', amount_cents: 2154, changed_at: '2026-12-15T10:00:00Z' }],
 }

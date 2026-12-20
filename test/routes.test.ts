@@ -10,7 +10,7 @@ import {
   robotTokenRotateResponse, jointStatePutRequest, jointStatePutResponse, appAuthConfig,
   appDeletionSummary, developerSignInRoutes, acceptTeamInviteRequest, patchOrgRequest,
   orgPlan, billingView, limitsResponse, checkoutSessionRequest, checkoutSessionResponse, addOnsChangeResponse,
-  addOnsPreviewResponse, planChangeConfirmResponse, planPreviewResponse, cancelPreviewResponse, robotsRequestResponse,
+  addOnsPreviewResponse, planChangeConfirmResponse, planPreviewResponse, cancelPreviewResponse, robotsRequestRequest, robotsRequestResponse,
   billingResumeResponse, billingConflictRule, adminPlanChangeRequest,
 } from '../src/index.js'
 import {
@@ -2285,7 +2285,7 @@ describe('billing through Stripe', () => {
     expect(r('POST /api/billing/checkout/session')).toMatchObject({ request: checkoutSessionRequest, response: checkoutSessionResponse })
     expect(r('POST /api/billing/add-ons/preview').response).toBe(addOnsPreviewResponse)
     expect(r('POST /api/billing/add-ons').response).toBe(addOnsChangeResponse)
-    expect(r('POST /api/billing/robots/request')).toMatchObject({ request: null, response: robotsRequestResponse })
+    expect(r('POST /api/billing/robots/request')).toMatchObject({ request: robotsRequestRequest, response: robotsRequestResponse })
     expect(r('POST /api/billing/plan/preview').response).toBe(planPreviewResponse)
     expect(r('POST /api/billing/plan').response).toBe(planChangeConfirmResponse)
     expect(r('POST /api/billing/cancel/preview').response).toBe(cancelPreviewResponse)

@@ -25,13 +25,20 @@
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991,
       "description": "Days of history and audit log kept after it; older history is deleted."
+    },
+    "app_user_invitations": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Open app user invitations withdrawn: all of them when a choice is needed (`over_limit`), `0` when everything fits."
     }
   },
   "required": [
     "deploy_tokens",
     "oidc_apps",
     "logo_apps",
-    "history_days_after"
+    "history_days_after",
+    "app_user_invitations"
   ],
   "additionalProperties": false
 }

@@ -76,7 +76,7 @@
             "owner",
             "developer"
           ],
-          "description": "The console powers this person holds. **Required** — every Fleetless user has a tier; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
+          "description": "The console powers this person holds. **Required** — every Fleetless user has an access level; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
         },
         "two_factor": {
           "type": "object",

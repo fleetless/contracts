@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
-import { billingBanner, billingView } from '../src/billing.js'
+import { billingBanner } from '../src/billing.js'
 import { ERROR_CODES, orgConsoleLockedDetails } from '../src/errors.js'
 import { billingFixtures as f } from '../src/fixtures/billing/index.js'
 import { orgOverdue, orgPlan } from '../src/org-plan.js'
@@ -57,22 +57,16 @@ describe('an overdue org', () => {
     expect(orgPlan.safeParse({ ...f.orgPlan.overdueConsoleLocked, lock: locked.lock }).success).toBe(false)
   })
 
-  it('the band names no invoice, no date and no amount, only Pay now', () => {
-    for (const name of ['overdue', 'overdueDeveloper', 'overdueConsoleLocked', 'overdueLocked'] as const) {
-      expect(billingView.safeParse(f.view[name]).success, name).toBe(true)
-      for (const banner of f.view[name].banners) expect(Object.keys(banner).sort(), name).toEqual(['hosted_invoice_url', 'kind'])
+  it('what is owed stands in the view once, also after the tier ended, and no banner repeats it', () => {
+    for (const name of ['overdue', 'overdueDeveloper', 'planEndedOwed'] as const) {
+      const { open_invoice: open } = f.view[name]
+      expect(open!.amounts.gross_cents, name).toBe(overdue.amount_cents)
+      expect(open!.hosted_invoice_url, name).toBe(name === 'overdueDeveloper' ? null : overdue.hosted_invoice_url)
+      expect(f.view[name].invoices[0], name).toMatchObject({ status: 'open', payment_state: 'overdue', overdue_from: null })
     }
-    const band = f.view.overdue.banners[0]!
-    expect(billingBanner.safeParse({ ...band, invoice_number: 'FL-2027-0003' }).success).toBe(false)
-    expect(billingBanner.safeParse({ ...band, lock_at: overdue.lock_at }).success).toBe(false)
-    expect(billingBanner.safeParse({ kind: 'past_due', hosted_invoice_url: null }).success).toBe(false)
-    expect(billingBanner.safeParse({ kind: 'locked', hosted_invoice_url: null }).success).toBe(false)
-    expect(f.view.overdueDeveloper.banners[0]).toEqual({ kind: 'overdue', hosted_invoice_url: null })
-  })
-
-  it('shows one band, the one of its stage', () => {
-    const two = [...f.view.overdue.banners, ...f.view.overdueConsoleLocked.banners]
-    expect(billingView.safeParse({ ...f.view.overdue, banners: two }).success).toBe(false)
+    for (const kind of ['overdue', 'overdue_console_locked', 'overdue_locked', 'past_due', 'locked']) {
+      expect(billingBanner.safeParse({ kind, hosted_invoice_url: null }).success, kind).toBe(false)
+    }
   })
 
   it('day 10 refuses the team with org_console_locked, naming day 30 and an owner\'s way to pay', () => {

@@ -261,7 +261,7 @@ export const planPreviewDowngrade: PlanPreviewResponse = {
   monthly: amounts(23100, 4389),
   next_invoice: { ...amounts(23100, 4389), at: PERIOD_END, lines: coreMonthLines(PERIOD_END, NEXT_PERIOD_END) },
   yearly_saving_net_cents: null,
-  turns_off: { deploy_tokens: 2, oidc_apps: 1, logo_apps: 2, history_days_after: 30 },
+  turns_off: { deploy_tokens: 2, oidc_apps: 1, logo_apps: 2, history_days_after: 30, app_user_invitations: 3 },
   over_limit: ['apps', 'app_users'],
   display: fixtureDisplay('change_plan', {
     plan: 'core', add_ons: { ...ADD_ONS_NOW }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',

@@ -232,7 +232,7 @@
             }
           }
         },
-        "description": "No Owner tier: this can only ever touch the caller's own row, so there is nothing for a tier check to gate. Saving the name already held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event for a no-op would misreport that something changed.",
+        "description": "Not limited to Owners: this can only ever touch the caller's own row, so there is nothing for an access level check to gate. Saving the name already held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event for a no-op would misreport that something changed.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4400,7 +4400,7 @@
             }
           }
         },
-        "description": "Nothing here has a consequence a PATCH body cannot carry: the tier is its own route, because it is owner-only and has a last-owner guard, and the address is immutable. The audit event records which fields were addressed, never their values.",
+        "description": "Nothing here has a consequence a PATCH body cannot carry: the access level is its own route, because it is owner-only and has a last-owner guard, and the address is immutable. The audit event records which fields were addressed, never their values.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4449,7 +4449,7 @@
             }
           }
         },
-        "description": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`."
+        "description": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs the access level Owner, and removing the last one is `409 last_owner`."
       }
     },
     "/api/org/invitations": {
@@ -4622,7 +4622,7 @@
             }
           }
         },
-        "description": "The old link stops resolving the instant this returns — the row is looked up by token hash and the previous hash is gone. Two live links to one invitation would reopen the door the listing's missing `accept_url` closes. Limited server-side to once a minute per invitation, answering `429 rate_limited` with `retry_after_ms`; a disabled button is a hint, this is the limit. Re-issuing an owner-tier invitation needs Owner tier, exactly as creating one does."
+        "description": "The old link stops resolving the instant this returns — the row is looked up by token hash and the previous hash is gone. Two live links to one invitation would reopen the door the listing's missing `accept_url` closes. Limited server-side to once a minute per invitation, answering `429 rate_limited` with `retry_after_ms`; a disabled button is a hint, this is the limit. Re-issuing an invitation for an Owner needs the access level Owner, exactly as creating one does."
       }
     },
     "/api/org/invitations/accept": {
@@ -4665,7 +4665,7 @@
     "/api/org/users/{id}/tier": {
       "put": {
         "operationId": "put_api_org_users_id_tier",
-        "summary": "Promotes or demotes a team member between Owner and developer tier.",
+        "summary": "Promotes or demotes a team member between the access levels Owner and developer.",
         "tags": [
           "users"
         ],
@@ -4707,7 +4707,7 @@
             }
           }
         },
-        "description": "Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. Setting the tier already held changes nothing and writes no audit event. No session is revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it.",
+        "description": "Needs the access level Owner, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. Setting the access level already held changes nothing and writes no audit event. No session is revoked: the access level is re-read from the row on every request, so no issued token carries a stale copy of it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4758,7 +4758,7 @@
             }
           }
         },
-        "description": "Owner tier: the door for a member who lost every second factor and every recovery code. Every session of the member ends, and when the organisation requires two-factor they set one up again at their next sign-in. **An owner cannot reset their own** — `409 target_state_conflict` naming `user_id` with rule `self`; Settings › Profile is where they change it. A member with no second factor answers `204` too. Audited as `developer.two_factor_reset`, naming the owner who did it."
+        "description": "Needs the access level Owner: the door for a member who lost every second factor and every recovery code. Every session of the member ends, and when the organisation requires two-factor they set one up again at their next sign-in. **An owner cannot reset their own** — `409 target_state_conflict` naming `user_id` with rule `self`; Settings › Profile is where they change it. A member with no second factor answers `204` too. Audited as `developer.two_factor_reset`, naming the owner who did it."
       }
     },
     "/api/org": {
@@ -4796,7 +4796,7 @@
             }
           }
         },
-        "description": "Answers `{ \"org\": org }`. Owner tier, and the gate runs before the body is looked at, so a malformed patch and a forbidden one answer the same way — `403 tier_required` for a developer, whichever field they sent. An empty body is `400 validation_error`. Writing the values already held writes nothing and records no audit event. \n\n`require_two_factor` on signs nobody out: each member without a passkey or authenticator sets one up at their next sign-in, before any session exists, on the console and the central MCP endpoint alike. Server keys and robot bridges are not people and are not affected. Audited as `org.two_factor_required_changed`.",
+        "description": "Answers `{ \"org\": org }`. Needs the access level Owner, and the gate runs before the body is looked at, so a malformed patch and a forbidden one answer the same way — `403 tier_required` for a developer, whichever field they sent. An empty body is `400 validation_error`. Writing the values already held writes nothing and records no audit event. \n\n`require_two_factor` on signs nobody out: each member without a passkey or authenticator sets one up at their next sign-in, before any session exists, on the console and the central MCP endpoint alike. Server keys and robot bridges are not people and are not affected. Audited as `org.two_factor_required_changed`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10739,7 +10739,7 @@
             }
           }
         },
-        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, `overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`. An order that is no longer smaller than what runs, because a change paid by debit was taken back, falls away with that change. While an end the VAT check set stands (`vat_unconfirmed`), a tier or cycle change is refused, and add-ons can be added and removed only while no order for the period's end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and `POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it. Where the paid period is over before that end, the order starts with the next period and the tier runs on it until the end."
+        "description": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock after an end, and of an end that leads to one, names `kept_until`. What is owed is `open_invoice`, also after the tier ended; its stages are `orgPlan.overdue`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`. An order that is no longer smaller than what runs, because a change paid by debit was taken back, falls away with that change. While an end the VAT check set stands (`vat_unconfirmed`), a tier or cycle change is refused, and add-ons can be added and removed only while no order for the period's end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and `POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it. Where the paid period is over before that end, the order starts with the next period and the tier runs on it until the end."
       }
     },
     "/api/billing/checkout/session": {
@@ -10987,7 +10987,7 @@
             }
           },
           "default": {
-            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `support_forbidden`.",
+            "description": "An error envelope. Codes this route is known to answer: `unauthorized`, `token_expired`, `token_revoked`, `support_forbidden`, `validation_error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10997,7 +10997,17 @@
             }
           }
         },
-        "description": "`Ask the owners`, at any limit of the tier. The owners get one mail per org and day (`robots-requested`); a second request that day answers `already_sent` and sends nothing. It asks; it changes nothing."
+        "description": "`Ask the owners`, at any limit of the tier. The owners get one mail per org and day (`robots-requested`); a second request that day answers `already_sent` and sends nothing, whichever limit it names. A request without a body means robots. It asks; it changes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/robots-request-request"
+              }
+            }
+          }
+        }
       }
     },
     "/api/billing/plan/preview": {
@@ -11910,7 +11920,7 @@
             }
           }
         },
-        "description": "**Owner tier**: an organization owner, not a developer and not an app user. A developer is answered `403 tier_required`. The body is the one the purge takes; this call never removes anything. It counts the revisions older than `before` and their size, and names the schema versions whose records could no longer be put back: those whose records could be put back today and could not afterwards, judged like `restore_with_data` of the version list, and for the purge of one collection only the versions whose restore touches it. `before` must be in the past (`400 validation_error`, field `before`, rule `not_in_past`), and a date that would remove nothing is refused as well (rule `nothing_to_purge`). A support session is answered `403 support_forbidden`. Current values of records are never touched. Purging history is not offered through MCP.",
+        "description": "**Needs the access level Owner**: an organization owner, not a developer and not an app user. A developer is answered `403 tier_required`. The body is the one the purge takes; this call never removes anything. It counts the revisions older than `before` and their size, and names the schema versions whose records could no longer be put back: those whose records could be put back today and could not afterwards, judged like `restore_with_data` of the version list, and for the purge of one collection only the versions whose restore touches it. `before` must be in the past (`400 validation_error`, field `before`, rule `not_in_past`), and a date that would remove nothing is refused as well (rule `nothing_to_purge`). A support session is answered `403 support_forbidden`. Current values of records are never touched. Purging history is not offered through MCP.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11968,7 +11978,7 @@
             }
           }
         },
-        "description": "**Owner tier.** Always confirmed: the `token` of the preview goes in `confirm`, and an outdated one is `409 confirmation_required` with the current preview. The purge is audited as `collection_history.purged` and recorded for good with the collection, independent of how long the audit log is kept: the history of every affected record starts with a note saying who removed what, which the history answers as `purged`. The refusals of the preview apply (`not_in_past`, `nothing_to_purge`), and a support session is answered `403 support_forbidden`.",
+        "description": "**Needs the access level Owner.** Always confirmed: the `token` of the preview goes in `confirm`, and an outdated one is `409 confirmation_required` with the current preview. The purge is audited as `collection_history.purged` and recorded for good with the collection, independent of how long the audit log is kept: the history of every affected record starts with a note saying who removed what, which the history answers as `purged`. The refusals of the preview apply (`not_in_past`, `nothing_to_purge`), and a support session is answered `403 support_forbidden`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -17292,7 +17302,7 @@
                   "owner",
                   "developer"
                 ],
-                "description": "The console powers this person holds. **Required** — every Fleetless user has a tier; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
+                "description": "The console powers this person holds. **Required** — every Fleetless user has an access level; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
               },
               "two_factor": {
                 "type": "object",
@@ -17578,6 +17588,61 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "Robots registered."
+          },
+          "add_ons_in_use": {
+            "type": "object",
+            "properties": {
+              "seats": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "Developer seats added, one each."
+              },
+              "robots": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "Robots added, one each."
+              }
+            },
+            "required": [
+              "seats",
+              "robots"
+            ],
+            "additionalProperties": false,
+            "description": "The seats and robots in use beyond the included ones, open invitations counted, on the trial, on a tier and after a lock: the fewest add-ons an order can have. Above what is sold too: then the order is Enterprise."
+          },
+          "first_purchase": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "smallest_plan": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "core",
+                          "team"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The smallest tier that holds the apps, app users, app data and features in use. `null` where neither does, and with more than 50 robots in use, which only Enterprise takes, by contract."
+                  }
+                },
+                "required": [
+                  "smallest_plan"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The tier to offer where the org can buy one, for the first time or after a tier ended; `null` while a subscription runs, and where the org cannot buy at all (Enterprise, a tier by contract, or a lock that buying does not lift)."
           },
           "items": {
             "type": "array",
@@ -17976,6 +18041,34 @@
                   ],
                   "description": "Stripe's status of the invoice."
                 },
+                "payment_state": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "processing",
+                        "overdue"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "How the payment stands where `status` does not say it: `processing` while a debit is on its way, `overdue` while an amount is owed, which can stand beside `paid` after a debit was returned. `null`: `status` says it all."
+                },
+                "overdue_from": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "With `processing`, from when the amount counts as overdue if the debit fails; `null` where a failure makes nothing overdue, as for the debit of a change, and always `null` without `processing`."
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -18096,6 +18189,8 @@
                 "id",
                 "number",
                 "status",
+                "payment_state",
+                "overdue_from",
                 "created_at",
                 "period_start",
                 "period_end",
@@ -18124,91 +18219,97 @@
             ],
             "description": "The open invoice of a change that waits for its payment; `null` when none waits. An applied change whose SEPA debit still runs is an ordinary open invoice and not this."
           },
+          "open_invoice": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amounts": {
+                    "type": "object",
+                    "properties": {
+                      "net_cents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Excluding VAT, in integer cents. Negative only for a credit."
+                      },
+                      "vat_cents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "VAT, in integer cents, as Stripe Tax computed it."
+                      },
+                      "gross_cents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Net plus VAT, in integer cents."
+                      }
+                    },
+                    "required": [
+                      "net_cents",
+                      "vat_cents",
+                      "gross_cents"
+                    ],
+                    "additionalProperties": false,
+                    "description": "What is owed, with its VAT: the invoice, or after a debit was returned the part of it that is owed."
+                  },
+                  "tax": {
+                    "type": "object",
+                    "properties": {
+                      "treatment": {
+                        "type": "string",
+                        "enum": [
+                          "de_standard",
+                          "reverse_charge",
+                          "outside_eu"
+                        ],
+                        "description": "How Stripe Tax taxes this org's invoices."
+                      },
+                      "rate_percent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "The rate Stripe Tax applied, in percent."
+                      }
+                    },
+                    "required": [
+                      "treatment",
+                      "rate_percent"
+                    ],
+                    "additionalProperties": false,
+                    "description": "How it is taxed, and the rate."
+                  },
+                  "hosted_invoice_url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Stripe's page for the invoice, where it is paid without a sign-in (`Pay now`); `null` for developers, and where Stripe has none."
+                  }
+                },
+                "required": [
+                  "amounts",
+                  "tax",
+                  "hosted_invoice_url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The invoice that is owed, also after the tier ended, when it has to be paid before another is bought; `null` when nothing is owed."
+          },
           "banners": {
             "type": "array",
             "items": {
               "oneOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "type": "string",
-                      "const": "overdue",
-                      "description": "An invoice is unpaid; paying it keeps access (`orgPlan.overdue.stage: overdue`)."
-                    },
-                    "hosted_invoice_url": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uri"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "`Pay now`; `null` for everyone but owners."
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "hosted_invoice_url"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "type": "string",
-                      "const": "overdue_console_locked",
-                      "description": "An invoice is unpaid and the console and MCP are locked; paying it unlocks them (`orgPlan.overdue.stage: console_locked`)."
-                    },
-                    "hosted_invoice_url": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uri"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "`Pay now`; `null` for everyone but owners."
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "hosted_invoice_url"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "type": "string",
-                      "const": "overdue_locked",
-                      "description": "An invoice is unpaid and the org is locked (`lock.reason: overdue`); paying it unlocks the org."
-                    },
-                    "hosted_invoice_url": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uri"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "`Pay now`; `null` for everyone but owners."
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "hosted_invoice_url"
-                  ],
-                  "additionalProperties": false
-                },
                 {
                   "type": "object",
                   "properties": {
@@ -18511,6 +18612,8 @@
           "cycle",
           "add_ons",
           "robots_in_use",
+          "add_ons_in_use",
+          "first_purchase",
           "items",
           "status",
           "cancel_at_period_end",
@@ -18523,6 +18626,7 @@
           "billed_to",
           "invoices",
           "waiting_change_invoice",
+          "open_invoice",
           "banners"
         ],
         "additionalProperties": false
@@ -30943,7 +31047,7 @@
               "owner",
               "developer"
             ],
-            "description": "The tier the invitee holds on acceptance. **Required, not defaulted** — \"I did not think about it\" and \"I meant developer\" would otherwise be the same request, on the field that decides who can remove whom. Inviting an owner requires the owner tier."
+            "description": "The access level the invitee holds on acceptance. **Required, not defaulted** — \"I did not think about it\" and \"I meant developer\" would otherwise be the same request, on the field that decides who can remove whom. Inviting an owner requires the access level Owner."
           },
           "send_mail": {
             "type": "boolean",
@@ -32320,7 +32424,7 @@
               "owner",
               "developer"
             ],
-            "description": "The console powers this person holds. **Required** — every Fleetless user has a tier; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
+            "description": "The console powers this person holds. **Required** — every Fleetless user has an access level; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
           },
           "two_factor": {
             "type": "object",
@@ -32406,7 +32510,7 @@
                     "owner",
                     "developer"
                   ],
-                  "description": "The console powers this person holds. **Required** — every Fleetless user has a tier; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
+                  "description": "The console powers this person holds. **Required** — every Fleetless user has an access level; it was optional only while the org also held people with no console powers to grade, and that pool is gone."
                 },
                 "two_factor": {
                   "type": "object",
@@ -36126,11 +36230,18 @@
                   "ended": {
                     "type": "boolean",
                     "description": "Whether it has ended, by the server's clock."
+                  },
+                  "days_left": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The days left, counted by the server by the calendar in Europe/Berlin; `0` once it has ended."
                   }
                 },
                 "required": [
                   "ends_at",
-                  "ended"
+                  "ended",
+                  "days_left"
                 ]
               },
               {
@@ -37593,11 +37704,18 @@
                   "ended": {
                     "type": "boolean",
                     "description": "Whether it has ended, by the server's clock. An ended trial locks the org (`trial_ended`)."
+                  },
+                  "days_left": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The days left, counted by the server by the calendar in Europe/Berlin; `0` once it has ended."
                   }
                 },
                 "required": [
                   "ends_at",
-                  "ended"
+                  "ended",
+                  "days_left"
                 ],
                 "additionalProperties": false
               },
@@ -38499,7 +38617,7 @@
                     "owner",
                     "developer"
                   ],
-                  "description": "The tier the invitee would hold. Visible so an owner can spot an owner-tier invitation they did not authorise."
+                  "description": "The access level the invitee would hold. Visible so an owner can spot an invitation for an owner that they did not authorise."
                 },
                 "expires_at": {
                   "type": "string",
@@ -39344,13 +39462,20 @@
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991,
                     "description": "Days of history and audit log kept after it; older history is deleted."
+                  },
+                  "app_user_invitations": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Open app user invitations withdrawn: all of them when a choice is needed (`over_limit`), `0` when everything fits."
                   }
                 },
                 "required": [
                   "deploy_tokens",
                   "oidc_apps",
                   "logo_apps",
-                  "history_days_after"
+                  "history_days_after",
+                  "app_user_invitations"
                 ],
                 "additionalProperties": false
               },
@@ -41439,6 +41564,22 @@
         ],
         "additionalProperties": false
       },
+      "robots-request-request": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "description": "The limit the mail to the owners names; `robots` when it is absent.",
+            "type": "string",
+            "enum": [
+              "robots",
+              "seats",
+              "apps",
+              "app_users"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "robots-request-response": {
         "type": "object",
         "properties": {
@@ -41744,7 +41885,7 @@
               "owner",
               "developer"
             ],
-            "description": "The tier the invitee holds on acceptance, fixed when the invitation was created."
+            "description": "The access level the invitee holds on acceptance, fixed when the invitation was created."
           },
           "expires_at": {
             "type": "string",

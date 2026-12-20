@@ -10,6 +10,7 @@ import {
   paidPlanId,
   planId,
   planLimitKey,
+  withinSelfService,
   type AddOnQuantities,
 } from './plans.js'
 import { planChangeKeep } from './org-plan.js'
@@ -307,6 +308,9 @@ export const planTurnsOff = z.object({
   oidc_apps: z.number().int().nonnegative().meta({ description: 'Apps whose sign-in with an identity provider stops.' }),
   logo_apps: z.number().int().nonnegative().meta({ description: 'Apps whose logo on hosted pages stops.' }),
   history_days_after: z.number().int().positive().meta({ description: 'Days of history and audit log kept after it; older history is deleted.' }),
+  app_user_invitations: z.number().int().nonnegative().meta({
+    description: 'Open app user invitations withdrawn: all of them when a choice is needed (`over_limit`), `0` when everything fits.',
+  }),
 }).strict()
 export type PlanTurnsOff = z.infer<typeof planTurnsOff>
 
@@ -360,11 +364,19 @@ function checkPlanPreviewChange(value: PlanPreviewShape, ctx: z.RefinementCtx): 
   if (later && value.due_today.gross_cents !== 0) ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'A change at the period\'s end charges nothing today.' })
 }
 
+/** Open app user invitations are withdrawn only with a choice of what stays. */
+function checkWithdrawnInvitations(value: PlanPreviewShape, ctx: z.RefinementCtx): void {
+  if (value.over_limit.length === 0 && (value.turns_off?.app_user_invitations ?? 0) > 0) {
+    ctx.addIssue({ code: 'custom', path: ['turns_off', 'app_user_invitations'], message: 'A move that needs no choice withdraws no invitation.' })
+  }
+}
+
 /** What the preview names: what Team → Core turns off, the yearly saving, and the display's values. */
 function checkPlanPreviewNames(value: PlanPreviewShape, ctx: z.RefinementCtx): void {
   if ((value.turns_off !== null) !== (value.current_plan === 'team' && value.plan === 'core')) {
     ctx.addIssue({ code: 'custom', path: ['turns_off'], message: 'turns_off is set exactly for Team → Core.' })
   }
+  checkWithdrawnInvitations(value, ctx)
   if ((value.yearly_saving_net_cents !== null) !== (value.current_cycle === 'monthly' && value.cycle === 'yearly')) {
     ctx.addIssue({ code: 'custom', path: ['yearly_saving_net_cents'], message: 'The yearly saving is set exactly for monthly → yearly.' })
   }
@@ -508,6 +520,14 @@ export const billingPortalResponse = z.object({
 }).strict()
 export type BillingPortalResponse = z.infer<typeof billingPortalResponse>
 
+/** `POST /api/billing/robots/request`: which limit the developer is at. No body, or none named, means robots. */
+export const robotsRequestRequest = z.object({
+  limit: planLimitKey.extract(['robots', 'seats', 'apps', 'app_users']).optional().meta({
+    description: 'The limit the mail to the owners names; `robots` when it is absent.',
+  }),
+}).strict()
+export type RobotsRequestRequest = z.infer<typeof robotsRequestRequest>
+
 /** `POST /api/billing/robots/request`: a developer at a limit asks the owners, by mail, once a day per org. */
 export const robotsRequestResponse = z.object({
   state: z.enum(['sent', 'already_sent']).meta({ description: '`sent`: the owners got a mail. `already_sent`: one went out today; nothing was sent.' }),
@@ -542,6 +562,16 @@ export const billingInvoice = z.object({
   id: z.string().regex(/^in_[A-Za-z0-9]+$/).meta({ description: 'Stripe\'s invoice id.' }),
   number: z.string().min(1).nullable().meta({ description: 'The invoice number (`FL-…`), assigned when Stripe finalizes it; `null` on a draft.' }),
   status: invoiceStatus.meta({ description: 'Stripe\'s status of the invoice.' }),
+  payment_state: z.enum(['processing', 'overdue']).nullable().meta({
+    description:
+      'How the payment stands where `status` does not say it: `processing` while a debit is on its way, `overdue` while an amount is owed, ' +
+      'which can stand beside `paid` after a debit was returned. `null`: `status` says it all.',
+  }),
+  overdue_from: isoDateTime().nullable().meta({
+    description:
+      'With `processing`, from when the amount counts as overdue if the debit fails; `null` where a failure makes nothing overdue, as for ' +
+      'the debit of a change, and always `null` without `processing`.',
+  }),
   created_at: isoDateTime().meta({ description: 'When Stripe created the invoice.' }),
   period_start: isoDateTime().meta({ description: 'The start of the time the invoice bills.' }),
   period_end: isoDateTime().meta({ description: 'The end of the time the invoice bills.' }),
@@ -561,6 +591,8 @@ export const billingInvoice = z.object({
   }),
 }).strict().superRefine((value, ctx) => {
   if ((value.plan === null) !== (value.add_ons === null)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A tier and its add-ons come together.' })
+  if (value.payment_state === 'processing' && value.status !== 'open') ctx.addIssue({ code: 'custom', path: ['payment_state'], message: 'Only an open invoice has a debit on its way.' })
+  if (value.overdue_from !== null && value.payment_state !== 'processing') ctx.addIssue({ code: 'custom', path: ['overdue_from'], message: 'overdue_from comes only with processing.' })
 })
 export type BillingInvoice = z.infer<typeof billingInvoice>
 
@@ -588,27 +620,10 @@ export type CardExpiry = z.infer<typeof cardExpiry>
  * actions (`Pay now`, `Change payment method`, `Correct the VAT ID`,
  * `Choose a tier`); developers one line without them. Every lock after an
  * end, and every end that leads to one, names `kept_until`, worked out by
- * the server. The three of an overdue org are a plain band above every
- * console page: they name no invoice, no date and no amount, and carry only
- * `Pay now`. The billing page's tile names the rest, from `orgPlan.overdue`.
+ * the server. An overdue org has none here: what is owed and its stages are
+ * `orgPlan.overdue`.
  */
 export const billingBanner = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('overdue').meta({ description: 'An invoice is unpaid; paying it keeps access (`orgPlan.overdue.stage: overdue`).' }),
-    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for everyone but owners.' }),
-  }).strict(),
-  z.object({
-    kind: z.literal('overdue_console_locked').meta({
-      description: 'An invoice is unpaid and the console and MCP are locked; paying it unlocks them (`orgPlan.overdue.stage: console_locked`).',
-    }),
-    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for everyone but owners.' }),
-  }).strict(),
-  z.object({
-    kind: z.literal('overdue_locked').meta({
-      description: 'An invoice is unpaid and the org is locked (`lock.reason: overdue`); paying it unlocks the org.',
-    }),
-    hosted_invoice_url: z.url().nullable().meta({ description: '`Pay now`; `null` for everyone but owners.' }),
-  }).strict(),
   z.object({
     kind: z.literal('locked_plan_ended').meta({
       description:
@@ -683,12 +698,42 @@ const invoicePreview = z.object({
   amounts: billingAmounts.meta({ description: 'What it bills, from Stripe\'s preview of the next invoice.' }),
 }).strict()
 
+/** What an org owes, whether its tier runs or has ended: the invoice `orgPlan.overdue` names while it runs. */
+export const billingOpenInvoice = z.object({
+  amounts: billingAmounts.meta({ description: 'What is owed, with its VAT: the invoice, or after a debit was returned the part of it that is owed.' }),
+  tax: taxLine.meta({ description: 'How it is taxed, and the rate.' }),
+  hosted_invoice_url: z.url().nullable().meta({
+    description: 'Stripe\'s page for the invoice, where it is paid without a sign-in (`Pay now`); `null` for developers, and where Stripe has none.',
+  }),
+}).strict()
+export type BillingOpenInvoice = z.infer<typeof billingOpenInvoice>
+
+/** A first purchase, on the trial or after a tier ended: the tier to offer. Advice, no refusal: the checkout refuses for seats and robots only. */
+export const firstPurchase = z.object({
+  smallest_plan: paidPlanId.nullable().meta({
+    description:
+      'The smallest tier that holds the apps, app users, app data and features in use. `null` where neither does, and with more than ' +
+      `${SELF_SERVICE_ROBOTS_MAX} robots in use, which only Enterprise takes, by contract.`,
+  }),
+}).strict()
+export type FirstPurchase = z.infer<typeof firstPurchase>
+
 const billingViewShape = z.object({
   available: z.boolean().meta({ description: 'Whether this cloud sells through Stripe at all: `false` without a Stripe key.' }),
   plan: planId.meta({ description: 'The org\'s tier; `core` on the trial.' }),
   cycle: billingCycle.nullable().meta({ description: 'Monthly or yearly; `null` without a subscription.' }),
   add_ons: addOnQuantities.meta({ description: 'The add-ons paid for: both `0` without a subscription.' }),
   robots_in_use: z.number().int().nonnegative().meta({ description: 'Robots registered.' }),
+  add_ons_in_use: addOnQuantities.meta({
+    description:
+      'The seats and robots in use beyond the included ones, open invitations counted, on the trial, on a tier and after a lock: the fewest ' +
+      'add-ons an order can have. Above what is sold too: then the order is Enterprise.',
+  }),
+  first_purchase: firstPurchase.nullable().meta({
+    description:
+      'The tier to offer where the org can buy one, for the first time or after a tier ended; `null` while a subscription runs, and where ' +
+      'the org cannot buy at all (Enterprise, a tier by contract, or a lock that buying does not lift).',
+  }),
   items: z.array(pricedSubscriptionItem).meta({
     description: 'The subscription\'s items, the base item first, each with its net price per billing period; `[]` without a subscription.',
   }),
@@ -721,6 +766,9 @@ const billingViewShape = z.object({
   billed_to: billedTo.nullable().meta({ description: 'Who is billed; `null` before the first purchase.' }),
   invoices: z.array(billingInvoice).max(24).meta({ description: 'Newest first, at most 24.' }),
   waiting_change_invoice: waitingChangeInvoice,
+  open_invoice: billingOpenInvoice.nullable().meta({
+    description: 'The invoice that is owed, also after the tier ended, when it has to be paid before another is bought; `null` when nothing is owed.',
+  }),
   banners: z.array(billingBanner).meta({ description: 'What the page says above everything, most urgent first.' }),
 }).strict()
 type BillingViewShape = z.infer<typeof billingViewShape>
@@ -744,6 +792,16 @@ function checkBillingViewSubscription(value: BillingViewShape, ctx: z.Refinement
   }
   if (value.payment_method_expiry !== null && value.payment_method_label === null) {
     ctx.addIssue({ code: 'custom', path: ['payment_method_expiry'], message: 'An expiry belongs to a payment method.' })
+  }
+}
+
+/** A first purchase exists only without a subscription, and no tier is offered for more robots than self-service sells. */
+function checkFirstPurchase(value: BillingViewShape, ctx: z.RefinementCtx): void {
+  if (value.first_purchase === null) return
+  if (value.status !== 'none') ctx.addIssue({ code: 'custom', path: ['first_purchase'], message: 'A first purchase exists only without a subscription.' })
+  const { smallest_plan: plan } = value.first_purchase
+  if (plan !== null && !withinSelfService(plan, value.add_ons_in_use)) {
+    ctx.addIssue({ code: 'custom', path: ['first_purchase', 'smallest_plan'], message: 'No tier holds more robots than self-service sells.' })
   }
 }
 
@@ -799,9 +857,7 @@ export const billingView = billingViewShape.superRefine((value, ctx) => {
   checkBillingViewSubscription(value, ctx)
   checkBillingViewSchedule(value, ctx)
   checkScheduledBanners(value, ctx)
-  if (value.banners.filter((b) => b.kind.startsWith('overdue')).length > 1) {
-    ctx.addIssue({ code: 'custom', path: ['banners'], message: 'An overdue org shows one band: the one of its stage.' })
-  }
+  checkFirstPurchase(value, ctx)
 })
 export type BillingView = z.infer<typeof billingView>
 

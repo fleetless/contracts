@@ -139,3 +139,12 @@ describe('what one answer has to say together', () => {
     expect(validate(later), JSON.stringify(validate.errors)).toBe(true)
   })
 })
+
+describe('the trial in the capabilities', () => {
+  it('counts the days left of a trial, and none once it has ended', () => {
+    expect(refuses({ ...f.cloudTrial, trial: { ...f.cloudTrial.trial, days_left: 0 } })).toBe(false)
+    expect(refuses({ ...f.cloudTrial, trial: { ...f.cloudTrial.trial, days_left: 1.5 } })).toBe(true)
+    expect(refuses({ ...f.cloudTrialEnded, trial: { ...f.cloudTrialEnded.trial, days_left: 1 } })).toBe(true)
+    expect(refuses({ ...f.cloudTrial, trial: { ends_at: f.cloudTrial.trial.ends_at, ended: false } })).toBe(true)
+  })
+})

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod'
 import { isoDateTime } from './common.js'
+import { checkTrialDaysLeft, trialDaysLeft } from './org-plan.js'
 import { planFeature, type PlanFeature } from './plans.js'
 
 /**
@@ -121,7 +122,8 @@ const capabilitiesShape = z.object({
   trial: z.object({
     ends_at: isoDateTime().meta({ description: `When the trial ends or ended. ${END_DAY}` }),
     ended: z.boolean().meta({ description: 'Whether it has ended, by the server\'s clock.' }),
-  }).nullable().meta({ description: 'The organization\'s trial in the cloud; `null` when it is not on one, and always `null` self-hosted.' }),
+    days_left: trialDaysLeft,
+  }).superRefine(checkTrialDaysLeft).nullable().meta({ description: 'The organization\'s trial in the cloud; `null` when it is not on one, and always `null` self-hosted.' }),
   modules: z.array(z.object({
     name: z.string().min(1).meta({ description: 'The module\'s name. An open list: a client ignores a name it does not know.' }),
     on: z.boolean().meta({ description: 'Whether it runs on this installation.' }),

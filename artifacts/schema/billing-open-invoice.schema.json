@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "amounts": {
+      "type": "object",
+      "properties": {
+        "net_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Excluding VAT, in integer cents. Negative only for a credit."
+        },
+        "vat_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "VAT, in integer cents, as Stripe Tax computed it."
+        },
+        "gross_cents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Net plus VAT, in integer cents."
+        }
+      },
+      "required": [
+        "net_cents",
+        "vat_cents",
+        "gross_cents"
+      ],
+      "additionalProperties": false,
+      "description": "What is owed, with its VAT: the invoice, or after a debit was returned the part of it that is owed."
+    },
+    "tax": {
+      "type": "object",
+      "properties": {
+        "treatment": {
+          "type": "string",
+          "enum": [
+            "de_standard",
+            "reverse_charge",
+            "outside_eu"
+          ],
+          "description": "How Stripe Tax taxes this org's invoices."
+        },
+        "rate_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "The rate Stripe Tax applied, in percent."
+        }
+      },
+      "required": [
+        "treatment",
+        "rate_percent"
+      ],
+      "additionalProperties": false,
+      "description": "How it is taxed, and the rate."
+    },
+    "hosted_invoice_url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Stripe's page for the invoice, where it is paid without a sign-in (`Pay now`); `null` for developers, and where Stripe has none."
+    }
+  },
+  "required": [
+    "amounts",
+    "tax",
+    "hosted_invoice_url"
+  ],
+  "additionalProperties": false
+}

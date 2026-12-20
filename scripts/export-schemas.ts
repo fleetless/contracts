@@ -465,10 +465,13 @@ import {
   scheduledChange,
   billingResumeResponse,
   billingPortalResponse,
+  robotsRequestRequest,
   robotsRequestResponse,
   invoiceStatus,
   invoiceReason,
   billingInvoice,
+  billingOpenInvoice,
+  firstPurchase,
   cardExpiry,
   billedTo,
   billingBanner,
@@ -903,10 +906,13 @@ export const exportedSchemas = {
   'billing-resume-response': billingResumeResponse,
   'change-discard-response': changeDiscardResponse, 'adaptive-pricing-response': adaptivePricingResponse,
   'billing-portal-response': billingPortalResponse,
+  'robots-request-request': robotsRequestRequest,
   'robots-request-response': robotsRequestResponse,
   'invoice-status': invoiceStatus,
   'invoice-reason': invoiceReason,
   'billing-invoice': billingInvoice,
+  'billing-open-invoice': billingOpenInvoice,
+  'first-purchase': firstPurchase,
   'card-expiry': cardExpiry,
   'billed-to': billedTo,
   'billing-banner': billingBanner,
@@ -1306,7 +1312,7 @@ const SCHEMA_IO_INPUT: readonly string[] = [
 
   // Billing through Stripe: the requests the
   // billing routes validate on arrival.
-  'purchase-operation-key', 'confirmation-proof', 'add-on-quantities', 'checkout-session-request', 'add-ons-preview-request', 'add-ons-change-request',
+  'purchase-operation-key', 'confirmation-proof', 'add-on-quantities', 'checkout-session-request', 'robots-request-request', 'add-ons-preview-request', 'add-ons-change-request',
   'plan-preview-request', 'plan-change-confirm-request', 'cancel-preview-request', 'billing-cancel-request', 'billing-resume-request',
 
   // --- shapes embedded in the above ----------------------------------------
@@ -1457,7 +1463,7 @@ const SCHEMA_IO_OUTPUT: readonly string[] = [
   'c4-action', 'c4-values', 'c4-checkout-values', 'c4-declaration', 'c4-display', 'stripe-publishable-key',
   'checkout-session-response', 'vat-status-response', 'add-ons-preview-response', 'add-ons-change-response', 'plan-turns-off',
   'plan-preview-response', 'plan-change-confirm-response', 'cancel-preview-response', 'billing-cancel-response',
-  'billing-portal-response', 'robots-request-response', 'invoice-status', 'invoice-reason', 'billing-invoice', 'card-expiry', 'scheduled-change',
+  'billing-portal-response', 'robots-request-response', 'billing-open-invoice', 'first-purchase', 'invoice-status', 'invoice-reason', 'billing-invoice', 'card-expiry', 'scheduled-change',
   'billing-resume-response', 'change-discard-response', 'adaptive-pricing-response',
   'billed-to', 'billing-banner', 'billing-view', 'billing-conflict-rule', 'billing-conflict-details',
   'payment-provider-unavailable-details',

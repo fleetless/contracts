@@ -133,7 +133,7 @@ export const fleetlessUser = z.object({
     description: 'Optional human name, shown by the console instead of the address where present. Self-service through `PATCH /api/auth/me`; never used for authentication. `null` when the person never supplied one.',
   }),
   tier: orgAdminTier.meta({
-    description: 'The console powers this person holds. **Required** — every Fleetless user has a tier; it was optional only while the org also held people with no console powers to grade, and that pool is gone.',
+    description: 'The console powers this person holds. **Required** — every Fleetless user has an access level; it was optional only while the org also held people with no console powers to grade, and that pool is gone.',
   }),
   two_factor: z
     .object({
@@ -293,7 +293,7 @@ export type MailStatus = z.infer<typeof mailStatus>
  * force. An optional tier would make *"I did not think about it"* and *"I meant
  * developer"* the same request, on the field that decides who can remove whom.
  * Inviting an owner is owner-only, checked by the route: the response hands
- * back the accept link, so an owner-tier invitation is a promotion with one
+ * back the accept link, so an invitation for an owner is a promotion with one
  * extra step.
  */
 export const createTeamInviteRequest = z
@@ -305,7 +305,7 @@ export const createTeamInviteRequest = z
       description: 'An optional name to pre-fill the account with; the invitee can change it afterwards.',
     }),
     tier: orgAdminTier.meta({
-      description: 'The tier the invitee holds on acceptance. **Required, not defaulted** — "I did not think about it" and "I meant developer" would otherwise be the same request, on the field that decides who can remove whom. Inviting an owner requires the owner tier.',
+      description: 'The access level the invitee holds on acceptance. **Required, not defaulted** — "I did not think about it" and "I meant developer" would otherwise be the same request, on the field that decides who can remove whom. Inviting an owner requires the access level Owner.',
     }),
     send_mail: z.boolean().meta({
       description: 'Whether Fleetless mails the invitation. The link in the answer is the primary path either way: a deployment with no SMTP still issues invitations and says so through `mail`.',
@@ -323,7 +323,7 @@ export type CreateTeamInviteRequest = z.infer<typeof createTeamInviteRequest>
 export const teamInvite = z.object({
   id: z.uuid().meta({ description: 'The invitation, as listed and revoked by the team.' }),
   email: z.email().meta({ description: 'The address the invitation was addressed to.' }),
-  tier: orgAdminTier.meta({ description: 'The tier the invitee holds on acceptance, fixed when the invitation was created.' }),
+  tier: orgAdminTier.meta({ description: 'The access level the invitee holds on acceptance, fixed when the invitation was created.' }),
   expires_at: isoDateTime().meta({ description: 'When the token stops working. Seven days from issue; an expired token answers exactly as an unknown one does.' }),
   accept_url: z.url().max(500).meta({
     description: 'The link to give the invitee, on the Fleetless auth portal. Bounded like `idpIssuer`: an unbounded URL on a shape that gets mailed, logged and rendered is a size nobody chose. Unlike an app invitation\'s link this is never `null` — the portal is a page Fleetless does serve.',
@@ -352,7 +352,7 @@ export type TeamInvite = z.infer<typeof teamInvite>
 export const pendingTeamInvite = z.object({
   id: z.uuid().meta({ description: 'The invitation, as revoked and re-issued by the team.' }),
   email: z.email().meta({ description: 'The address the invitation was addressed to.' }),
-  tier: orgAdminTier.meta({ description: 'The tier the invitee would hold. Visible so an owner can spot an owner-tier invitation they did not authorise.' }),
+  tier: orgAdminTier.meta({ description: 'The access level the invitee would hold. Visible so an owner can spot an invitation for an owner that they did not authorise.' }),
   expires_at: isoDateTime().meta({ description: 'When the token stops working.' }),
 })
 export type PendingTeamInvite = z.infer<typeof pendingTeamInvite>
