@@ -43,7 +43,7 @@
               "type": "null"
             }
           ],
-          "description": "Robots in the org. On Team, the tier's robots plus ten for each robot pack added."
+          "description": "Robots in the org: the tier's, plus the ones added."
         },
         "apps": {
           "anyOf": [
@@ -217,7 +217,7 @@
         "type": "string",
         "enum": [
           "seats",
-          "robot_packs"
+          "robots"
         ]
       },
       "description": "The add-ons the tier takes on top of its base fee; `[]` for none."

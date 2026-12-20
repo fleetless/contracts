@@ -59,10 +59,10 @@ describe('the banner of a scheduled change', () => {
     // The same instant, written another way.
     expect(billingView.safeParse({ ...planScheduled, banners: [{ ...planScheduled.banners[0], from: '2027-01-02T00:00:00.000Z' }] }).success).toBe(true)
     const addOns = (add_ons: object) => billingView.safeParse({ ...addOnsScheduled, banners: [{ ...addOnsScheduled.banners[0], add_ons }] }).success
-    expect(addOns({ seats: 0, robot_packs: 0 })).toBe(true)
+    expect(addOns({ seats: 0, robots: 0 })).toBe(true)
     expect(addOns(team.add_ons)).toBe(false)
-    expect(addOns({ seats: 3, robot_packs: 1 })).toBe(false)
-    expect(addOns({ seats: 1, robot_packs: 2 })).toBe(false)
+    expect(addOns({ seats: 3, robots: 3 })).toBe(false)
+    expect(addOns({ seats: 1, robots: 4 })).toBe(false)
     expect(billingView.safeParse({ ...team, banners: [{ ...cycleScheduled.banners[0], from: team.period_end }] }).success).toBe(false)
   })
   it('an order is kept beside an end the VAT check set: both banners show', () => {
@@ -82,22 +82,25 @@ describe('the banner of a scheduled change', () => {
 
 describe('the way out of a limit while a change is scheduled', () => {
   const LIFTED = meteredLimitKey.options
+  const at = (scheduled?: 'lowers' | 'keeps' | null, over = {}) => ({ trial: false, max: 5, scheduled, ...over })
   const LOWERED = meteredLimitKey.exclude(['live_video_ms_per_month']).options
 
   it('a limit the change lowers: release the change, for every limit and before any other way out', () => {
     for (const plan of ['core', 'team'] as const) {
-      for (const key of LOWERED) expect(limitWayOutFor(plan, key, 'lowers'), `${plan}.${key}`).toBe('release_change')
+      for (const key of LOWERED) expect(limitWayOutFor(plan, key, at('lowers')), `${plan}.${key}`).toBe('release_change')
     }
+    expect(limitWayOutFor('team', 'robots', at('lowers', { max: 50 }))).toBe('release_change')
   })
   it('a limit the change keeps: the same where a tier or an add-on is refused until then; Enterprise is not', () => {
     for (const key of LIFTED) {
-      expect(limitWayOutFor('core', key, 'keeps'), `core.${key}`).toBe('release_change')
-      expect(limitWayOutFor('team', key, 'keeps'), `team.${key}`).toBe(key === 'seats' || key === 'robots' ? 'release_change' : 'enterprise')
+      expect(limitWayOutFor('core', key, at('keeps')), `core.${key}`).toBe('release_change')
+      expect(limitWayOutFor('team', key, at('keeps')), `team.${key}`).toBe(key === 'seats' || key === 'robots' ? 'release_change' : 'enterprise')
     }
+    for (const plan of ['core', 'team'] as const) expect(limitWayOutFor(plan, 'robots', at('keeps', { max: 50 })), plan).toBe('enterprise')
   })
   it('live video keeps Team\'s limit until Core holds: never lowered ahead, and no start to name', () => {
-    expect(limitWayOutFor('team', 'live_video_ms_per_month', 'lowers')).toBe('enterprise')
-    expect(limitWayOutFor('team', 'live_video_ms_per_month', 'lowers')).toBe(limitWayOutFor('team', 'live_video_ms_per_month'))
+    expect(limitWayOutFor('team', 'live_video_ms_per_month', at('lowers'))).toBe('enterprise')
+    expect(limitWayOutFor('team', 'live_video_ms_per_month', at('lowers'))).toBe(limitWayOutFor('team', 'live_video_ms_per_month', at()))
     const coming = { ...f.refusals.planLimitAppsCoreScheduled, limit: 'live_video_ms_per_month' }
     expect(planLimitDetails.safeParse(coming).success).toBe(false)
     expect(planLimitDetails.safeParse({ ...coming, max_from: undefined }).success).toBe(true)
@@ -106,18 +109,18 @@ describe('the way out of a limit while a change is scheduled', () => {
   it('never without a scheduled change, and never where nothing is offered', () => {
     for (const plan of PLAN_ORDER) {
       for (const key of planLimitKey.options) {
-        expect(limitWayOutFor(plan, key), `${plan}.${key}`).not.toBe('release_change')
-        expect(limitWayOutFor(plan, key, null)).toBe(limitWayOutFor(plan, key))
-        if (limitWayOutFor(plan, key) === null) expect([limitWayOutFor(plan, key, 'lowers'), limitWayOutFor(plan, key, 'keeps')], `${plan}.${key}`).toEqual([null, null])
+        expect(limitWayOutFor(plan, key, at()), `${plan}.${key}`).not.toBe('release_change')
+        expect(limitWayOutFor(plan, key, at(null))).toBe(limitWayOutFor(plan, key, at()))
+        if (limitWayOutFor(plan, key, at()) === null) expect([limitWayOutFor(plan, key, at('lowers')), limitWayOutFor(plan, key, at('keeps'))], `${plan}.${key}`).toEqual([null, null])
       }
     }
   })
   it('asset storage offers nothing, scheduled change or not', () => {
-    for (const scheduled of ['lowers', 'keeps', null] as const) expect(limitWayOutFor('team', 'asset_bytes_per_robot', scheduled)).toBeNull()
+    for (const scheduled of ['lowers', 'keeps', null] as const) expect(limitWayOutFor('team', 'asset_bytes_per_robot', at(scheduled))).toBeNull()
   })
   it('a refusal at a coming limit says from when it holds, and names the tier it belongs to', () => {
     const { planLimitSeatsRemovalScheduled: seats, planLimitAppsCoreScheduled: apps, planLimitRobotsChangeScheduled: robots } = f.refusals
-    expect(seats).toMatchObject({ max: 11, max_from: f.world.PERIOD_END, plan: 'team', way_out: 'release_change' })
+    expect(seats).toMatchObject({ max: 4, max_from: f.world.PERIOD_END, plan: 'team', way_out: 'release_change' })
     expect(apps).toMatchObject({ max: 2, max_from: f.world.PERIOD_END, plan: 'core', way_out: 'release_change' })
     expect(robots).not.toHaveProperty('max_from')
     // At Team's 10 apps as well: the coming limit is named, and releasing the change still comes first.
@@ -129,7 +132,7 @@ describe('the way out of a limit while a change is scheduled', () => {
   it('asset storage has no coming limit to name', () => expect(assetPlanLimitDetails.shape).not.toHaveProperty('max_from'))
   it('a meter names the same way out, with the limit that holds now', () => {
     const now = f.limits.reached100
-    const meters = now.meters.map((m) => ({ ...m, way_out: limitWayOutFor('team', m.key, 'lowers') }))
+    const meters = now.meters.map((m) => ({ ...m, way_out: limitWayOutFor('team', m.key, at('lowers', { max: m.limit })) }))
     expect(limitsResponse.safeParse({ ...now, meters }).success).toBe(true)
   })
 })
@@ -169,7 +172,7 @@ describe('the route notes on scheduled changes', () => {
     expect(notes('POST /api/billing/add-ons')).toContain(
       'Fewer add-ons are ordered for the period\'s end and answer `scheduled`: nothing is charged or credited, the add-ons stay until then',
     )
-    expect(notes('POST /api/billing/plan/preview')).toContain('Core → Team (with add-ons, if chosen) and monthly → yearly apply at once')
+    expect(notes('POST /api/billing/plan/preview')).toContain('Core → Team and monthly → yearly apply at once')
     expect(notes('POST /api/billing/plan/preview')).toContain(
       'Team → Core and yearly → monthly wait for the paid period\'s end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing',
     )

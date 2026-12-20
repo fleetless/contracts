@@ -22,6 +22,7 @@ import {
   robotsRequestResponse,
   vatStatusResponse,
 } from '../billing.js'
+import { SELF_SERVICE_ROBOTS_MAX } from '../plans.js'
 import { changeDiscardResponse } from '../billing-change-discard.js'
 import { adaptivePricingResponse } from '../billing-adaptive-pricing.js'
 import type { RouteEntry } from './types.js'
@@ -44,8 +45,8 @@ const YEARLY_UNDONE =
 export const billingRoutes: readonly RouteEntry[] = [
   /* --- billing (Stripe) ------------------------------------------------
    *
-   * One Stripe subscription per org: a base item (Core or Team) and, on
-   * Team, add-on items for seats and robot packs. Every route
+   * One Stripe subscription per org: a base item (Core or Team) and
+   * add-on items for seats and robots. Every route
    * here but `GET /api/billing`, the developer's robots request and the
    * webhook is owner-only (`ownerTier: true`); a developer answers
    * `403 tier_required`. Requests that change Stripe return what Stripe
@@ -88,8 +89,9 @@ export const billingRoutes: readonly RouteEntry[] = [
       'and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when ' +
       'it already has a subscription, and rule `locked` while it is locked from day 30 of an overdue payment (`overdue`) or by Fleetless ' +
       '(`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial, unless an invoice of ' +
-      'the tier that ended is still open: that is rule `payment_open`, and it must be paid first (`GET /api/billing` lists it). `400 ' +
-      'validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once ' +
+      'the tier that ended is still open: that is rule `payment_open`, and it must be paid first (`GET /api/billing` lists it); and rule ' +
+      `\`not_sold\` for more than ${SELF_SERVICE_ROBOTS_MAX} robots, the included ones counted. ` +
+      'All of these before Stripe is called. Creates the Stripe Customer once ' +
       '(`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner\'s address as the default email) and a Checkout ' +
       'Session with `ui_mode: embedded_page`, the base item\'s Price and one item per add-on with its quantity, Stripe Tax, the ' +
       'business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration(\'checkout\', …)` ' +
@@ -122,7 +124,7 @@ export const billingRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'POST', path: '/api/billing/add-ons/preview', section: 'billing',
-    summary: 'Previews a change of Team\'s add-ons, seats or robot packs: due today, the next invoice and its C.4 display.',
+    summary: 'Previews a change of the add-ons, seats or robots: due today, the next invoice and its C.4 display.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [], query: null, request: addOnsPreviewRequest, response: addOnsPreviewResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
@@ -131,7 +133,9 @@ export const billingRoutes: readonly RouteEntry[] = [
       'More add-ons apply at once and charge the prorated rest of the period (Stripe\'s `invoices.createPreview` with the new quantities ' +
       'and a `proration_date`, `always_invoice`); fewer wait for the period\'s end (`effective: period_end`, no `proration_date`), charge ' +
       'nothing today and credit nothing. More and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with ' +
-      'rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current ' +
+      'rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, ' +
+      `\`not_sold\` for robots added past ${SELF_SERVICE_ROBOTS_MAX} in the org, the included ones counted (fewer are still ordered), ` +
+      '`unchanged` for the current ' +
       'add-ons, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
       'cancellation stands, `payment_open` for more add-ons while an invoice of the org is open and must be paid first (fewer are still ordered), ' +
       'and `locked` while the org is locked or an operator\'s contract end is the end in force. A change that ' +
@@ -144,7 +148,7 @@ export const billingRoutes: readonly RouteEntry[] = [
   },
   {
     method: 'POST', path: '/api/billing/add-ons', section: 'billing',
-    summary: 'Changes Team\'s add-ons, as previewed: more at once, for the prorated difference, fewer at the period end.',
+    summary: 'Changes the add-ons, as previewed: more at once, for the prorated difference, fewer at the period end.',
     audience: 'developer', auth: 'developer', rateLimited: true, ownerTier: true, status: 200,
     params: [], query: null, request: addOnsChangeRequest, response: addOnsChangeResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
@@ -179,10 +183,11 @@ export const billingRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference ' +
+      'Every change of tier or cycle keeps the add-ons as they are: `add_ons` other than the org\'s are a second change, rule ' +
+      '`one_change_at_a_time`. Core → Team and monthly → yearly apply at once and charge the prorated difference ' +
       '(`always_invoice`). Team → Core and yearly → monthly wait for the paid period\'s end (`effective: period_end`, no ' +
-      '`proration_date`), charge nothing today and credit nothing: the move to Core drops the add-ons then, and `turns_off` counts what ' +
-      'goes with them, also when it is billed yearly from then; the switch to monthly keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period\'s end; Core yearly → Team ' +
+      '`proration_date`), charge nothing today and credit nothing; `turns_off` counts what ' +
+      'the move to Core turns off, also when it is billed yearly from then. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period\'s end; Core yearly → Team ' +
       'monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch ' +
       'to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
       'corrected VAT ID lifts it, not a click); a change that waits for its payment is ' +
@@ -191,8 +196,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       '`no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names ' +
       'Core\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
       '`409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org\'s (rule `not_found`), an app user of an app ' +
-      'not kept (`app_not_kept`), an owner among the developers (`owner`), a `keep` where nothing is to be chosen (`not_needed`), and ' +
-      'add-ons on Core.' + YEARLY_UNDONE,
+      'not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`).' + YEARLY_UNDONE,
   },
   {
     method: 'POST', path: '/api/billing/plan', section: 'billing',
@@ -202,7 +206,7 @@ export const billingRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'validation_error', 'target_state_conflict', 'plan_limit', 'rate_limited', 'plan_purchase_closed', 'legal_acceptance_required', ...BILLING_OFF, ...STRIPE],
     transport: 'http',
     notes:
-      'Swaps the base item\'s Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or ' +
+      'Swaps the base item\'s Price and, on a change of cycle, the add-on items\' too (`pending_if_incomplete`, the `operation_key` as idempotency key), or ' +
       'orders Team → Core and yearly → monthly for the period\'s end (`scheduled`), with nothing charged or credited. A move to Core revokes deploy tokens and ' +
       'turns off app OIDC and hosted logos through the plan\'s apply path when the webhook lands at the period\'s end; with `keep`, what ' +
       'was not kept is deleted then. The move is stored first as the org\'s `pending_change` (`reason: downgrade`, its `cycle`, `effective_at: null`), ' +
@@ -258,7 +262,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'sets `cancel_at_period_end: false` at Stripe unless the VAT check\'s end still stands ' +
       '(`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly ' +
       '(`released: switch_to_monthly`). A scheduled move to Core (`released: switch_to_core`, which also drops the stored `keep`) and fewer ' +
-      'add-ons (`released: add_ons_removal`) are released the same way: Team and its add-ons continue. A change that a cancellation ' +
+      'add-ons (`released: add_ons_removal`) are released the same way: the tier and its add-ons continue. A change that a cancellation ' +
       'replaced does not come back when the cancellation is released. No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule ' +
       '`not_scheduled` when neither an order for the period\'s end nor an end of the owner\'s own is there. An order is released also while an ' +
       'end the VAT check set stands (`vat_unconfirmed`), and that end stays: a corrected and verified VAT ID lifts it, not a click. Rule `locked` while an operator\'s contract end is the end in force, and for a cancellation while the org ' +

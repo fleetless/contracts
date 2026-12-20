@@ -4,7 +4,7 @@ import { formatBillingDate, formatEur } from './billing-tax.js'
 import { isoDateTime } from './common.js'
 import { confirmationProof } from './confirmation-proof.js'
 import { legalDocumentReference } from './legal.js'
-import { ADD_ONS, PLANS, addOnQuantities, addOnsAllowed, billingCycle, paidPlanId, type AddOnQuantities } from './plans.js'
+import { PLANS, addOnId, addOnQuantities, billingCycle, paidPlanId, type AddOnQuantities } from './plans.js'
 import { purchaseOperationKey } from './purchase-operation-key.js'
 
 /*
@@ -27,10 +27,10 @@ import { purchaseOperationKey } from './purchase-operation-key.js'
  * What the owner's one click does: `checkout` (buy Core or Team; Stripe's
  * Checkout shows the sentence as its terms consent and owns the button,
  * so a checkout has no `c4Display` of ours), `add_add_ons` and
- * `remove_add_ons` (Team's seats and robot packs; more now, fewer at the
+ * `remove_add_ons` (developer seats and robots; more now, fewer at the
  * period's end), `change_plan` (Core → Team now, Team → Core at the period's
  * end), `change_cycle` (monthly → yearly now, yearly → monthly at the paid
- * year's end) or `cancel` (the tier ends at the period's end).
+ * year's end; a change of tier or cycle keeps the add-ons) or `cancel` (the tier ends at the period's end).
  */
 export const C4_ACTIONS = ['checkout', 'add_add_ons', 'remove_add_ons', 'change_plan', 'change_cycle', 'cancel'] as const
 export type C4Action = (typeof C4_ACTIONS)[number]
@@ -80,7 +80,7 @@ export type C4Values = z.infer<typeof c4Values>
 export const c4CheckoutValues = z.object({
   org: z.string().min(1).meta({ description: 'The organization\'s name, as the sentence writes it.' }),
   plan: paidPlanId.meta({ description: 'The tier bought: Core or Team.' }),
-  add_ons: addOnQuantities.meta({ description: 'Add-ons bought with it; both `0` on Core.' }),
+  add_ons: addOnQuantities.meta({ description: 'Add-ons bought with it.' }),
   cycle: billingCycle.meta({ description: 'Monthly or yearly.' }),
 }).strict()
 export type C4CheckoutValues = z.infer<typeof c4CheckoutValues>
@@ -91,34 +91,29 @@ export type C4CheckoutValues = z.infer<typeof c4CheckoutValues>
  */
 export const CHECKOUT_ACTION_LABEL = 'Subscribe with obligation to pay'
 
-const robotsOf = (packs: number) => packs * ADD_ONS.robot_packs.per_unit
-
-/** `2 developer seats and 10 robots`: what an add-ons change adds or removes. */
-function addOnsCountPhrase(a: AddOnQuantities): string {
+/** `2 developer seats and 1 robot`, or with `more` `2 more developer seats and 1 more robot`; empty without add-ons. */
+function addOnsPhrase(a: AddOnQuantities, more: '' | 'more '): string {
   const parts: string[] = []
-  if (a.seats > 0) parts.push(a.seats === 1 ? '1 developer seat' : `${a.seats} developer seats`)
-  if (a.robot_packs > 0) parts.push(`${robotsOf(a.robot_packs)} robots`)
+  if (a.seats > 0) parts.push(`${a.seats} ${more}developer ${a.seats === 1 ? 'seat' : 'seats'}`)
+  if (a.robots > 0) parts.push(`${a.robots} ${more}${a.robots === 1 ? 'robot' : 'robots'}`)
   return parts.join(' and ')
 }
 
 /**
- * An order in words: `Team with 2 more developer seats and 10 more robots`, or
+ * An order in words: `Team with 2 more developer seats and 3 more robots`, or
  * the tier's name alone without add-ons. The C.4 sentences name the order with
  * it; whatever else names the same order (the order confirmation) calls it
- * too, so both read alike. Throws for an add-on the tier does not sell.
+ * too, so both read alike.
  */
 export function orderPhrase(plan: z.infer<typeof paidPlanId>, a: AddOnQuantities): string {
-  if (!addOnsAllowed(plan, a)) throw new Error(`orderPhrase: ${plan} takes no add-ons`)
-  const parts: string[] = []
-  if (a.seats > 0) parts.push(a.seats === 1 ? '1 more developer seat' : `${a.seats} more developer seats`)
-  if (a.robot_packs > 0) parts.push(`${robotsOf(a.robot_packs)} more robots`)
-  return parts.length === 0 ? PLANS[plan].name : `${PLANS[plan].name} with ${parts.join(' and ')}`
+  const added = addOnsPhrase(a, 'more ')
+  return added === '' ? PLANS[plan].name : `${PLANS[plan].name} with ${added}`
 }
 
 /** `after - before` per add-on when every one grows or stays, else `null`. */
 function addOnsGrowth(before: AddOnQuantities, after: AddOnQuantities): AddOnQuantities | null {
-  const d = { seats: after.seats - before.seats, robot_packs: after.robot_packs - before.robot_packs }
-  return d.seats >= 0 && d.robot_packs >= 0 && d.seats + d.robot_packs > 0 ? d : null
+  const d = { seats: after.seats - before.seats, robots: after.robots - before.robots }
+  return d.seats >= 0 && d.robots >= 0 && d.seats + d.robots > 0 ? d : null
 }
 
 const LEGAL = 'agree to the Terms of Service and the Data Processing Agreement'
@@ -147,13 +142,13 @@ function addOnsWords(action: 'add_add_ons' | 'remove_add_ons', v: C4Values): C4W
   if (action === 'add_add_ons') {
     const added = addOnsGrowth(v.current_add_ons, v.add_ons) ?? c4Fail(action, 'adds at least one add-on and removes none')
     return [
-      `Add ${addOnsCountPhrase(added)} and pay ${due}`,
+      `Add ${addOnsPhrase(added, '')} and pay ${due}`,
       `you order ${ordered} for ${org} as a business from today, ${LEGAL}, and authorise Fleetless to charge ${due} now and ${gross} every ${every} from ${from} ${UNTIL_CHANGED}`,
     ]
   }
   const removed = addOnsGrowth(v.add_ons, v.current_add_ons) ?? c4Fail(action, 'removes at least one add-on and adds none')
   return [
-    `Remove ${addOnsCountPhrase(removed)} at period end`,
+    `Remove ${addOnsPhrase(removed, '')} at period end`,
     `you order ${ordered} for ${org} as a business from ${from}, ${LEGAL}, and authorise Fleetless to charge ${gross} every ${every} from ${from} ${UNTIL_CHANGED}`,
   ]
 }
@@ -168,7 +163,7 @@ function changePlanWords(v: C4Values): C4Words {
   }
   return [
     'Switch to Core at period end',
-    `you order Core, billed every ${every}, for ${org} as a business from ${from}, ${LEGAL}, and authorise Fleetless to charge ${gross} every ${every} from ${from} until you cancel or change the tier. Team's add-ons end on ${from}.${v.over_limit ? ` What you did not keep is deleted on ${from}.` : ''}`,
+    `you order ${ordered}, billed every ${every}, for ${org} as a business from ${from}, ${LEGAL}, and authorise Fleetless to charge ${gross} every ${every} from ${from} ${UNTIL_CHANGED}${v.over_limit ? ` What you did not keep is deleted on ${from}.` : ''}`,
   ]
 }
 
@@ -215,8 +210,8 @@ const c4AtPeriodEnd = (action: C4Action, v: C4Values): boolean =>
  * Fewer add-ons, Team → Core and yearly → monthly are ordered from `from`,
  * the period's end; everything else from today. Throws when the values
  * cannot describe the action: an add-ons change that changes nothing, or adds
- * one add-on and removes another; add-ons on a tier that sells none; an
- * amount due now for a change at the period's end; `over_limit` on anything
+ * one add-on and removes another; a change of tier or cycle that changes the
+ * add-ons too; an amount due now for a change at the period's end; `over_limit` on anything
  * but Team → Core.
  */
 export function c4Declaration(action: 'checkout', v: C4CheckoutValues): C4DeclarationText
@@ -225,11 +220,12 @@ export function c4Declaration(action: C4Action, values: C4Values | C4CheckoutVal
   const text_id = C4_TEXT_IDS[C4_ACTIONS.indexOf(action)]!
   if (action === 'checkout') {
     const c = c4CheckoutValues.parse(values)
-    if (!addOnsAllowed(c.plan, c.add_ons)) c4Fail(action, `${c.plan} takes no add-ons`)
     return { text_id, text: `I order ${orderPhrase(c.plan, c.add_ons)} for ${c.org} as a business and ${LEGAL}.`, action_label: CHECKOUT_ACTION_LABEL }
   }
   const v = values as C4Values
-  if (!addOnsAllowed(v.plan, v.add_ons)) c4Fail(action, `${v.plan} takes no add-ons`)
+  if ((action === 'change_plan' || action === 'change_cycle') && addOnId.options.some((id) => v.add_ons[id] !== v.current_add_ons[id])) {
+    c4Fail(action, 'a change of tier or cycle keeps the add-ons')
+  }
   if (c4AtPeriodEnd(action, v) && v.due_today_gross_cents !== 0) c4Fail(action, 'a change at the period\'s end charges nothing now')
   if (v.over_limit && !(action === 'change_plan' && v.plan === 'core')) c4Fail(action, 'only a move to Core deletes what was not kept')
   const [label, rest] = C4_WORDS[action](v)

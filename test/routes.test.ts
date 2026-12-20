@@ -2310,6 +2310,12 @@ describe('billing through Stripe', () => {
     expect(r('POST /api/billing/resume').notes).toContain('`not_scheduled` when neither an order for the period\'s end nor an end of the owner\'s own is there')
   })
 
+  it('names the most robots by self-service where add-ons are bought, and that a change of tier keeps them', () => {
+    for (const k of ['POST /api/billing/checkout/session', 'POST /api/billing/add-ons/preview']) expect(r(k).notes, k).toMatch(/`not_sold` for [a-z ]+50/)
+    expect(r('POST /api/billing/plan/preview').notes).toContain('Every change of tier or cycle keeps the add-ons as they are')
+    expect(BILLING.map((k) => `${r(k).summary} ${r(k).notes ?? ''}`).join(' ')).not.toMatch(/add-ons on Core|drops the add-ons|robot pack|Team's add-ons/)
+  })
+
   it('a cancellation locks the org at the period\'s end and names until when it is kept', () => {
     for (const k of ['POST /api/billing/cancel/preview', 'POST /api/billing/cancel']) {
       expect(r(k).notes, k).toContain('`kept_until`')
@@ -2358,7 +2364,7 @@ describe('billing through Stripe', () => {
     expect(stripe).toEqual(off.filter((k) => k !== 'POST /api/billing/cancel/preview'))
   })
 
-  it('answers robots_above_plan_max nowhere: a robot pack has no ceiling of its own', () => {
+  it('answers robots_above_plan_max nowhere: the most robots by self-service is rule not_sold', () => {
     expect(ROUTES.filter((x) => (x.errors as readonly string[]).includes('robots_above_plan_max')).map(key)).toEqual([])
   })
 
@@ -2388,7 +2394,7 @@ describe('billing through Stripe', () => {
 
   it('names the conflict rules the cloud answers on the billing routes', () => {
     const rules: Record<string, readonly string[]> = {
-      'POST /api/billing/checkout/session': ['subscription_exists', 'locked', 'payment_open'],
+      'POST /api/billing/checkout/session': ['subscription_exists', 'locked', 'payment_open', 'not_sold'],
       'POST /api/billing/add-ons/preview': ['below_in_use', 'not_sold', 'unchanged', 'no_subscription', 'cancel_scheduled', 'locked', 'payment_open', 'one_change_at_a_time'],
       'POST /api/billing/add-ons': ['preview_stale'],
       'POST /api/billing/plan/preview': ['one_change_at_a_time', 'unchanged', 'locked', 'payment_open', 'no_subscription'],

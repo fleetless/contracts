@@ -7,6 +7,7 @@ import {
   PLANS,
   PLAN_ORDER,
   SELF_HOSTED,
+  SELF_SERVICE_ROBOTS_MAX,
   TRIAL_DAYS,
   TRIAL_PLAN,
   addOnQuantities,
@@ -14,6 +15,7 @@ import {
   limitState,
   limitWayOutFor,
   limitsResponse,
+  meteredLimitKey,
   nextPlanRaising,
   paidPlanId,
   periodNetCents,
@@ -25,6 +27,7 @@ import {
   requiredPlanFor,
   selfHostedEntry,
   addOnCatalogueEntry,
+  withinSelfService,
 } from '../src/plans.js'
 import {
   adminPlanChangeRequest,
@@ -68,16 +71,18 @@ describe('the tier catalogue', () => {
       expect(p.eur_year % 12).toBe(0)
     }
   })
-  it('only Team takes the two add-ons, at one price a unit whichever the cycle', () => {
-    expect(PLANS.team.add_ons).toEqual(['seats', 'robot_packs'])
-    expect(PLANS.core.add_ons).toEqual([])
+  it('Core and Team take the two add-ons, one unit at a time, cheaper billed yearly and a whole figure per month', () => {
+    expect(PLANS.team.add_ons).toEqual(['seats', 'robots'])
+    expect(PLANS.core.add_ons).toEqual(PLANS.team.add_ons)
     expect(PLANS.enterprise.add_ons).toEqual([])
-    for (const id of ['seats', 'robot_packs'] as const) {
-      expect(addOnCatalogueEntry.parse(ADD_ONS[id]).id).toBe(id)
-      expect(ADD_ONS[id].prices.eur_year).toBe(12 * ADD_ONS[id].prices.eur_month)
+    for (const id of ['seats', 'robots'] as const) {
+      expect(addOnCatalogueEntry.parse(ADD_ONS[id])).toMatchObject({ id, limit: id, per_unit: 1 })
+      expect(ADD_ONS[id].prices.eur_year).toBeLessThan(12 * ADD_ONS[id].prices.eur_month)
+      expect(ADD_ONS[id].prices.eur_year % 1200).toBe(0)
     }
-    expect(ADD_ONS.seats).toMatchObject({ limit: 'seats', per_unit: 1 })
-    expect(ADD_ONS.robot_packs).toMatchObject({ limit: 'robots', per_unit: 10 })
+  })
+  it('Core and Team include the same robots and seats, so a change between them keeps every one', () => {
+    for (const key of ['seats', 'robots'] as const) expect(PLANS.core.limits[key], key).toBe(PLANS.team.limits[key])
   })
   it('each tier holds at least what the one below it holds', () => {
     for (const [lower, higher] of [['core', 'team'], ['team', 'enterprise']] as const) {
@@ -102,42 +107,54 @@ describe('the tier catalogue', () => {
     for (const plan of PLAN_ORDER) expect(selfHostedEntry.parse(SELF_HOSTED[plan]).plan).toBe(plan)
     expect(SELF_HOSTED.core).toMatchObject({ licence: false, billed: 'never', seats: null, robots: null, add_ons: [] })
     expect(SELF_HOSTED.core.prices).toEqual({ eur_month: 0, eur_year: 0 })
-    expect(SELF_HOSTED.team).toMatchObject({ licence: true, billed: 'yearly', add_ons: ['seats', 'robot_packs'] })
+    expect(SELF_HOSTED.team).toMatchObject({ licence: true, billed: 'yearly', add_ons: ['seats', 'robots'] })
     expect(SELF_HOSTED.team.prices!.eur_year).toBe(12 * SELF_HOSTED.team.prices!.eur_month)
+    expect(SELF_HOSTED.team).toMatchObject({ seats: PLANS.team.limits.seats, robots: PLANS.team.limits.robots })
     expect(SELF_HOSTED.enterprise).toMatchObject({ licence: true, billed: 'contract', prices: null })
   })
 })
 
 describe('add-ons and the limits they raise', () => {
   it('counts whole units, never below zero', () => {
-    expect(addOnQuantities.safeParse({ seats: 0, robot_packs: 0 }).success).toBe(true)
-    expect(addOnQuantities.safeParse({ seats: -1, robot_packs: 0 }).success).toBe(false)
-    expect(addOnQuantities.safeParse({ seats: 1.5, robot_packs: 0 }).success).toBe(false)
-    expect(addOnQuantities.safeParse({ seats: 1, robot_packs: 0, robots: 10 }).success).toBe(false)
+    expect(addOnQuantities.safeParse({ seats: 0, robots: 0 }).success).toBe(true)
+    expect(addOnQuantities.safeParse({ seats: -1, robots: 0 }).success).toBe(false)
+    expect(addOnQuantities.safeParse({ seats: 1.5, robots: 0 }).success).toBe(false)
+    expect(addOnQuantities.safeParse({ seats: 1, robots: 0, apps: 10 }).success).toBe(false)
   })
   it('only a tier that sells an add-on takes it', () => {
-    expect(addOnsAllowed('team', { seats: 3, robot_packs: 2 })).toBe(true)
-    expect(addOnsAllowed('core', NO_ADD_ONS)).toBe(true)
-    expect(addOnsAllowed('core', { seats: 1, robot_packs: 0 })).toBe(false)
-    expect(addOnsAllowed('enterprise', { seats: 0, robot_packs: 1 })).toBe(false)
+    expect(addOnsAllowed('team', { seats: 3, robots: 2 })).toBe(true)
+    expect(addOnsAllowed('core', { seats: 3, robots: 2 })).toBe(true)
+    expect(addOnsAllowed('enterprise', NO_ADD_ONS)).toBe(true)
+    expect(addOnsAllowed('enterprise', { seats: 0, robots: 1 })).toBe(false)
   })
-  it('a seat adds one seat, a pack ten robots; nothing else moves', () => {
-    const team = PLANS.team.limits
-    expect(planLimitsFor('team', { seats: 2, robot_packs: 1 })).toEqual({ ...team, seats: team.seats! + 2, robots: team.robots! + 10 })
-    expect(planLimitsFor('team')).toEqual(team)
-    expect(planLimitsFor('core')).toEqual(PLANS.core.limits)
+  it('each unit adds one, in Core as in Team; nothing else moves', () => {
+    for (const plan of paidPlanId.options) {
+      const { limits } = PLANS[plan]
+      expect(planLimitsFor(plan, { seats: 2, robots: 3 }), plan).toEqual({ ...limits, seats: limits.seats! + 2, robots: limits.robots! + 3 })
+      expect(planLimitsFor(plan), plan).toEqual(limits)
+    }
     expect(planLimitsFor('enterprise')).toEqual(PLANS.enterprise.limits)
-    expect(() => planLimitsFor('core', { seats: 1, robot_packs: 0 })).toThrow()
+    expect(() => planLimitsFor('enterprise', { seats: 1, robots: 0 })).toThrow()
+  })
+  it('self-service ends at the most robots, the included ones counted; seats have no such number', () => {
+    for (const plan of paidPlanId.options) {
+      const robots = SELF_SERVICE_ROBOTS_MAX - PLANS[plan].limits.robots!
+      expect(withinSelfService(plan, { seats: 0, robots }), plan).toBe(true)
+      expect(withinSelfService(plan, { seats: 0, robots: robots + 1 }), plan).toBe(false)
+      expect(withinSelfService(plan, { seats: 1000, robots: 0 }), plan).toBe(true)
+    }
   })
   it('a period costs the base fee plus every add-on, monthly or yearly', () => {
-    const t = PLANS.team.prices!
     const s = ADD_ONS.seats.prices
-    const r = ADD_ONS.robot_packs.prices
-    expect(periodNetCents('team', 'monthly', { seats: 2, robot_packs: 1 })).toBe(t.eur_month + 2 * s.eur_month + r.eur_month)
-    expect(periodNetCents('team', 'yearly', { seats: 2, robot_packs: 1 })).toBe(t.eur_year + 2 * s.eur_year + r.eur_year)
+    const r = ADD_ONS.robots.prices
+    for (const plan of paidPlanId.options) {
+      const p = PLANS[plan].prices!
+      expect(periodNetCents(plan, 'monthly', { seats: 2, robots: 3 })).toBe(p.eur_month + 2 * s.eur_month + 3 * r.eur_month)
+      expect(periodNetCents(plan, 'yearly', { seats: 2, robots: 3 })).toBe(p.eur_year + 2 * s.eur_year + 3 * r.eur_year)
+    }
     expect(periodNetCents('core', 'monthly')).toBe(PLANS.core.prices!.eur_month)
     expect(periodNetCents('enterprise', 'monthly')).toBeNull()
-    expect(() => periodNetCents('core', 'monthly', { seats: 0, robot_packs: 1 })).toThrow()
+    expect(() => periodNetCents('enterprise', 'monthly', { seats: 0, robots: 1 })).toThrow()
   })
 })
 
@@ -147,7 +164,9 @@ describe('helpers', () => {
     for (const f of ['app_mcp', 'two_factor', 'require_two_factor', 'audit_export'] as const) expect(requiredPlanFor(f), f).toBe('core')
   })
   it('the next tier that raises a limit', () => {
-    expect(nextPlanRaising('core', 'robots')).toBe('team')
+    expect(nextPlanRaising('core', 'app_users')).toBe('team')
+    // Team includes as many robots and seats as Core: no tier one can buy raises them, an add-on does.
+    for (const key of ['robots', 'seats'] as const) expect(nextPlanRaising('core', key), key).toBe('enterprise')
     expect(nextPlanRaising('team', 'robots')).toBe('enterprise')
     expect(nextPlanRaising('enterprise', 'robots')).toBeNull()
     expect(nextPlanRaising('core', 'asset_bytes_per_robot')).toBeNull()
@@ -165,35 +184,55 @@ describe('limits: the 80 % flag and the way out', () => {
     expect(limitState(799, 1000)).toEqual({ percent: 79, near: false, reached: false })
     expect(limitState(12, null)).toEqual({ percent: null, near: false, reached: false })
   })
-  it('see the tiers on Core and the trial; the add-on at Team\'s seats and robots; Enterprise at Team\'s other limits', () => {
-    for (const key of ['seats', 'robots', 'apps', 'app_users', 'live_video_ms_per_month', 'collection_bytes'] as const) {
-      expect(limitWayOutFor('core', key), `core.${key}`).toBe('tier')
-      expect(limitWayOutFor('enterprise', key), `enterprise.${key}`).toBeNull()
+  it('the add-on at the seats and robots of Core and Team; at any other limit Team for Core and Enterprise for Team', () => {
+    const at = (max: number) => ({ trial: false, max })
+    for (const key of ['seats', 'robots'] as const) {
+      for (const plan of paidPlanId.options) expect(limitWayOutFor(plan, key, at(5)), `${plan}.${key}`).toBe('add_on')
     }
-    expect(limitWayOutFor('team', 'seats')).toBe('add_on')
-    expect(limitWayOutFor('team', 'robots')).toBe('add_on')
-    for (const key of ['apps', 'app_users', 'live_video_ms_per_month', 'collection_bytes'] as const) expect(limitWayOutFor('team', key), key).toBe('enterprise')
+    for (const key of ['apps', 'app_users', 'live_video_ms_per_month', 'collection_bytes'] as const) {
+      expect(limitWayOutFor('core', key, at(5)), `core.${key}`).toBe('tier')
+      expect(limitWayOutFor('team', key, at(5)), `team.${key}`).toBe('enterprise')
+    }
+    for (const key of planLimitKey.options) expect(limitWayOutFor('enterprise', key, { trial: false, max: null }), `enterprise.${key}`).toBeNull()
     for (const plan of PLAN_ORDER) {
-      expect(limitWayOutFor(plan, 'history_days')).toBeNull()
-      expect(limitWayOutFor(plan, 'asset_bytes_per_robot')).toBeNull()
+      expect(limitWayOutFor(plan, 'history_days', at(5))).toBeNull()
+      expect(limitWayOutFor(plan, 'asset_bytes_per_robot', at(5))).toBeNull()
     }
+  })
+  it('Enterprise at the most robots by self-service and above it, in both tiers; no other limit has such a number', () => {
+    for (const plan of paidPlanId.options) {
+      const wayOut = (key: 'robots' | 'seats', max: number) => limitWayOutFor(plan, key, { trial: false, max })
+      expect(wayOut('robots', SELF_SERVICE_ROBOTS_MAX - 1), plan).toBe('add_on')
+      expect(wayOut('robots', SELF_SERVICE_ROBOTS_MAX), plan).toBe('enterprise')
+      expect(wayOut('robots', SELF_SERVICE_ROBOTS_MAX + 1), plan).toBe('enterprise')
+      expect(wayOut('seats', SELF_SERVICE_ROBOTS_MAX + 1), plan).toBe('add_on')
+    }
+    expect(limitWayOutFor('core', 'app_users', { trial: false, max: SELF_SERVICE_ROBOTS_MAX })).toBe('tier')
+  })
+  it('a tier at every limit of the trial, which takes no add-ons', () => {
+    for (const key of meteredLimitKey.options) expect(limitWayOutFor('core', key, { trial: true, max: 5 }), key).toBe('tier')
   })
   it('the fixtures at 80 % and 100 % flag what they should', () => {
     const near = billingFixtures.limits.near80.meters
     expect(near.filter((m) => m.near).map((m) => m.key)).toEqual(['app_users', 'live_video_ms_per_month'])
-    expect(near.every((m) => !m.reached && m.way_out === 'tier')).toBe(true)
+    expect(near.filter((m) => m.near).every((m) => !m.reached && m.way_out === 'tier')).toBe(true)
+    const core = billingFixtures.limits.coreReached.meters
+    expect(core.filter((m) => m.reached).map((m) => [m.key, m.way_out])).toEqual([['robots', 'add_on'], ['seats', 'add_on'], ['apps', 'tier']])
+    expect(billingFixtures.limits.trial.meters.every((m) => m.way_out === 'tier')).toBe(true)
+    const most = billingFixtures.limits.selfServiceMax.meters
+    expect(most.filter((m) => m.reached).map((m) => [m.key, m.limit, m.way_out])).toEqual([['robots', 50, 'enterprise'], ['seats', 3, 'add_on']])
     const full = billingFixtures.limits.reached100.meters
     expect(full.filter((m) => m.reached).map((m) => [m.key, m.way_out])).toEqual([['robots', 'add_on'], ['seats', 'add_on'], ['apps', 'enterprise']])
-    expect(billingFixtures.limits.reached100.meters[0]).toMatchObject({ key: 'robots', limit: 35 })
+    expect(billingFixtures.limits.reached100.meters[0]).toMatchObject({ key: 'robots', limit: 8 })
   })
-  it('refuses a meter whose flags do not follow from its numbers, meters out of order, or add-ons on Core', () => {
+  it('refuses a meter whose flags do not follow from its numbers, meters out of order, or add-ons on Enterprise', () => {
     const base = billingFixtures.limits.near80
     const lying = { ...base, meters: base.meters.map((m, i) => (i === 1 ? { ...m, near: false } : m)) }
     expect(limitsResponse.safeParse(lying).success).toBe(false)
     expect(limitsResponse.safeParse({ ...base, meters: [...base.meters].reverse() }).success).toBe(false)
     const byApp = { ...base, meters: base.meters.map((m, i) => (i === 0 ? { ...m, by_app: [] } : m)) }
     expect(limitsResponse.safeParse(byApp).success).toBe(false)
-    expect(limitsResponse.safeParse({ ...base, add_ons: { seats: 1, robot_packs: 0 } }).success).toBe(false)
+    expect(limitsResponse.safeParse({ ...billingFixtures.limits.enterprise, add_ons: { seats: 1, robots: 0 } }).success).toBe(false)
     expect(limitsResponse.safeParse({ ...base, robots_paid: 1 }).success).toBe(false)
   })
 })
@@ -204,9 +243,12 @@ describe("the organization's plan", () => {
     expect(orgPlan.safeParse(team).success).toBe(true)
     expect(orgPlan.safeParse({ ...team, robots_in_use: 3 }).success).toBe(false)
     expect(orgPlan.safeParse({ ...team, cycle: null }).success).toBe(false)
-    expect(orgPlan.safeParse({ ...team, limits: { ...team.limits, robots: 25 } }).success).toBe(false)
-    expect(orgPlan.safeParse({ ...team, limits: { ...team.limits, seats: 10 } }).success).toBe(false)
-    expect(orgPlan.safeParse({ ...billingFixtures.orgPlan.core, add_ons: { seats: 1, robot_packs: 0 } }).success).toBe(false)
+    expect(orgPlan.safeParse({ ...team, limits: { ...team.limits, robots: 5 } }).success).toBe(false)
+    expect(orgPlan.safeParse({ ...team, limits: { ...team.limits, seats: 3 } }).success).toBe(false)
+    const { core, coreAddOns, enterprise } = billingFixtures.orgPlan
+    expect(orgPlan.safeParse(coreAddOns).success).toBe(true)
+    expect(orgPlan.safeParse({ ...coreAddOns, limits: core.limits }).success).toBe(false)
+    expect(orgPlan.safeParse({ ...enterprise, add_ons: { seats: 1, robots: 0 } }).success).toBe(false)
     expect(orgPlan.safeParse({ ...team, billing_status: 'unpaid' }).success).toBe(true)
     expect(orgPlan.safeParse(billingFixtures.orgPlan.overdueLocked).success).toBe(true)
   })
@@ -220,6 +262,8 @@ describe("the organization's plan", () => {
     const trial = billingFixtures.orgPlan.trial
     expect(orgPlan.safeParse(trial).success).toBe(true)
     expect(trial.trial).toEqual({ ends_at: expect.any(String), ended: false })
+    const add_ons = { seats: 1, robots: 0 }
+    expect(orgPlan.safeParse({ ...trial, add_ons, limits: planLimitsFor('core', add_ons) }).success, 'add-ons on the trial').toBe(false)
     expect(orgPlan.safeParse({ ...trial, plan: 'team', limits: planLimitsFor('team'), features: PLANS.team.features }).success).toBe(false)
     expect(orgPlan.safeParse({ ...billingFixtures.orgPlan.core, trial: trial.trial }).success).toBe(false)
     expect(orgPlan.safeParse({ ...trial, trial: { ...trial.trial!, ended: true } }).success).toBe(false)
@@ -281,13 +325,13 @@ describe('the admin request and plan errors', () => {
     expect(adminPlanChangeRequest.safeParse({ plan: 'team', overrides: { asset_bytes_per_robot: null } }).success).toBe(true)
     expect(adminPlanChangeRequest.safeParse({ plan: 'team', overrides: { robots: 40 } }).success).toBe(false)
     expect(adminPlanChangeRequest.safeParse({ plan: 'team', robots: 12 }).success).toBe(false)
-    expect(planOverrides.safeParse({ robot_packs: 2 }).success).toBe(false)
+    expect(planOverrides.safeParse({ extra_robots: 2 }).success).toBe(false)
     expect(adminPlanChangeRequest.safeParse({ plan: 'pro' }).success).toBe(false)
   })
 
   it('plan_limit details carry the tier that lifts the limit and the way out', () => {
-    expect(planLimitDetails.safeParse({ limit: 'robots', used: 5, max: 5, plan: 'core', lifted_by: { plan: 'team' }, way_out: 'tier' }).success).toBe(true)
-    expect(planLimitDetails.safeParse({ limit: 'robots', used: 35, max: 35, plan: 'team', lifted_by: { plan: 'enterprise' }, way_out: 'add_on' }).success).toBe(true)
+    expect(planLimitDetails.safeParse({ limit: 'robots', used: 5, max: 5, plan: 'core', lifted_by: { plan: 'enterprise' }, way_out: 'add_on' }).success).toBe(true)
+    expect(planLimitDetails.safeParse({ limit: 'robots', used: 8, max: 8, plan: 'team', lifted_by: { plan: 'enterprise' }, way_out: 'add_on' }).success).toBe(true)
     expect(planLimitDetails.safeParse({ limit: 'robots', used: 1, max: 1, plan: 'core', lifted_by: { plan: 'team' }, way_out: 'upgrade_pro' }).success).toBe(false)
     expect(planLimitDetails.safeParse({ limit: 'robots', used: 1, max: 1, plan: 'core', lifted_by: { plan: 'team' }, way_out: 'add_robot' }).success).toBe(false)
     expect(planLimitDetails.safeParse({ limit: 'history_days', used: 1, max: 1, plan: 'core', lifted_by: { plan: 'team' }, way_out: null }).success).toBe(false)

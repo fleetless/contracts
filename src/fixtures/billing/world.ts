@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * The world every billing fixture is set in. Northwind Robotics is on Team, monthly,
- * with 2 more developer seats and one robot pack (10 more robots): 798 € a
- * month net. The period runs from Dec 2, 2026 to Jan 2, 2027; today is
+ * with 2 more developer seats and 3 more robots: 341 € a month net. The period runs from Dec 2, 2026 to Jan 2, 2027; today is
  * Dec 18, 2026, 15 of 31 days left. Every id, key and URL is made up and
  * obviously so: none of them names a real Stripe object.
  */
@@ -48,8 +47,8 @@ export const PAYMENT_METHOD_EXPIRY = { month: 8, year: 2028 }
 export const INVOICE_EMAIL = 'billing@northwind-robotics.example'
 export const VAT_ID_BE = 'BE0123456789'
 
-/** Northwind Robotics' add-ons: 2 more developer seats and one pack of 10 robots. */
-export const ADD_ONS_NOW = { seats: 2, robot_packs: 1 } as const
+/** Northwind Robotics' add-ons: 2 more developer seats and 3 more robots. */
+export const ADD_ONS_NOW = { seats: 2, robots: 3 } as const
 
 /** Northwind Robotics' trial ends at midnight in Berlin on Jan 4, 2027: its last day is Jan 3. */
 export const TRIAL_ENDS_AT = '2027-01-03T23:00:00Z'
@@ -60,8 +59,8 @@ export const TRIAL_ENDS_AT = '2027-01-03T23:00:00Z'
  */
 export const OVERDUE_SINCE = PERIOD_END
 export const OVERDUE_INVOICE = 'FL-2027-0003'
-/** 798 € net and 19 % VAT: 949,62 €. */
-export const OVERDUE_AMOUNT_CENTS = 94962
+/** 341 € net and 19 % VAT: 405,79 €. */
+export const OVERDUE_AMOUNT_CENTS = 40579
 export const OVERDUE_CONSOLE_LOCK_AT = '2027-01-11T23:00:00Z'
 export const OVERDUE_LOCK_AT = '2027-01-31T23:00:00Z'
 /** Team ends at the period's end (a cancellation, or the VAT ID deadline), on Jan 2: kept until then, the end of Feb 1 in Berlin. */

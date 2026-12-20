@@ -6,7 +6,7 @@
       "type": "string",
       "enum": [
         "seats",
-        "robot_packs"
+        "robots"
       ],
       "description": "The add-on."
     },

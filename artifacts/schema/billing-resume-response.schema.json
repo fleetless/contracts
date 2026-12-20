@@ -10,7 +10,7 @@
         "switch_to_core",
         "add_ons_removal"
       ],
-      "description": "`cancellation`: the tier continues past the period's end. `switch_to_monthly`: the subscription stays yearly. `switch_to_core`: Team and its add-ons continue, and nothing is deleted. `add_ons_removal`: the add-ons stay."
+      "description": "`cancellation`: the tier continues past the period's end. `switch_to_monthly`: the subscription stays yearly. `switch_to_core`: Team continues, and nothing is deleted. `add_ons_removal`: the add-ons stay."
     }
   },
   "required": [

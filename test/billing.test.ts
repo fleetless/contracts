@@ -155,7 +155,7 @@ describe('a C.4 display', () => {
 
 describe('the checkout\'s C.4 values', () => {
   it('checkout is written from org, tier, add-ons and cycle only', () => {
-    const checkout = { org: ORG, plan: 'team', add_ons: { seats: 0, robot_packs: 3 }, cycle: 'yearly' }
+    const checkout = { org: ORG, plan: 'team', add_ons: { seats: 0, robots: 3 }, cycle: 'yearly' }
     expect(c4CheckoutValues.safeParse(checkout).success).toBe(true)
     expect(c4CheckoutValues.safeParse({ ...checkout, due_today_gross_cents: 0 }).success).toBe(false)
     expect(c4CheckoutValues.safeParse({ ...checkout, from: '2027-01-02' }).success).toBe(false)
@@ -166,23 +166,23 @@ describe('the checkout\'s C.4 values', () => {
 
 describe('a subscription is a base item and add-on items', () => {
   it('lists the base item first, then each add-on above zero', () => {
-    expect(subscriptionItemsOf('team', { seats: 2, robot_packs: 1 })).toEqual([
-      { kind: 'base', plan: 'team', quantity: 1 }, { kind: 'add_on', add_on: 'seats', quantity: 2 }, { kind: 'add_on', add_on: 'robot_packs', quantity: 1 },
+    expect(subscriptionItemsOf('core', { seats: 2, robots: 1 })).toEqual([
+      { kind: 'base', plan: 'core', quantity: 1 }, { kind: 'add_on', add_on: 'seats', quantity: 2 }, { kind: 'add_on', add_on: 'robots', quantity: 1 },
     ])
-    expect(subscriptionItemsOf('team', { seats: 0, robot_packs: 3 })).toEqual([{ kind: 'base', plan: 'team', quantity: 1 }, { kind: 'add_on', add_on: 'robot_packs', quantity: 3 }])
-    expect(subscriptionItemsOf('core', { seats: 0, robot_packs: 0 })).toEqual([{ kind: 'base', plan: 'core', quantity: 1 }])
+    expect(subscriptionItemsOf('team', { seats: 0, robots: 3 })).toEqual([{ kind: 'base', plan: 'team', quantity: 1 }, { kind: 'add_on', add_on: 'robots', quantity: 3 }])
+    expect(subscriptionItemsOf('core', { seats: 0, robots: 0 })).toEqual([{ kind: 'base', plan: 'core', quantity: 1 }])
   })
   it('a base item is one of a sold tier; an add-on counts at least one unit', () => {
     expect(subscriptionItem.safeParse({ kind: 'base', plan: 'team', quantity: 2 }).success).toBe(false)
     expect(subscriptionItem.safeParse({ kind: 'base', plan: 'enterprise', quantity: 1 }).success).toBe(false)
     expect(subscriptionItem.safeParse({ kind: 'add_on', add_on: 'seats', quantity: 0 }).success).toBe(false)
-    expect(subscriptionItem.safeParse({ kind: 'add_on', add_on: 'robots', quantity: 1 }).success).toBe(false)
+    expect(subscriptionItem.safeParse({ kind: 'add_on', add_on: 'apps', quantity: 1 }).success).toBe(false)
   })
   it('the billing view lists the items and what each costs a period', () => {
     expect(f.view.team.items).toEqual([
-      { item: { kind: 'base', plan: 'team', quantity: 1 }, net_cents: 59800 },
-      { item: { kind: 'add_on', add_on: 'seats', quantity: 2 }, net_cents: 10000 },
-      { item: { kind: 'add_on', add_on: 'robot_packs', quantity: 1 }, net_cents: 10000 },
+      { item: { kind: 'base', plan: 'team', quantity: 1 }, net_cents: 20900 },
+      { item: { kind: 'add_on', add_on: 'seats', quantity: 2 }, net_cents: 6600 },
+      { item: { kind: 'add_on', add_on: 'robots', quantity: 3 }, net_cents: 6600 },
     ])
     expect(billingView.safeParse({ ...f.view.team, items: [...f.view.team.items].reverse() }).success).toBe(false)
     expect(billingView.safeParse({ ...f.view.team, items: f.view.team.items.slice(0, 2) }).success).toBe(false)
@@ -195,7 +195,7 @@ describe('the checkout session', () => {
     expect(checkoutSessionRequest.safeParse(f.checkout.request).success).toBe(true)
     expect(checkoutSessionRequest.safeParse(f.checkout.requestCore).success).toBe(true)
     expect(checkoutSessionRequest.safeParse({ ...f.checkout.request, plan: 'enterprise' }).success).toBe(false)
-    expect(checkoutSessionRequest.safeParse({ ...f.checkout.requestCore, add_ons: { seats: 1, robot_packs: 0 } }).success).toBe(false)
+    expect(checkoutSessionRequest.safeParse({ ...f.checkout.requestCore, add_ons: { seats: 1, robots: 2 } }).success).toBe(true)
     expect(checkoutSessionRequest.safeParse({ ...f.checkout.request, robots: 4 }).success).toBe(false)
     expect(checkoutSessionRequest.safeParse({ ...f.checkout.request, operation_key: undefined }).success).toBe(false)
     expect(checkoutSessionRequest.safeParse({ ...f.checkout.request, country: 'DE' }).success).toBe(false)
@@ -211,8 +211,8 @@ describe('the checkout session', () => {
 
 describe('add-ons: preview and change', () => {
   it('requests the add-ons after the change', () => {
-    expect(addOnsPreviewRequest.safeParse({ add_ons: { seats: 4, robot_packs: 0 }, operation_key: f.world.OPERATION_KEY }).success).toBe(true)
-    expect(addOnsPreviewRequest.safeParse({ add_ons: { seats: -1, robot_packs: 0 }, operation_key: f.world.OPERATION_KEY }).success).toBe(false)
+    expect(addOnsPreviewRequest.safeParse({ add_ons: { seats: 4, robots: 0 }, operation_key: f.world.OPERATION_KEY }).success).toBe(true)
+    expect(addOnsPreviewRequest.safeParse({ add_ons: { seats: -1, robots: 0 }, operation_key: f.world.OPERATION_KEY }).success).toBe(false)
     expect(addOnsPreviewRequest.safeParse({ quantity: 4, operation_key: f.world.OPERATION_KEY }).success).toBe(false)
     expect(addOnsChangeRequest.safeParse({ ...f.addOns.changeRequest, confirmation_proof: undefined }).success).toBe(false)
     expect(addOnsChangeRequest.safeParse({ ...f.addOns.changeRequest, proration_date: undefined }).success).toBe(false)
@@ -220,7 +220,7 @@ describe('add-ons: preview and change', () => {
   it('a preview names the action its direction is, one direction at a time, and fewer charge nothing today', () => {
     const add = f.addOns.previewAddDe
     expect(addOnsPreviewResponse.safeParse({ ...add, add_ons: add.current_add_ons }).success).toBe(false)
-    expect(addOnsPreviewResponse.safeParse({ ...add, add_ons: { seats: 1, robot_packs: 2 } }).success).toBe(false)
+    expect(addOnsPreviewResponse.safeParse({ ...add, add_ons: { seats: 1, robots: 4 } }).success).toBe(false)
     expect(addOnsPreviewResponse.safeParse({ ...add, display: f.addOns.previewRemove.display }).success).toBe(false)
     expect(addOnsPreviewResponse.safeParse({ ...f.addOns.previewRemove, due_today: add.due_today }).success).toBe(false)
     expect(addOnsPreviewResponse.safeParse({ ...add, plan: 'core' }).success).toBe(false)
@@ -240,7 +240,7 @@ describe('add-ons: preview and change', () => {
     const flipped = { ...yearly, due_today: { ...yearly.due_today, lines: yearly.due_today.lines.map((l) => ({ ...l, net_cents: Math.abs(l.net_cents) })) } }
     expect(planPreviewResponse.safeParse(flipped).success).toBe(false)
   })
-  it('the amounts add up: one pack for 15 of 31 days, then 898 € a month', () => {
+  it('the amounts add up: one robot for 15 of 31 days, then 363 € a month', () => {
     const add = f.addOns.previewAddDe
     expect(add.due_today.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(add.due_today.net_cents)
     expect(add.next_invoice.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(add.monthly.net_cents)
@@ -280,15 +280,21 @@ describe('tier and cycle: preview and change', () => {
     expect(planPreviewResponse.safeParse({ ...fits, over_limit: down.over_limit }).success).toBe(false)
   })
   it('names the yearly saving for monthly → yearly only', () => {
-    expect(f.plan.previewYearly.yearly_saving_net_cents).toBe(132000)
+    expect(f.plan.previewYearly.yearly_saving_net_cents).toBe(38400)
     expect(planPreviewResponse.safeParse({ ...f.plan.previewUpgrade, yearly_saving_net_cents: 0 }).success).toBe(false)
   })
   it('lists over-limit keys but never live video', () => {
     expect(planPreviewResponse.safeParse({ ...f.plan.previewDowngrade, over_limit: ['live_video_ms_per_month'] }).success).toBe(false)
   })
-  it('a cycle change keeps the add-ons; Core takes none', () => {
-    expect(planPreviewResponse.safeParse({ ...f.plan.previewYearly, add_ons: { seats: 0, robot_packs: 1 } }).success).toBe(false)
-    expect(planPreviewResponse.safeParse({ ...f.plan.previewDowngrade, add_ons: { seats: 1, robot_packs: 0 } }).success).toBe(false)
+  it('a change of tier or cycle keeps the add-ons, up and down', () => {
+    const { previewYearly, previewMonthly, previewUpgrade, previewDowngrade, previewYearlyToCore } = f.plan
+    for (const preview of [previewYearly, previewMonthly, previewUpgrade, previewDowngrade, previewYearlyToCore]) {
+      expect(preview.add_ons).toEqual(preview.current_add_ons)
+      for (const add_ons of [{ seats: 0, robots: 0 }, { seats: 2, robots: 2 }, { seats: 3, robots: 3 }]) {
+        const result = planPreviewResponse.safeParse({ ...preview, add_ons })
+        expect(result.error?.issues.map((i) => i.message)).toContain('A change of tier or cycle keeps the add-ons: a change of add-ons is its own preview.')
+      }
+    }
   })
   it('takes Team yearly → Core monthly as one change, at the paid year\'s end', () => {
     const preview = f.plan.previewYearlyToCore
@@ -297,15 +303,14 @@ describe('tier and cycle: preview and change', () => {
   })
   it('refuses Core yearly → Team monthly (one_change_at_a_time); Core → Team applies at once', () => {
     const monthly = f.plan.previewMonthly
-    const combined = {
-      ...monthly, current_plan: 'core', current_add_ons: { seats: 0, robot_packs: 0 },
-      display: fixtureDisplay('change_plan', { ...monthly.display.values, current_add_ons: { seats: 0, robot_packs: 0 } }),
-    }
-    expect(planPreviewResponse.safeParse(combined).success).toBe(false)
+    const combined = { ...monthly, current_plan: 'core', display: fixtureDisplay('change_plan', { ...monthly.display.values }) }
+    expect(planPreviewResponse.safeParse(combined).error?.issues.map((i) => i.path)).toEqual([['cycle']])
     expect(billingConflictRule.options).toContain('one_change_at_a_time')
-    expect(f.plan.previewUpgrade).toMatchObject({ current_plan: 'core', plan: 'team', effective: 'now', add_ons: { seats: 2, robot_packs: 1 } })
+    expect(f.plan.previewUpgrade).toMatchObject({ current_plan: 'core', plan: 'team', effective: 'now', add_ons: { seats: 2, robots: 3 } })
   })
-  it('the upgrade preview is the Core world: the difference for 15 days, 402,49 € today', () => {
+  it('the upgrade preview is Core with add-ons: the difference of the base fees for 15 days, 63,34 € today', () => {
+    expect(f.plan.previewUpgrade.due_today.lines.map((l) => l.item.kind)).toEqual(['base', 'base'])
+    expect(f.plan.previewUpgrade.due_today.gross_cents).toBe(6334)
     expect(f.plan.previewUpgrade.due_today.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(f.plan.previewUpgrade.due_today.net_cents)
     expect(f.plan.previewYearly.due_today.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(f.plan.previewYearly.due_today.net_cents)
     expect(f.plan.previewDowngrade.next_invoice.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(f.plan.previewDowngrade.next_invoice.net_cents)
@@ -329,6 +334,20 @@ describe('cancel and resume', () => {
   })
 })
 
+describe('the billing view of Core with add-ons', () => {
+  const { core, coreAddOns, planScheduled, addOnsScheduled } = f.view
+  it('lists them after the base fee, each at its price, and names what yearly billing saves', () => {
+    expect(coreAddOns.items.map((i) => i.net_cents)).toEqual([9900, 6600, 6600])
+    expect(coreAddOns.yearly_saving_net_cents).toBe(26400)
+  })
+  it('can have fewer add-ons scheduled, like Team, but no move to Core', () => {
+    const shows = (view: object, banners: object) => billingView.safeParse({ ...view, banners }).success
+    expect(shows(coreAddOns, addOnsScheduled.banners)).toBe(true)
+    expect(shows(core, addOnsScheduled.banners)).toBe(false)
+    expect(shows(coreAddOns, planScheduled.banners)).toBe(false)
+  })
+})
+
 describe('the billing view', () => {
   it('a cycle and a period end exist exactly while a subscription does', () => {
     expect(billingView.safeParse({ ...f.view.trial, cycle: 'monthly' }).success).toBe(false)
@@ -340,18 +359,18 @@ describe('the billing view', () => {
     expect(billingView.safeParse({ ...f.view.trial, status: 'checkout_processing' }).success).toBe(false)
   })
   it('names the invoice Keep Team would bring, exactly while a cancellation is scheduled', () => {
-    expect(f.view.cancelScheduled.next_invoice_if_kept).toEqual({ at: f.world.PERIOD_END, amounts: { net_cents: 79800, vat_cents: 15162, gross_cents: 94962 } })
+    expect(f.view.cancelScheduled.next_invoice_if_kept).toEqual({ at: f.world.PERIOD_END, amounts: { net_cents: 34100, vat_cents: 6479, gross_cents: 40579 } })
     expect(billingView.safeParse({ ...f.view.team, next_invoice_if_kept: f.view.team.next_invoice }).success).toBe(false)
     expect(billingView.safeParse({ ...f.view.cancelScheduled, next_invoice_if_kept: null }).success).toBe(true)
   })
   it('names the yearly saving while billed monthly', () => {
-    expect(f.view.team.yearly_saving_net_cents).toBe(132000)
+    expect(f.view.team.yearly_saving_net_cents).toBe(38400)
     expect(billingView.safeParse({ ...f.view.cycleScheduled, yearly_saving_net_cents: 1 }).success).toBe(false)
   })
   it('says that a change was taken back, why, and what its debit was', () => {
     const { changeTakenBack } = f.view
     const [banner] = changeTakenBack.banners
-    expect(banner).toEqual({ kind: 'change_taken_back', reason: 'debit_failed', amount_cents: 3263, changed_at: '2026-12-15T10:00:00Z' })
+    expect(banner).toEqual({ kind: 'change_taken_back', reason: 'debit_failed', amount_cents: 2154, changed_at: '2026-12-15T10:00:00Z' })
     expect(changeTakenBack.add_ons).toEqual(f.view.team.add_ons)
     const withBanner = (patch: object) => billingView.safeParse({ ...changeTakenBack, banners: [{ ...banner, ...patch }] }).success
     expect(withBanner({ reason: 'debit_returned' })).toBe(true)
@@ -364,10 +383,10 @@ describe('the billing view', () => {
       expect(billingView.safeParse({ ...cancelScheduled, banners: [...cancelScheduled.banners, ...other.banners] }).success).toBe(false)
     }
     expect(billingView.safeParse({ ...planScheduled, banners: [...planScheduled.banners, ...addOnsScheduled.banners] }).success).toBe(false)
-    // A scheduled move to Core or fewer add-ons belong to Team, and their banners name no amount.
+    // A scheduled move to Core belongs to Team, and the banners name no amount.
     expect(billingView.safeParse({ ...f.view.core, banners: planScheduled.banners }).success).toBe(false)
     expect(planScheduled.banners).toEqual([{ kind: 'plan_scheduled', plan: 'core', cycle: 'monthly', from: f.world.PERIOD_END }])
-    expect(addOnsScheduled.banners).toEqual([{ kind: 'add_ons_scheduled', add_ons: { seats: 1, robot_packs: 1 }, from: f.world.PERIOD_END }])
+    expect(addOnsScheduled.banners).toEqual([{ kind: 'add_ons_scheduled', add_ons: { seats: 1, robots: 3 }, from: f.world.PERIOD_END }])
     expect(billingView.safeParse({ ...f.view.cancelScheduled, banners: [] }).success).toBe(false)
   })
   it('shows the card\'s expiry next to its label', () => {
@@ -375,19 +394,20 @@ describe('the billing view', () => {
     expect(billingView.safeParse({ ...f.view.trial, payment_method_expiry: { month: 8, year: 2028 } }).success).toBe(false)
     expect(billingView.safeParse({ ...f.view.team, payment_method_expiry: { month: 13, year: 2028 } }).success).toBe(false)
   })
-  it('carries add-ons, never robots paid; Core takes none', () => {
+  it('carries add-ons with a subscription only, and never robots paid', () => {
     expect(billingView.safeParse({ ...f.view.team, robots_paid: 4 }).success).toBe(false)
-    expect(billingView.safeParse({ ...f.view.core, add_ons: { seats: 1, robot_packs: 0 } }).success).toBe(false)
+    for (const view of [f.view.trial, f.view.planEnded, f.view.enterprise]) expect(billingView.safeParse({ ...view, add_ons: { seats: 1, robots: 0 } }).success, view.plan).toBe(false)
     expect(limitsResponse.safeParse({ ...f.limits.reached100, robots_paid: 4 }).success).toBe(false)
   })
   it('describes each invoice line, and maps any other billing reason to other', () => {
-    expect(f.view.team.invoices.map((i) => i.description)).toEqual(['Team, 2 more developer seats and 10 more robots', '10 robots added', 'Team, 2 more developer seats'])
+    expect(f.view.team.invoices.map((i) => i.description)).toEqual(['Team, 2 more developer seats and 3 more robots', '3 robots added', 'Team, 2 more developer seats'])
     const invoice = f.view.team.invoices[0]!
     expect(billingInvoice.safeParse({ ...invoice, reason: 'other' }).success).toBe(true)
     expect(billingInvoice.safeParse({ ...invoice, reason: 'subscription_threshold' }).success).toBe(false)
     expect(billingInvoice.safeParse({ ...invoice, description: '' }).success).toBe(false)
     expect(billingInvoice.safeParse({ ...invoice, add_ons: null }).success).toBe(false)
-    expect(billingInvoice.safeParse({ ...invoice, plan: 'core' }).success).toBe(false)
+    expect(billingInvoice.safeParse({ ...invoice, plan: 'core' }).success).toBe(true)
+    expect(billingInvoice.safeParse({ ...invoice, plan: 'enterprise' }).success).toBe(false)
     expect(billingInvoice.safeParse({ ...invoice, plan: null, add_ons: null }).success).toBe(true)
   })
   it('the banners of each state', () => {
@@ -435,7 +455,7 @@ describe('the lock and how long the org is kept', () => {
   it('an end the VAT check set is not the owner\'s cancellation', () => {
     const vat = f.view.vatUnconfirmed
     expect(vat).toMatchObject({ cancel_at_period_end: false, next_invoice_if_kept: null })
-    expect(vat.next_invoice).toEqual({ at: f.world.PERIOD_END, amounts: { net_cents: 79800, vat_cents: 0, gross_cents: 79800 } })
+    expect(vat.next_invoice).toEqual({ at: f.world.PERIOD_END, amounts: { net_cents: 34100, vat_cents: 0, gross_cents: 34100 } })
     const asCancelled = { ...vat, cancel_at_period_end: true, next_invoice: null }
     expect(billingView.safeParse(asCancelled).success).toBe(false)
     const banner = vat.banners[0]!

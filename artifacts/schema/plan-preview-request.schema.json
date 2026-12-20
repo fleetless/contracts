@@ -27,19 +27,19 @@
           "maximum": 9007199254740991,
           "description": "Developer seats added, one each."
         },
-        "robot_packs": {
+        "robots": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Robot packs added, ten robots each."
+          "description": "Robots added, one each."
         }
       },
       "required": [
         "seats",
-        "robot_packs"
+        "robots"
       ],
       "additionalProperties": false,
-      "description": "The add-ons after the change: both `0` on Core; on a cycle change, the ones the org has."
+      "description": "The add-ons after the change: the ones the org has, which a change of tier or cycle keeps. A change of add-ons is its own preview."
     },
     "operation_key": {
       "type": "string",

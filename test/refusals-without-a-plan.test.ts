@@ -20,7 +20,7 @@ import { assetPlanLimitDetails2240, planLimitDetails2240, planRequiredDetails224
 
 /** Every `plan_limit` a cloud builds from the catalogue: each tier, each limit that refuses. */
 const limitRefusals = PLAN_ORDER.flatMap((plan) => planLimitKey.exclude(['history_days']).options.map((limit) => ({
-  limit, used: 4, max: 4, plan, lifted_by: { plan: nextPlanRaising(plan, limit) }, way_out: limitWayOutFor(plan, limit),
+  limit, used: 4, max: 4, plan, lifted_by: { plan: nextPlanRaising(plan, limit) }, way_out: limitWayOutFor(plan, limit, { trial: false, max: 4 }),
 })))
 const requiredRefusals = PLAN_ORDER.flatMap((plan) => planFeature.options.map((feature) => ({ feature, plan, required_plan: requiredPlanFor(feature) })))
 const asset = { store_bytes: 1000, used_bytes: 900, size_bytes: 200 }
@@ -50,7 +50,7 @@ describe('a refusal of 25.0.0 between a server and a client on different version
     const old = { limit: 'robots', used: 1, max: 1, plan: 'basic', lifted_by: { plan: 'plus' }, way_out: 'upgrade_pro' }
     expect(planLimitDetails2240.safeParse(old).success).toBe(true)
     expect(planLimitDetails.safeParse(old).success).toBe(false)
-    expect(planLimitDetails.safeParse({ ...old, plan: 'core', lifted_by: { plan: 'team' } }).success).toBe(false)
+    expect(planLimitDetails.safeParse({ ...old, plan: 'core', lifted_by: { plan: 'enterprise' } }).success).toBe(false)
   })
 })
 

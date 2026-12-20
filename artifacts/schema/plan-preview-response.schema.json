@@ -27,16 +27,16 @@
           "maximum": 9007199254740991,
           "description": "Developer seats added, one each."
         },
-        "robot_packs": {
+        "robots": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Robot packs added, ten robots each."
+          "description": "Robots added, one each."
         }
       },
       "required": [
         "seats",
-        "robot_packs"
+        "robots"
       ],
       "additionalProperties": false,
       "description": "The add-ons now."
@@ -66,19 +66,19 @@
           "maximum": 9007199254740991,
           "description": "Developer seats added, one each."
         },
-        "robot_packs": {
+        "robots": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Robot packs added, ten robots each."
+          "description": "Robots added, one each."
         }
       },
       "required": [
         "seats",
-        "robot_packs"
+        "robots"
       ],
       "additionalProperties": false,
-      "description": "The add-ons after the change."
+      "description": "The add-ons after the change: the same as `current_add_ons`."
     },
     "effective": {
       "type": "string",
@@ -180,21 +180,21 @@
                       "kind": {
                         "type": "string",
                         "const": "add_on",
-                        "description": "An add-on, on Team only."
+                        "description": "An add-on."
                       },
                       "add_on": {
                         "type": "string",
                         "enum": [
                           "seats",
-                          "robot_packs"
+                          "robots"
                         ],
-                        "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                        "description": "`seats` (developer seats) or `robots`."
                       },
                       "quantity": {
                         "type": "integer",
                         "exclusiveMinimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "How many: seats, or packs of ten robots."
+                        "description": "How many seats or robots."
                       }
                     },
                     "required": [
@@ -349,21 +349,21 @@
                       "kind": {
                         "type": "string",
                         "const": "add_on",
-                        "description": "An add-on, on Team only."
+                        "description": "An add-on."
                       },
                       "add_on": {
                         "type": "string",
                         "enum": [
                           "seats",
-                          "robot_packs"
+                          "robots"
                         ],
-                        "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                        "description": "`seats` (developer seats) or `robots`."
                       },
                       "quantity": {
                         "type": "integer",
                         "exclusiveMinimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "How many: seats, or packs of ten robots."
+                        "description": "How many seats or robots."
                       }
                     },
                     "required": [
@@ -583,16 +583,16 @@
                   "maximum": 9007199254740991,
                   "description": "Developer seats added, one each."
                 },
-                "robot_packs": {
+                "robots": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991,
-                  "description": "Robot packs added, ten robots each."
+                  "description": "Robots added, one each."
                 }
               },
               "required": [
                 "seats",
-                "robot_packs"
+                "robots"
               ],
               "additionalProperties": false,
               "description": "Add-ons after the click."
@@ -606,16 +606,16 @@
                   "maximum": 9007199254740991,
                   "description": "Developer seats added, one each."
                 },
-                "robot_packs": {
+                "robots": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991,
-                  "description": "Robot packs added, ten robots each."
+                  "description": "Robots added, one each."
                 }
               },
               "required": [
                 "seats",
-                "robot_packs"
+                "robots"
               ],
               "additionalProperties": false,
               "description": "Add-ons before the click."

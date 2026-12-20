@@ -25,7 +25,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "The limit. For `robots` and `seats` on Team, the tier's with the add-ons on top; for `asset_bytes_per_robot`, the org's whole pool: robots × the tier's bytes per robot."
+      "description": "The limit. For `robots` and `seats`, the tier's with the add-ons on top; for `asset_bytes_per_robot`, the org's whole pool: robots × the tier's bytes per robot."
     },
     "max_from": {
       "description": "From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period's end. Absent where `max` holds now, as for live video, which keeps Team's limit until Core holds.",
@@ -81,7 +81,7 @@
           "type": "null"
         }
       ],
-      "description": "What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team's seats and robots, `enterprise` at Team's other limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back."
+      "description": "What the console offers an owner: `add_on` at the seats and robots of Core and Team, `tier` at Core's other limits and on the trial, `enterprise` at Team's other limits and at 50 robots,  `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back."
     }
   },
   "required": [
