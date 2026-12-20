@@ -89,7 +89,7 @@ function orgPlanOf(plan: PlanId, addOns: AddOnQuantities, over: Partial<OrgPlan>
 export const orgPlanTrial = orgPlanOf('core', NO_ADD_ONS, {
   usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: MONTH_END, trial: { ends_at: TRIAL_ENDS_AT, ended: false },
 })
-/** The trial ended on Jan 3 without a tier: locked, kept until Feb 2. */
+/** The trial ended on Jan 3 without a tier: locked, kept until Feb 3. */
 export const orgPlanTrialEnded = orgPlanOf('core', NO_ADD_ONS, {
   usage: usage({}), cycle: null, billing_status: 'none', period_ends_at: '2027-02-01T00:00:00Z', trial: { ends_at: TRIAL_ENDS_AT, ended: true },
   lock: { reason: 'trial_ended', since: TRIAL_ENDS_AT, kept_until: TRIAL_KEPT_UNTIL },
@@ -347,7 +347,7 @@ export const billingViewPlanEnded: BillingView = {
   banners: [{ kind: 'locked_plan_ended', plan: 'team', ended_at: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL }],
 }
 
-/** The trial ended on Jan 3 without a tier: locked, kept until Feb 2. */
+/** The trial ended on Jan 3 without a tier: locked, kept until Feb 3. */
 export const billingViewTrialEnded: BillingView = {
   ...billingViewTrial,
   banners: [{ kind: 'locked_trial_ended', ended_at: TRIAL_ENDS_AT, kept_until: TRIAL_KEPT_UNTIL }],
