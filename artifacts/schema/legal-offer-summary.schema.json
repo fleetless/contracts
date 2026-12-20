@@ -209,8 +209,11 @@
           "type": "string",
           "enum": [
             "core",
-            "team"
-          ]
+            "team",
+            "plus",
+            "pro"
+          ],
+          "description": "The tier offered: Core or Team. An offer stored before the tiers names `plus` or `pro`; a new one never does."
         },
         "cycle": {
           "type": "string",
