@@ -1153,6 +1153,7 @@ export {
   c4CheckoutValues,
   CHECKOUT_ACTION_LABEL,
   c4Declaration,
+  orderPhrase,
   c4DeclarationShape,
   c4Display,
   purchaseOperationKey,

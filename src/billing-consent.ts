@@ -101,8 +101,14 @@ function addOnsCountPhrase(a: AddOnQuantities): string {
   return parts.join(' and ')
 }
 
-/** `Team with 2 more developer seats and 10 more robots`, or the tier's name alone without add-ons. */
-function orderPhrase(plan: z.infer<typeof paidPlanId>, a: AddOnQuantities): string {
+/**
+ * An order in words: `Team with 2 more developer seats and 10 more robots`, or
+ * the tier's name alone without add-ons. The C.4 sentences name the order with
+ * it; whatever else names the same order (the order confirmation) calls it
+ * too, so both read alike. Throws for an add-on the tier does not sell.
+ */
+export function orderPhrase(plan: z.infer<typeof paidPlanId>, a: AddOnQuantities): string {
+  if (!addOnsAllowed(plan, a)) throw new Error(`orderPhrase: ${plan} takes no add-ons`)
   const parts: string[] = []
   if (a.seats > 0) parts.push(a.seats === 1 ? '1 more developer seat' : `${a.seats} more developer seats`)
   if (a.robot_packs > 0) parts.push(`${robotsOf(a.robot_packs)} more robots`)

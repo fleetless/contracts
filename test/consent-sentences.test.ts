@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
-import { C4_ACTIONS, C4_TEXT_IDS, CHECKOUT_ACTION_LABEL, c4Declaration, type C4Action, type C4Values } from '../src/index.js'
+import { C4_ACTIONS, C4_TEXT_IDS, CHECKOUT_ACTION_LABEL, c4Declaration, orderPhrase, type C4Action, type C4Values } from '../src/index.js'
 import { billingFixtures as f } from '../src/fixtures/index.js'
 
 /**
@@ -127,6 +127,28 @@ describe('the C.4 sentences, letter for letter', () => {
       'C4-1494-checkout', 'C4-1494-add-add-ons', 'C4-1494-remove-add-ons', 'C4-1494-change-plan', 'C4-1494-change-cycle', 'C4-1494-cancel',
     ])
     expect(new Set(['checkout', ...CASES.map((c) => c.action)])).toEqual(new Set(C4_ACTIONS))
+  })
+})
+
+describe('orderPhrase', () => {
+  it.each([
+    ['Team with add-ons', 'team', { seats: 2, robot_packs: 1 }, 'Team with 2 more developer seats and 10 more robots'],
+    ['Team with one seat', 'team', { seats: 1, robot_packs: 0 }, 'Team with 1 more developer seat'],
+    ['Team with two robot packs', 'team', { seats: 0, robot_packs: 2 }, 'Team with 20 more robots'],
+    ['Team', 'team', NONE, 'Team'],
+    ['Core', 'core', NONE, 'Core'],
+  ] as const)('%s: the words of the checkout\'s sentence', (_name, plan, add_ons, phrase) => {
+    expect(orderPhrase(plan, add_ons)).toBe(phrase)
+    expect(c4Declaration('checkout', { org: 'Northwind Robotics', plan, add_ons, cycle: 'yearly' }).text)
+      .toContain(`I order ${phrase} for Northwind Robotics as a business`)
+  })
+
+  it.each(CASES.filter((c) => c.action !== 'cancel'))('$name: the words of its sentence', ({ action, values: v }) => {
+    expect(c4Declaration(action, v).text).toMatch(new RegExp(`you order ${orderPhrase(v.plan, v.add_ons)}(?:,| for )`))
+  })
+
+  it('refuses add-ons on Core', () => {
+    expect(() => orderPhrase('core', { seats: 1, robot_packs: 0 })).toThrow()
   })
 })
 
