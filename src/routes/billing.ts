@@ -81,7 +81,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) ' +
       'and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when ' +
       'it already has a subscription, and rule `locked` while it is locked from day 30 of an overdue payment (`overdue`) or by Fleetless ' +
-      '(`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial. `400 ' +
+      '(`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial, unless an invoice of ' +
+      'the tier that ended is still open: that is rule `payment_open`, and it must be paid first (`GET /api/billing` lists it). `400 ' +
       'validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once ' +
       '(`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner\'s address as the default email) and a Checkout ' +
       'Session with `ui_mode: embedded_page`, the base item\'s Price and one item per add-on with its quantity, Stripe Tax, the ' +
@@ -126,7 +127,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'nothing today and credit nothing. More and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with ' +
       'rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current ' +
       'add-ons, `no_subscription` without one, `cancel_scheduled` while the owner\'s ' +
-      'cancellation stands, and `locked` while the org is locked or an operator\'s contract end is the end in force. A change that ' +
+      'cancellation stands, `payment_open` for more add-ons while an invoice of the org is open and must be paid first (fewer are still ordered), ' +
+      'and `locked` while the org is locked or an operator\'s contract end is the end in force. A change that ' +
       'waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses no add-ons change by itself: the change never lifts or ' +
       'moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. ' +
       'The display\'s proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
@@ -179,7 +181,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
       'corrected VAT ID lifts it, not a click); a change that waits for its payment is ' +
       'replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +
-      'end in force; ' +
+      'end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; ' +
       '`no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names ' +
       'Core\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
       '`409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org\'s (rule `not_found`), an app user of an app ' +
