@@ -335,6 +335,43 @@
         "from"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "change_taken_back",
+          "description": "A change applied when its SEPA debit was submitted, and the debit failed or was returned: the org runs again as before it, with the view's `plan`, `cycle` and `add_ons`. Nothing that runs is stopped, and nothing is deleted. Shows until the next change is paid, at most 30 days."
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "debit_failed",
+            "debit_returned"
+          ],
+          "description": "`debit_failed`: the debit never succeeded, and nothing is owed. `debit_returned`: it succeeded and was returned later; the days the change was in effect are owed (`orgPlan.overdue`, `locks: false`)."
+        },
+        "amount_cents": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The debit's amount, gross."
+        },
+        "changed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+          "description": "When the change was made."
+        }
+      },
+      "required": [
+        "kind",
+        "reason",
+        "amount_cents",
+        "changed_at"
+      ],
+      "additionalProperties": false
     }
   ]
 }

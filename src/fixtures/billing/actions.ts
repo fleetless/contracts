@@ -317,6 +317,17 @@ export const planPreviewMonthly: PlanPreviewResponse = {
   }),
 }
 
+/** Team yearly → Core monthly: one change, at the paid year's end, nothing today. */
+export const planPreviewYearlyToCore: PlanPreviewResponse = {
+  ...planPreviewDowngrade,
+  current_cycle: 'yearly', effective_at: YEARLY_PERIOD_END,
+  next_invoice: { ...amounts(9900, 1881), at: YEARLY_PERIOD_END, lines: [line('period', BASE_CORE, YEARLY_PERIOD_END, '2027-12-02T00:00:00Z', 9900)] },
+  display: fixtureDisplay('change_plan', {
+    plan: 'core', add_ons: { ...NO_ADD_ONS }, current_add_ons: { ...ADD_ONS_NOW }, cycle: 'monthly',
+    due_today_gross_cents: 0, period_gross_cents: 11781, from: '2027-11-02', over_limit: true,
+  }),
+}
+
 export const planChangeConfirmRequestUpgrade: PlanChangeConfirmRequest = {
   plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW }, proration_date: PRORATION_DATE, operation_key: OPERATION_KEY, confirmation_proof: PROOF,
 }
@@ -378,7 +389,7 @@ export const billingPortalResponseOk: BillingPortalResponse = { url: PORTAL_URL 
 /** Two robot packs fewer would leave 15 robots for the 22 in use. */
 export const billingConflictBelowInUse: BillingConflictDetails = { field: 'add_ons', rule: 'below_in_use', limit: 'robots', used: 22 }
 export const billingConflictPreviewStale: BillingConflictDetails = { field: 'confirmation_proof', rule: 'preview_stale' }
-/** Team yearly → Core monthly in one request: two changes, refused. */
+/** Core yearly → Team monthly in one request: two changes, refused. */
 export const billingConflictOneChangeAtATime: BillingConflictDetails = { field: 'cycle', rule: 'one_change_at_a_time' }
 /** More seats while the renewal's invoice is unpaid: pay it first. */
 export const billingConflictPaymentOpen: BillingConflictDetails = { field: 'add_ons', rule: 'payment_open' }

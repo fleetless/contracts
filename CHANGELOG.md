@@ -147,6 +147,8 @@ version.
     `from` that is not the period's end, with add-ons that are not fewer than
     now, or a switch to monthly on a monthly subscription. Only next to
     `vat_unconfirmed` is `from` not checked.
+  - Team yearly to Core monthly is one change, at the end of the paid year.
+    Core yearly to Team monthly is two, and `one_change_at_a_time` refuses it.
   - While one change is scheduled, every other answers
     `one_change_at_a_time`. That now holds for adding add-ons during the
     switch to monthly too: release the switch, add them, and order it again.
@@ -160,6 +162,11 @@ version.
   takes the place of that change, where it used to answer
   `one_change_at_a_time` during a switch to monthly. The replaced change does
   not come back when the cancellation is released.
+- New billing banner `change_taken_back`. A change paid by SEPA debit applies
+  when the debit is submitted, and is taken back when the debit fails or is
+  returned. The banner carries `reason` (`debit_failed` or `debit_returned`),
+  `amount_cents` and `changed_at`; what runs again is in the view itself. The
+  fixture is `billingFixtures.view.changeTakenBack`.
 - **Breaking:** the `plan` of a price offer (`legalOfferSummary` of kind
   `price`, and the display and decision snapshot built from it) is a tier one
   can buy, `core` or `team`; it was `plus` or `pro`. A stored offer that names

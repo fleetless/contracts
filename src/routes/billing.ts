@@ -176,8 +176,8 @@ export const billingRoutes: readonly RouteEntry[] = [
       'Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference ' +
       '(`always_invoice`). Team → Core and yearly → monthly wait for the paid period\'s end (`effective: period_end`, no ' +
       '`proration_date`), charge nothing today and credit nothing: the move to Core drops the add-ons then, and `turns_off` counts what ' +
-      'goes with them, also when it is billed yearly from then; the switch to monthly keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: a tier change together with yearly → ' +
-      'monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch ' +
+      'goes with them, also when it is billed yearly from then; the switch to monthly keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period\'s end; Core yearly → Team ' +
+      'monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch ' +
       'to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a ' +
       'corrected VAT ID lifts it, not a click); a change that waits for its payment is ' +
       'replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +

@@ -63,7 +63,7 @@ describe('every billing fixture', () => {
     for (const state of [
       'trial', 'core', 'team', 'teamDeveloper', 'enterprise', 'overdue', 'overdueDeveloper', 'overdueConsoleLocked', 'overdueLocked', 'planEnded',
       'trialEnded', 'vatUnconfirmed',
-      'cancelScheduled', 'cycleScheduled', 'planScheduled', 'addOnsScheduled', 'unavailable', 'changeWaiting', 'sepaChangeSettling',
+      'cancelScheduled', 'cycleScheduled', 'planScheduled', 'addOnsScheduled', 'unavailable', 'changeWaiting', 'sepaChangeSettling', 'changeTakenBack',
     ]) expect(names).toContain(`view.${state}`)
     for (const state of [
       'trial', 'trialEnded', 'core', 'team', 'enterprise', 'overdue', 'overdueConsoleLocked', 'overdueLocked', 'overdueWithoutStages', 'planEnded',
@@ -290,7 +290,12 @@ describe('tier and cycle: preview and change', () => {
     expect(planPreviewResponse.safeParse({ ...f.plan.previewYearly, add_ons: { seats: 0, robot_packs: 1 } }).success).toBe(false)
     expect(planPreviewResponse.safeParse({ ...f.plan.previewDowngrade, add_ons: { seats: 1, robot_packs: 0 } }).success).toBe(false)
   })
-  it('refuses a tier change together with yearly → monthly (one_change_at_a_time); Core → Team applies at once', () => {
+  it('takes Team yearly → Core monthly as one change, at the paid year\'s end', () => {
+    const preview = f.plan.previewYearlyToCore
+    expect(preview).toMatchObject({ current_cycle: 'yearly', cycle: 'monthly', plan: 'core', effective: 'period_end', proration_date: null })
+    expect(planPreviewResponse.safeParse({ ...preview, effective: 'now' }).success).toBe(false)
+  })
+  it('refuses Core yearly → Team monthly (one_change_at_a_time); Core → Team applies at once', () => {
     const monthly = f.plan.previewMonthly
     const combined = {
       ...monthly, current_plan: 'core', current_add_ons: { seats: 0, robot_packs: 0 },
@@ -342,6 +347,16 @@ describe('the billing view', () => {
   it('names the yearly saving while billed monthly', () => {
     expect(f.view.team.yearly_saving_net_cents).toBe(132000)
     expect(billingView.safeParse({ ...f.view.cycleScheduled, yearly_saving_net_cents: 1 }).success).toBe(false)
+  })
+  it('says that a change was taken back, why, and what its debit was', () => {
+    const { changeTakenBack } = f.view
+    const [banner] = changeTakenBack.banners
+    expect(banner).toEqual({ kind: 'change_taken_back', reason: 'debit_failed', amount_cents: 3263, changed_at: '2026-12-15T10:00:00Z' })
+    expect(changeTakenBack.add_ons).toEqual(f.view.team.add_ons)
+    const withBanner = (patch: object) => billingView.safeParse({ ...changeTakenBack, banners: [{ ...banner, ...patch }] }).success
+    expect(withBanner({ reason: 'debit_returned' })).toBe(true)
+    expect(withBanner({ reason: 'card_declined' })).toBe(false)
+    expect(withBanner({ amount_cents: 0 })).toBe(false)
   })
   it('one change is scheduled at a time', () => {
     const { cancelScheduled, cycleScheduled, planScheduled, addOnsScheduled } = f.view

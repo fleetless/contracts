@@ -359,7 +359,9 @@ function checkPlanPreviewChange(value: PlanPreviewShape, ctx: z.RefinementCtx): 
   if (value.display.action !== action) ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: `This change is ${action}.` })
   const toMonthly = value.cycle === 'monthly' && value.current_cycle === 'yearly'
   const later = toMonthly || (value.current_plan === 'team' && value.plan === 'core')
-  if (toMonthly && !samePlan) ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A tier change and yearly → monthly are two changes: one_change_at_a_time.' })
+  if (toMonthly && value.current_plan === 'core' && !samePlan) {
+    ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'Core → Team and yearly → monthly are two changes: one_change_at_a_time.' })
+  }
   checkPreviewTiming(value, later, 'Team → Core and yearly → monthly wait for the period\'s end, and nothing else does.', ctx)
   if (later && value.due_today.gross_cents !== 0) ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'A change at the period\'s end charges nothing today.' })
 }
@@ -390,9 +392,9 @@ function checkPlanPreviewNames(value: PlanPreviewShape, ctx: z.RefinementCtx): v
  * Core → Team and monthly → yearly on the same tier (charged now with
  * `always_invoice`); `period_end` for Team → Core and yearly → monthly, which
  * wait for the paid period's end, charge and credit
- * nothing and have no `proration_date`. One change per
- * request: a tier change together with yearly → monthly is refused
- * (`one_change_at_a_time`), so Core → Team always applies at once; a change
+ * nothing and have no `proration_date`. Team yearly → Core monthly is one such
+ * change. Core yearly → Team monthly is two, one now and one later, and is
+ * refused (`one_change_at_a_time`), so Core → Team always applies at once; a change
  * of add-ons alone is `POST /api/billing/add-ons/preview`. Carries the C.4
  * display of `change_plan` or `change_cycle`.
  */
@@ -671,6 +673,20 @@ export const billingBanner = z.discriminatedUnion('kind', [
     add_ons: addOnQuantities.meta({ description: 'The add-ons from then.' }),
     from: isoDateTime().meta({ description: 'When they change.' }),
   }).strict(),
+  z.object({
+    kind: z.literal('change_taken_back').meta({
+      description:
+        'A change applied when its SEPA debit was submitted, and the debit failed or was returned: the org runs again as before it, with the ' +
+        'view\'s `plan`, `cycle` and `add_ons`. Nothing that runs is stopped, and nothing is deleted. Shows until the next change is paid, at most 30 days.',
+    }),
+    reason: z.enum(['debit_failed', 'debit_returned']).meta({
+      description:
+        '`debit_failed`: the debit never succeeded, and nothing is owed. `debit_returned`: it succeeded and was returned later; the days the ' +
+        'change was in effect are owed (`orgPlan.overdue`, `locks: false`).',
+    }),
+    amount_cents: z.number().int().positive().meta({ description: 'The debit\'s amount, gross.' }),
+    changed_at: isoDateTime().meta({ description: 'When the change was made.' }),
+  }).strict(),
 ])
 export type BillingBanner = z.infer<typeof billingBanner>
 
@@ -822,8 +838,8 @@ export type BillingView = z.infer<typeof billingView>
  * this organization is open and must be paid first; a change that waits for its
  * payment is no such invoice, nor is a first debit on its way),
  * `cancel_scheduled` (an add-ons change or a second cancellation while the
- * owner's cancellation stands; resume first), `one_change_at_a_time` (a tier
- * change together with yearly → monthly; adding one add-on and removing
+ * owner's cancellation stands; resume first), `one_change_at_a_time` (Core
+ * yearly → Team monthly; adding one add-on and removing
  * another; a change of tier, cycle or add-ons, adding some included, while
  * another change is scheduled: resume first. Only a cancellation always
  * passes: it takes the place of the scheduled change), `not_scheduled` (resume with neither an

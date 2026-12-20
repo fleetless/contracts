@@ -442,3 +442,12 @@ export const billingViewSepaChangeSettling: BillingView = {
   }, ...invoicesTeam],
   waiting_change_invoice: null,
 }
+
+/** The debit of that seat failed: the change was taken back, Team runs with its two seats again, and nothing is owed. */
+export const billingViewChangeTakenBack: BillingView = {
+  ...billingViewTeam,
+  payment_method_label: 'SEPA •••• 3000',
+  payment_method_expiry: null,
+  invoices: billingViewSepaChangeSettling.invoices.map((invoice, i) => (i === 0 ? { ...invoice, status: 'void', hosted_invoice_url: null } : invoice)),
+  banners: [{ kind: 'change_taken_back', reason: 'debit_failed', amount_cents: 3263, changed_at: '2026-12-15T10:00:00Z' }],
+}
