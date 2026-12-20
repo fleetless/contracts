@@ -203,8 +203,27 @@ describe('H.3 legal offers', () => {
 })
 
 describe('the tier of a price offer', () => {
-  it('names a tier one can buy: Core or Team, never Enterprise or a plan before 25.0.0', () => {
+  it('names a tier one can buy, Core or Team, and neither Enterprise nor an unknown one', () => {
     for (const plan of ['core', 'team']) expect(contracts.legalOfferSummary.safeParse({ ...commonSummary, kind: 'price', ...price, plan }).success, plan).toBe(true)
-    for (const plan of ['enterprise', 'plus', 'pro']) expect(contracts.legalOfferSummary.safeParse({ ...commonSummary, kind: 'price', ...price, plan }).success, plan).toBe(false)
+    for (const plan of ['enterprise', 'basic', 'platinum']) expect(contracts.legalOfferSummary.safeParse({ ...commonSummary, kind: 'price', ...price, plan }).success, plan).toBe(false)
+  })
+
+  it('reads an offer stored under an old plan name, in the list, the display and the snapshot', () => {
+    for (const plan of ['plus', 'pro', 'core', 'team']) {
+      const list = contracts.legalOfferListResponse.parse({ offers: [{ ...commonSummary, kind: 'price', ...price, plan }, summaries[0]], next_cursor: null })
+      expect(list.offers, plan).toHaveLength(2)
+      expect(list.offers[0], plan).toMatchObject({ kind: 'price', plan })
+      const snapshot = { ...snapshots[2], plan }
+      expect(contracts.legalOfferDecisionSnapshot.parse(snapshot), plan).toMatchObject({ plan })
+      expect(contracts.legalOfferDisplayResponse.parse({ confirmation_proof: proof, expires_at: snapshot.expires_at, snapshot }).snapshot, plan).toMatchObject({ plan })
+    }
+  })
+
+  it('gives the old names to nothing that can be bought', () => {
+    for (const plan of ['plus', 'pro']) {
+      expect(contracts.paidPlanId.safeParse(plan).success, plan).toBe(false)
+      expect(contracts.planId.safeParse(plan).success, plan).toBe(false)
+    }
+    expect(contracts).not.toHaveProperty('storedOfferPlan')
   })
 })

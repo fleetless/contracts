@@ -177,8 +177,8 @@ version.
   fixture is `billingFixtures.view.changeTakenBack`.
 - **Breaking:** the `plan` of a price offer (`legalOfferSummary` of kind
   `price`, and the display and decision snapshot built from it) is a tier one
-  can buy, `core` or `team`; it was `plus` or `pro`. A stored offer that names
-  Plus or Pro no longer parses.
+  can buy, `core` or `team`; it was `plus` or `pro`. An offer stored with one
+  of the old names still parses, and no new offer carries one.
 - The route notes no longer name Basic, Plus or Pro. Every organization, on
   the trial or on a tier, gets Terms notices, and every Terms offer uses its
   published deadline. The app sign-in, OIDC provider and logo notes say

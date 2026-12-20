@@ -42,8 +42,17 @@ const storedOfferAddons = z.strictObject({
   live_video_packs: z.number().int().nonnegative(),
 })
 
+/**
+ * PARSE-ONLY: the plan of a price offer. An offer stored before the tiers
+ * names `plus` or `pro`. A frozen private copy of those two names, so stored
+ * offers still parse; a new offer names a tier one can buy. Do not use it for
+ * anything else.
+ */
+const storedOfferPlan = z.enum([...paidPlanId.options, 'plus', 'pro'])
+  .meta({ description: 'The tier offered: Core or Team. An offer stored before the tiers names `plus` or `pro`; a new one never does.' })
+
 const price = {
-  plan: paidPlanId, cycle: z.enum(['monthly', 'yearly']), addons: storedOfferAddons,
+  plan: storedOfferPlan, cycle: z.enum(['monthly', 'yearly']), addons: storedOfferAddons,
   current_net_cents: cents, offered_net_cents: cents,
   offered_period_start_at: utc, price_start_at: utc, currency: z.literal('eur'),
 }
