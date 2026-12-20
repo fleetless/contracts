@@ -391,6 +391,8 @@ export const billingConflictBelowInUse: BillingConflictDetails = { field: 'add_o
 export const billingConflictPreviewStale: BillingConflictDetails = { field: 'confirmation_proof', rule: 'preview_stale' }
 /** Core yearly → Team monthly in one request: two changes, refused. */
 export const billingConflictOneChangeAtATime: BillingConflictDetails = { field: 'cycle', rule: 'one_change_at_a_time' }
+/** More seats while a switch to yearly whose debit failed or was returned is being undone: possible again from the old billing date. */
+export const billingConflictOpenFrom: BillingConflictDetails = { field: 'add_ons', rule: 'one_change_at_a_time', open_from: PERIOD_END }
 /** More seats while the renewal's invoice is unpaid: pay it first. */
 export const billingConflictPaymentOpen: BillingConflictDetails = { field: 'add_ons', rule: 'payment_open' }
 /** The portal before the first purchase: no Stripe Customer yet. */

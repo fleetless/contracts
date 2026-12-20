@@ -33,7 +33,13 @@ const KEPT_ORDER =
   'while no order for the period\'s end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and ' +
   '`POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, ' +
   'or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the ' +
-  'order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it.'
+  'order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it. ' +
+  'Where the paid period is over before that end, the order starts with the next period and the tier runs on it until the end.'
+
+/** A debit that failed or was returned took a switch to yearly with it; in the notes of the two previews. */
+const YEARLY_UNDONE =
+  ' While a switch to yearly whose debit failed or was returned is being undone, nothing that charges at once is taken until the old billing date: ' +
+  'rule `one_change_at_a_time` with that date as `open_from`. A change for the period\'s end and a cancellation are taken.'
 
 export const billingRoutes: readonly RouteEntry[] = [
   /* --- billing (Stripe) ------------------------------------------------
@@ -134,7 +140,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'The display\'s proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to ' +
       '`POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move ' +
       'to Core, fewer add-ons or the switch to monthly), an order kept beside an end the VAT check set included, every add-ons change, more as well as fewer, is rule `one_change_at_a_time`: ' +
-      'release the scheduled change first (`POST /api/billing/resume`), and order it again afterwards if it is still wanted.',
+      'release the scheduled change first (`POST /api/billing/resume`), and order it again afterwards if it is still wanted.' + YEARLY_UNDONE,
   },
   {
     method: 'POST', path: '/api/billing/add-ons', section: 'billing',
@@ -186,7 +192,7 @@ export const billingRoutes: readonly RouteEntry[] = [
       'Core\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
       '`409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org\'s (rule `not_found`), an app user of an app ' +
       'not kept (`app_not_kept`), an owner among the developers (`owner`), a `keep` where nothing is to be chosen (`not_needed`), and ' +
-      'add-ons on Core.',
+      'add-ons on Core.' + YEARLY_UNDONE,
   },
   {
     method: 'POST', path: '/api/billing/plan', section: 'billing',

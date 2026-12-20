@@ -477,6 +477,9 @@ describe('the billing refusals', () => {
   })
   it('names the limit and what is in use exactly with below_in_use', () => {
     expect(billingConflictDetails.safeParse({ field: 'add_ons', rule: 'below_in_use', limit: 'seats', used: 11 }).success).toBe(true)
+    const openFrom = { field: 'add_ons', open_from: '2027-01-20T09:00:00.000Z' }
+    expect(billingConflictDetails.safeParse({ ...openFrom, rule: 'one_change_at_a_time' }).success).toBe(true)
+    expect(billingConflictDetails.safeParse({ ...openFrom, rule: 'cancel_scheduled' }).success).toBe(false)
     expect(billingConflictDetails.safeParse({ field: 'add_ons', rule: 'below_in_use' }).success).toBe(false)
     expect(billingConflictDetails.safeParse({ field: 'add_ons', rule: 'below_in_use', limit: 'apps', used: 3 }).success).toBe(false)
     expect(billingConflictDetails.safeParse({ field: 'add_ons', rule: 'unchanged', limit: 'robots', used: 4 }).success).toBe(false)
