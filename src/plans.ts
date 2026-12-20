@@ -423,12 +423,11 @@ export const LIMIT_NEAR_PERCENT = 80
 /**
  * Where `used` stands against `limit`, in integer arithmetic: `percent`
  * rounded down (`null` without a limit), `near` from `LIMIT_NEAR_PERCENT`,
- * `reached` at the limit. A `used` of `null` is not metered: nothing is near
- * or reached, whatever the limit. The cloud and the console both read a meter
+ * `reached` at the limit. The cloud and the console both read a meter
  * through this, so 79.9 % is never amber on one and not on the other.
  */
-export function limitState(used: number | null, max: number | null): { percent: number | null; near: boolean; reached: boolean } {
-  if (used === null || max === null) return { percent: null, near: false, reached: false }
+export function limitState(used: number, max: number | null): { percent: number | null; near: boolean; reached: boolean } {
+  if (max === null) return { percent: null, near: false, reached: false }
   return {
     percent: Math.floor((used * 100) / max),
     near: used * 100 >= max * LIMIT_NEAR_PERCENT,
@@ -451,13 +450,9 @@ const usageCount = z.number().int().nonnegative()
  */
 export const limitMeter = z.object({
   key: meteredLimitKey.meta({ description: 'The limit.' }),
-  used: usageCount.nullable().meta({
-    description:
-      'What the org uses now, counted the way the limit refuses against. `null` where the installation does not meter it, which only ' +
-      '`live_video_ms_per_month` can be; `percent` is `null` then, and `near` and `reached` are `false`.',
-  }),
+  used: usageCount.meta({ description: 'What the org uses now, counted the way the limit refuses against.' }),
   limit: z.number().int().positive().nullable().meta({ description: 'The org\'s effective limit; `null` for no limit or by contract.' }),
-  percent: z.number().int().nonnegative().nullable().meta({ description: '`used` as a share of `limit`, rounded down; `null` without a limit or where `used` is `null`.' }),
+  percent: z.number().int().nonnegative().nullable().meta({ description: '`used` as a share of `limit`, rounded down; `null` without a limit.' }),
   near: z.boolean().meta({ description: `\`true\` from ${LIMIT_NEAR_PERCENT} % of the limit on: the meter turns amber.` }),
   reached: z.boolean().meta({ description: '`true` at the limit: the action that would pass it is refused `409 plan_limit`.' }),
   way_out: limitWayOut.nullable().meta({
@@ -495,9 +490,6 @@ export const limitsResponse = z.object({
   if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only a tier that sells add-ons has them.' })
   value.meters.forEach((meter, i) => {
     if (meter.key !== meteredLimitKey.options[i]) ctx.addIssue({ code: 'custom', path: ['meters', i, 'key'], message: 'Meters come in the order of meteredLimitKey.' })
-    if (meter.used === null && meter.key !== 'live_video_ms_per_month') {
-      ctx.addIssue({ code: 'custom', path: ['meters', i, 'used'], message: 'Only live video can go unmetered.' })
-    }
     const state = limitState(meter.used, meter.limit)
     if (meter.percent !== state.percent || meter.near !== state.near || meter.reached !== state.reached) {
       ctx.addIssue({ code: 'custom', path: ['meters', i], message: 'percent, near and reached must be limitState(used, limit).' })

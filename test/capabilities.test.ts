@@ -139,13 +139,3 @@ describe('what one answer has to say together', () => {
     expect(validate(later), JSON.stringify(validate.errors)).toBe(true)
   })
 })
-
-describe('live video nobody meters', () => {
-  it('is null in use, and no other use can be', () => {
-    for (const name of ['community', 'licensed', 'unlicensed', 'licenceEnded'] as const) expect(f[name].limits.live_video_ms_per_month.used, name).toBeNull()
-    for (const key of meteredLimitKey.options) {
-      const unmetered = { ...f.cloudTeam, limits: { ...f.cloudTeam.limits, [key]: { ...f.cloudTeam.limits[key], used: null } } }
-      expect(refuses(unmetered), key).toBe(key !== 'live_video_ms_per_month')
-    }
-  })
-})
