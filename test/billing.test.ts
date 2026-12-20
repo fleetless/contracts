@@ -34,6 +34,7 @@ import {
   orgPlan,
   paymentProviderUnavailableDetails,
   planChangeConfirmRequest,
+  planPreviewRequest,
   planPreviewResponse,
   addOnsChangeRequest,
   addOnsChangeResponse,
@@ -283,8 +284,18 @@ describe('tier and cycle: preview and change', () => {
     expect(f.plan.previewYearly.yearly_saving_net_cents).toBe(38400)
     expect(planPreviewResponse.safeParse({ ...f.plan.previewUpgrade, yearly_saving_net_cents: 0 }).success).toBe(false)
   })
-  it('lists over-limit keys but never live video', () => {
-    expect(planPreviewResponse.safeParse({ ...f.plan.previewDowngrade, over_limit: ['live_video_ms_per_month'] }).success).toBe(false)
+  it('lists apps, app users and app data over Core\'s limits, never live video, robots or seats', () => {
+    const over = (key: string) => planPreviewResponse.safeParse({ ...f.plan.previewDowngrade, over_limit: [key] }).success
+    for (const key of ['apps', 'app_users', 'collection_bytes']) expect(over(key), key).toBe(true)
+    for (const key of ['live_video_ms_per_month', 'robots', 'seats']) expect(over(key), key).toBe(false)
+  })
+  it('a choice of what stays names apps and app users, never a robot or a developer', () => {
+    const request = f.plan.previewRequestDowngrade
+    expect(Object.keys(request.keep!)).toEqual(['apps', 'app_users'])
+    for (const key of ['robots', 'developers', 'owners']) {
+      expect(planPreviewRequest.safeParse({ ...request, keep: { ...request.keep!, [key]: [] } }).success, key).toBe(false)
+      expect(planChangeConfirmRequest.safeParse({ ...f.plan.changeRequestDowngrade, keep: { ...request.keep!, [key]: [] } }).success, key).toBe(false)
+    }
   })
   it('a change of tier or cycle keeps the add-ons, up and down', () => {
     const { previewYearly, previewMonthly, previewUpgrade, previewDowngrade, previewYearlyToCore } = f.plan

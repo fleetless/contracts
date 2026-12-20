@@ -194,9 +194,9 @@ export const billingRoutes: readonly RouteEntry[] = [
       'replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator\'s contract end is the ' +
       'end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; ' +
       '`no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names ' +
-      'Core\'s limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
+      'Core\'s limits the org uses more of, of apps, app users and app data (robots and developers always stay): send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is ' +
       '`409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org\'s (rule `not_found`), an app user of an app ' +
-      'not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`).' + YEARLY_UNDONE,
+      'not kept (`app_not_kept`), and a `keep` where nothing is to be chosen (`not_needed`).' + YEARLY_UNDONE,
   },
   {
     method: 'POST', path: '/api/billing/plan', section: 'billing',

@@ -65,23 +65,16 @@ export type BillingStatus = z.infer<typeof billingStatus>
 
 /**
  * What a move from Team to Core keeps, by id, when Core cannot hold
- * everything the org has today. `owners` is deliberately not a field: an
- * owner is never a candidate for deletion and always stays, so a chooser
- * cannot even name one here — but an owner still counts against the target
- * tier's `seats`, and if the owners alone already exceed it the change is
- * refused `409 plan_limit` naming `seats`. `.strict()` so an extra key —
- * `owners` most of all — is refused at the door rather than silently ignored.
+ * everything the org has today: apps and their users. Robots and developers
+ * are no choice, since both tiers include the same number and the add-ons
+ * stay: a change of tier never deletes a robot and never removes a
+ * developer. `.strict()` so an extra key, one of those most of all, is
+ * refused at the door rather than silently ignored.
  */
 export const planChangeKeep = z.object({
-  robots: z.array(z.uuid()).meta({ description: 'The robots that stay, by id. Every other robot is deleted when the change takes effect.' }),
   apps: z.array(z.uuid()).meta({ description: 'The apps that stay, by id. Every other app is deleted when the change takes effect.' }),
   app_users: z.array(z.uuid()).meta({
     description: 'The app users that stay, by id, across every app. Every other app user is deleted when the change takes effect.',
-  }),
-  developers: z.array(z.uuid()).meta({
-    description:
-      'The developers that stay, by user id, owners never among them: every owner stays. Every other developer is removed from the org ' +
-      'when the change takes effect.',
   }),
 }).strict()
 export type PlanChangeKeep = z.infer<typeof planChangeKeep>

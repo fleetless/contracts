@@ -146,10 +146,8 @@ export const orgPlanDowngradeScheduled = orgPlanOf('team', ADD_ONS_NOW, {
     reason: 'downgrade',
     effective_at: null,
     keep: {
-      robots: ['5c7e0a11-2b3c-4d5e-8f60-718293a4b5c6', '5c7e0a11-2b3c-4d5e-8f60-718293a4b5c7'],
       apps: ['6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d7', '6d8f1b22-3c4d-4e5f-9071-8293a4b5c6d8'],
       app_users: [],
-      developers: ['2a3b4c5d-6e7f-4801-9a2b-3c4d5e6f7a80'],
     },
     history_days_after: PLANS.core.limits.history_days!,
     chosen_by: OWNER_ID,
