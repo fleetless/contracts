@@ -11035,7 +11035,7 @@
             }
           }
         },
-        "description": "Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference (`always_invoice`). Team → Core and yearly → monthly wait for the paid period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing: the move to Core drops the add-ons then, and `turns_off` counts what goes with them, also when it is billed yearly from then; the switch to monthly keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: a tier change together with yearly → monthly is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click); a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Core's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), a `keep` where nothing is to be chosen (`not_needed`), and add-ons on Core.",
+        "description": "Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference (`always_invoice`). Team → Core and yearly → monthly wait for the paid period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing: the move to Core drops the add-ons then, and `turns_off` counts what goes with them, also when it is billed yearly from then; the switch to monthly keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period's end; Core yearly → Team monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click); a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Core's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), a `keep` where nothing is to be chosen (`not_needed`), and add-ons on Core.",
         "requestBody": {
           "required": true,
           "content": {
@@ -18460,6 +18460,43 @@
                     "kind",
                     "add_ons",
                     "from"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "change_taken_back",
+                      "description": "A change applied when its SEPA debit was submitted, and the debit failed or was returned: the org runs again as before it, with the view's `plan`, `cycle` and `add_ons`. Nothing that runs is stopped, and nothing is deleted. Shows until the next change is paid, at most 30 days."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "debit_failed",
+                        "debit_returned"
+                      ],
+                      "description": "`debit_failed`: the debit never succeeded, and nothing is owed. `debit_returned`: it succeeded and was returned later; the days the change was in effect are owed (`orgPlan.overdue`, `locks: false`)."
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The debit's amount, gross."
+                    },
+                    "changed_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                      "description": "When the change was made."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "reason",
+                    "amount_cents",
+                    "changed_at"
                   ],
                   "additionalProperties": false
                 }

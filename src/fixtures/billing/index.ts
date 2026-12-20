@@ -85,6 +85,7 @@ export const billingFixtures = {
     unavailable: states.billingViewUnavailable,
     changeWaiting: states.billingViewChangeWaiting,
     sepaChangeSettling: states.billingViewSepaChangeSettling,
+    changeTakenBack: states.billingViewChangeTakenBack,
   },
   checkout: {
     request: actions.checkoutSessionRequestTeam,
@@ -124,6 +125,7 @@ export const billingFixtures = {
     previewDowngrade: actions.planPreviewDowngrade,
     previewYearly: actions.planPreviewYearly,
     previewMonthly: actions.planPreviewMonthly,
+    previewYearlyToCore: actions.planPreviewYearlyToCore,
     changeRequestUpgrade: actions.planChangeConfirmRequestUpgrade,
     changeRequestDowngrade: actions.planChangeConfirmRequestDowngrade,
     changeRequestMonthly: actions.planChangeConfirmRequestMonthly,
@@ -198,6 +200,7 @@ export const BILLING_FIXTURE_CASES: readonly BillingFixtureCase[] = [
   ...group('plan', planPreviewRequest, { previewRequestUpgrade: f.plan.previewRequestUpgrade, previewRequestDowngrade: f.plan.previewRequestDowngrade }),
   ...group('plan', planPreviewResponse, {
     previewUpgrade: f.plan.previewUpgrade, previewDowngrade: f.plan.previewDowngrade, previewYearly: f.plan.previewYearly, previewMonthly: f.plan.previewMonthly,
+    previewYearlyToCore: f.plan.previewYearlyToCore,
   }),
   ...group('plan', planChangeConfirmRequest, {
     changeRequestUpgrade: f.plan.changeRequestUpgrade, changeRequestDowngrade: f.plan.changeRequestDowngrade, changeRequestMonthly: f.plan.changeRequestMonthly,

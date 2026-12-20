@@ -2297,8 +2297,8 @@ describe('billing through Stripe', () => {
     for (const word of ['`Keep Team`', '`Keep yearly`', 'cancellation', 'switch_to_monthly', 'switch_to_core', 'add_ons_removal', '`not_scheduled`']) expect(notes).toContain(word)
   })
 
-  it('refuses a tier change together with yearly → monthly, and the portal only without a customer', () => {
-    expect(r('POST /api/billing/plan/preview').notes).toContain('`one_change_at_a_time`')
+  it('refuses Core yearly → Team monthly as two changes, and the portal only without a customer', () => {
+    expect(r('POST /api/billing/plan/preview').notes).toContain('Core yearly → Team monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`')
     expect(r('POST /api/billing/plan').notes).toContain('`one_change_at_a_time`')
     expect(r('POST /api/billing/portal').notes).toContain('`no_customer`')
     expect(r('POST /api/billing/portal').notes).not.toContain('`no_subscription`')
