@@ -63,7 +63,8 @@ version.
 - **Breaking: the lock says how long the organization is kept.** `orgLock`
   and `orgLockedDetails` carry `reason`, `since` and `kept_until`.
   `kept_until` is an exclusive instant: the last day kept is the calendar day
-  of the instant just before it, in Europe/Berlin. It is `null` only for the
+  of the instant just before it, in Europe/Berlin. After a tier or a trial
+  ended, that is the 30th day after the day of the lock. It is `null` only for the
   reason `operator`, a lock Fleetless set, which replaces `migration`. The new
   reason `trial_ended` locks an organization whose trial ended without a tier.
   The billing banners that end in a lock carry `kept_until` too, and a new

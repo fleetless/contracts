@@ -64,7 +64,7 @@ export const OVERDUE_INVOICE = 'FL-2027-0003'
 export const OVERDUE_AMOUNT_CENTS = 94962
 export const OVERDUE_CONSOLE_LOCK_AT = '2027-01-11T23:00:00Z'
 export const OVERDUE_LOCK_AT = '2027-01-31T23:00:00Z'
-/** Team ends at the period's end (a cancellation, or the VAT ID deadline): kept until then. */
-export const PLAN_ENDED_KEPT_UNTIL = '2027-02-01T00:00:00Z'
-/** The trial's end locks the org: kept until then. */
-export const TRIAL_KEPT_UNTIL = '2027-02-02T23:00:00Z'
+/** Team ends at the period's end (a cancellation, or the VAT ID deadline), on Jan 2: kept until then, the end of Feb 1 in Berlin. */
+export const PLAN_ENDED_KEPT_UNTIL = '2027-02-01T23:00:00Z'
+/** The trial's end locks the org as Jan 4 begins in Berlin: kept until then, Feb 3 being the 30th day after it. */
+export const TRIAL_KEPT_UNTIL = '2027-02-03T23:00:00Z'
