@@ -39,7 +39,7 @@
         "robots"
       ],
       "additionalProperties": false,
-      "description": "The add-ons bought with it. With the included robots at most 50 robots (`withinSelfService`); more is rule `not_sold`."
+      "description": "The add-ons bought with it. With the included robots at most 50 robots (`withinSelfService`); more is rule `not_sold`. Fewer seats or robots than the organization uses is rule `below_in_use`."
     },
     "operation_key": {
       "type": "string",

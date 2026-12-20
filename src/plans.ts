@@ -189,7 +189,7 @@ export const planCatalogueEntry = z.object({
   features: planFeatures.meta({ description: 'What the tier unlocks.' }),
   prices: planPrices.nullable().meta({ description: 'The base fee. `null` for Enterprise: sold by contract, on request.' }),
   add_ons: z.array(addOnId).meta({ description: 'The add-ons the tier takes on top of its base fee; `[]` for none.' }),
-  support: planSupport.meta({ description: 'The support that comes with the tier: `community`, by `email`, or by `contract`.' }),
+  support: planSupport.meta({ description: 'The support that comes with the tier: by `email` on Core and Team, by `contract` on Enterprise. No tier has `community`.' }),
 }).strict()
 export type PlanCatalogueEntry = z.infer<typeof planCatalogueEntry>
 
@@ -236,7 +236,7 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
     },
     prices: { eur_month: 9900, eur_year: 106800 },
     add_ons: ['seats', 'robots'],
-    support: 'community',
+    support: 'email',
   },
   team: {
     id: 'team',

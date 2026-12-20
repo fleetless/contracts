@@ -229,7 +229,7 @@
         "email",
         "contract"
       ],
-      "description": "The support that comes with the tier: `community`, by `email`, or by `contract`."
+      "description": "The support that comes with the tier: by `email` on Core and Team, by `contract` on Enterprise. No tier has `community`."
     }
   },
   "required": [

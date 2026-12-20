@@ -90,7 +90,9 @@ export const billingRoutes: readonly RouteEntry[] = [
       'it already has a subscription, and rule `locked` while it is locked from day 30 of an overdue payment (`overdue`) or by Fleetless ' +
       '(`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial, unless an invoice of ' +
       'the tier that ended is still open: that is rule `payment_open`, and it must be paid first (`GET /api/billing` lists it); and rule ' +
-      `\`not_sold\` for more than ${SELF_SERVICE_ROBOTS_MAX} robots, the included ones counted. ` +
+      `\`not_sold\` for more than ${SELF_SERVICE_ROBOTS_MAX} robots, the included ones counted; and rule \`below_in_use\` (with \`limit\` and \`used\`) ` +
+      'for fewer seats or robots than the organization uses, which a lock after a trial or a tier can leave above what is ordered. Apps, ' +
+      'app users and app data above the tier\'s limits refuse nothing: they stay, and none can be added until they fit. ' +
       'All of these before Stripe is called. Creates the Stripe Customer once ' +
       '(`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner\'s address as the default email) and a Checkout ' +
       'Session with `ui_mode: embedded_page`, the base item\'s Price and one item per add-on with its quantity, Stripe Tax, the ' +

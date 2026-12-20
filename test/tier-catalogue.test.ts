@@ -32,7 +32,7 @@ describe('the tier catalogue, number by number', () => {
     expect(PLANS.core.features).toEqual(core)
     expect(PLANS.team.features).toEqual({ ...core, app_oidc: true, hosted_logo: true, deploy_tokens: true })
     expect(PLANS.enterprise.features).toEqual(PLANS.team.features)
-    expect(PLANS.team.support).toBe('email')
+    expect([PLANS.core.support, PLANS.team.support, PLANS.enterprise.support]).toEqual(['email', 'email', 'contract'])
     for (const f of ['app_oidc', 'hosted_logo', 'deploy_tokens'] as const) expect(requiredPlanFor(f)).toBe('team')
   })
   it('self-hosted', () => {
