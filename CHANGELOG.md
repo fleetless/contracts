@@ -159,6 +159,13 @@ version.
     order. `POST /api/billing/resume` releases an order beside such an end too.
     An order that is no longer smaller, because a change paid by debit was
     taken back, falls away with that change.
+  - When the paid period is over before the end the VAT check set, the smaller
+    order starts with the next period, and the tier runs on it until that end.
+  - After the debit for a switch to yearly fails or is returned, nothing that
+    charges at once is accepted before the old billing date. The answer is
+    `one_change_at_a_time`, and the new `open_from` in `billingConflictDetails`
+    carries that date. A change for the period's end and a cancellation are
+    accepted. The fixture is `billingFixtures.refusals.openFrom`.
 - **A cancellation is always accepted while another change is scheduled.** It
   takes the place of that change, where it used to answer
   `one_change_at_a_time` during a switch to monthly. The replaced change does

@@ -154,6 +154,7 @@ export const billingFixtures = {
     belowInUse: actions.billingConflictBelowInUse,
     previewStale: actions.billingConflictPreviewStale,
     oneChangeAtATime: actions.billingConflictOneChangeAtATime,
+    openFrom: actions.billingConflictOpenFrom,
     paymentOpen: actions.billingConflictPaymentOpen,
     noCustomer: actions.billingConflictNoCustomer,
     notSold: actions.billingConflictNotSold,
@@ -220,7 +221,7 @@ export const BILLING_FIXTURE_CASES: readonly BillingFixtureCase[] = [
   ...group('discard', changeDiscardResponse, { discarded: f.discard.discarded, nothingWaiting: f.discard.nothingWaiting }),
   { name: 'portal', schema: billingPortalResponse, value: f.portal },
   ...group('refusals', billingConflictDetails, {
-    belowInUse: f.refusals.belowInUse, previewStale: f.refusals.previewStale, oneChangeAtATime: f.refusals.oneChangeAtATime,
+    belowInUse: f.refusals.belowInUse, previewStale: f.refusals.previewStale, oneChangeAtATime: f.refusals.oneChangeAtATime, openFrom: f.refusals.openFrom,
     noCustomer: f.refusals.noCustomer, notSold: f.refusals.notSold,
   }),
   ...group('refusals', planLimitDetails, {

@@ -842,7 +842,9 @@ export type BillingView = z.infer<typeof billingView>
  * yearly → Team monthly; adding one add-on and removing
  * another; a change of tier, cycle or add-ons, adding some included, while
  * another change is scheduled: resume first. Only a cancellation always
- * passes: it takes the place of the scheduled change), `not_scheduled` (resume with neither an
+ * passes: it takes the place of the scheduled change; and, with `open_from`,
+ * whatever charges at once while a switch to yearly whose debit failed or was
+ * returned is being undone), `not_scheduled` (resume with neither an
  * order for the period's end nor an end of the owner's own; an end the VAT
  * check set is neither) and `billed` (the operator's
  * `PATCH /api/admin/orgs/:id/plan` names `plan`, `currency` or
@@ -854,16 +856,22 @@ export const billingConflictRule = z.enum([
 ])
 export type BillingConflictRule = z.infer<typeof billingConflictRule>
 
-/** The `details` of a billing route's `409 target_state_conflict`. `limit` and `used` only with `below_in_use`. */
+/** The `details` of a billing route's `409 target_state_conflict`. `limit` and `used` only with `below_in_use`, `open_from` only with `one_change_at_a_time`. */
 export const billingConflictDetails = z.object({
   field: z.string().min(1).meta({ description: 'The request field the refusal is about (`add_ons`, `plan`, `keep`, `confirmation_proof`, …).' }),
   rule: billingConflictRule.meta({ description: 'Why.' }),
   limit: planLimitKey.extract(['seats', 'robots']).optional().meta({ description: 'The limit the change would put below what is in use, with `below_in_use`.' }),
   used: z.number().int().nonnegative().optional().meta({ description: 'What is in use of `limit`, with `below_in_use`.' }),
+  open_from: z.iso.datetime().optional().meta({
+    description: 'From when the change is possible again, where nothing the owner releases makes room for it: a switch to yearly whose debit failed or was returned is being undone, and until this billing date nothing that charges at once is taken.',
+  }),
 }).strict().superRefine((value, ctx) => {
   const below = value.rule === 'below_in_use'
   if (below !== (value.limit !== undefined) || below !== (value.used !== undefined)) {
     ctx.addIssue({ code: 'custom', path: ['limit'], message: 'limit and used come exactly with below_in_use.' })
+  }
+  if (value.open_from !== undefined && value.rule !== 'one_change_at_a_time') {
+    ctx.addIssue({ code: 'custom', path: ['open_from'], message: 'open_from comes only with one_change_at_a_time.' })
   }
 })
 export type BillingConflictDetails = z.infer<typeof billingConflictDetails>
