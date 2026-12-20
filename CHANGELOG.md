@@ -123,6 +123,9 @@ version.
   organization is above Core's limits, and then the sentence says what is
   deleted and when. `c4Declaration` refuses an amount due now for a change
   that waits for the period's end.
+  `orderPhrase(plan, addOns)` is the order as the sentences word it
+  (`Team with 2 more developer seats and 10 more robots`), for anything else
+  that names the same order.
 - **Breaking: a smaller order takes effect at the period's end.** Removing
   robots and moving to the smaller plan applied at once, with a credit.
   Removing add-ons and moving from Team to Core now wait, like the switch from
