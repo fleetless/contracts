@@ -2388,10 +2388,10 @@ describe('billing through Stripe', () => {
 
   it('names the conflict rules the cloud answers on the billing routes', () => {
     const rules: Record<string, readonly string[]> = {
-      'POST /api/billing/checkout/session': ['subscription_exists', 'locked'],
-      'POST /api/billing/add-ons/preview': ['below_in_use', 'not_sold', 'unchanged', 'no_subscription', 'cancel_scheduled', 'locked', 'one_change_at_a_time'],
+      'POST /api/billing/checkout/session': ['subscription_exists', 'locked', 'payment_open'],
+      'POST /api/billing/add-ons/preview': ['below_in_use', 'not_sold', 'unchanged', 'no_subscription', 'cancel_scheduled', 'locked', 'payment_open', 'one_change_at_a_time'],
       'POST /api/billing/add-ons': ['preview_stale'],
-      'POST /api/billing/plan/preview': ['one_change_at_a_time', 'unchanged', 'locked', 'no_subscription'],
+      'POST /api/billing/plan/preview': ['one_change_at_a_time', 'unchanged', 'locked', 'payment_open', 'no_subscription'],
       'POST /api/billing/plan': ['keep_required', 'preview_stale'],
       'POST /api/billing/cancel/preview': ['no_subscription', 'locked', 'cancel_scheduled'],
       'POST /api/billing/cancel': ['preview_stale'],

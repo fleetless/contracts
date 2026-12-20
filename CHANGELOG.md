@@ -87,6 +87,10 @@ version.
     (`since`, `lock_at`, `hosted_invoice_url`). From day 10 it answers the
     team's console routes, a member's MCP sign-in and the organization's
     deploy tokens.
+  - New conflict rule `payment_open`: an invoice of this organization is open
+    and must be paid first. It refuses a checkout and every change that
+    charges at once: more add-ons, Core to Team and monthly to yearly. A
+    cancellation and a smaller order are still accepted.
   - The banners `past_due` and `locked` are gone. `overdue`,
     `overdue_console_locked` and `overdue_locked` carry `hosted_invoice_url`
     and nothing else, since the band above every console page names no

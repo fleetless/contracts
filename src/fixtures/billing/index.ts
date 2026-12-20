@@ -152,6 +152,7 @@ export const billingFixtures = {
     belowInUse: actions.billingConflictBelowInUse,
     previewStale: actions.billingConflictPreviewStale,
     oneChangeAtATime: actions.billingConflictOneChangeAtATime,
+    paymentOpen: actions.billingConflictPaymentOpen,
     noCustomer: actions.billingConflictNoCustomer,
     notSold: actions.billingConflictNotSold,
     planLimitRobotsTeam: actions.planLimitRobotsTeam,

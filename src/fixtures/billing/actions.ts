@@ -380,6 +380,8 @@ export const billingConflictBelowInUse: BillingConflictDetails = { field: 'add_o
 export const billingConflictPreviewStale: BillingConflictDetails = { field: 'confirmation_proof', rule: 'preview_stale' }
 /** Team yearly → Core monthly in one request: two changes, refused. */
 export const billingConflictOneChangeAtATime: BillingConflictDetails = { field: 'cycle', rule: 'one_change_at_a_time' }
+/** More seats while the renewal's invoice is unpaid: pay it first. */
+export const billingConflictPaymentOpen: BillingConflictDetails = { field: 'add_ons', rule: 'payment_open' }
 /** The portal before the first purchase: no Stripe Customer yet. */
 export const billingConflictNoCustomer: BillingConflictDetails = { field: 'org', rule: 'no_customer' }
 /** Add-ons on Core. */

@@ -818,6 +818,9 @@ export type BillingView = z.infer<typeof billingView>
  * preview: preview again), `keep_required` (over the target tier's limits
  * without `keep`), `locked` (while the org is locked from day 30 of an
  * overdue payment or by Fleetless, or an operator's contract end is the end in force),
+ * `payment_open` (a checkout, or a change that charges at once, while an invoice of
+ * this organization is open and must be paid first; a change that waits for its
+ * payment is no such invoice, nor is a first debit on its way),
  * `cancel_scheduled` (an add-ons change or a second cancellation while the
  * owner's cancellation stands; resume first), `one_change_at_a_time` (a tier
  * change together with yearly → monthly; adding one add-on and removing
@@ -831,7 +834,7 @@ export type BillingView = z.infer<typeof billingView>
  */
 export const billingConflictRule = z.enum([
   'subscription_exists', 'no_subscription', 'no_customer', 'below_in_use', 'not_sold', 'unchanged', 'preview_stale', 'keep_required', 'locked',
-  'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'billed',
+  'payment_open', 'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'billed',
 ])
 export type BillingConflictRule = z.infer<typeof billingConflictRule>
 
