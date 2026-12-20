@@ -528,7 +528,7 @@ export const robotsRequestRequest = z.object({
 }).strict()
 export type RobotsRequestRequest = z.infer<typeof robotsRequestRequest>
 
-/** `POST /api/billing/robots/request`: a developer at a limit asks the owners, by mail, once a day per org. */
+/** `POST /api/billing/robots/request`: a developer at a limit asks the owners, by mail, once a day per org and limit. */
 export const robotsRequestResponse = z.object({
   state: z.enum(['sent', 'already_sent']).meta({ description: '`sent`: the owners got a mail. `already_sent`: one went out today; nothing was sent.' }),
   next_at: isoDateTime().meta({ description: 'From when asking again sends another mail.' }),
