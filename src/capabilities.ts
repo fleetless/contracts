@@ -73,7 +73,10 @@ export const capabilityLimits = z.object({
   robots: z.object(licensed).superRefine(checkLicensed).meta({ description: 'Robots in the organization.' }),
   apps: z.object(usedOfMax).meta({ description: 'Apps in the organization.' }),
   app_users: z.object(usedOfMax).meta({ description: 'App users across every app, plus open app-user invitations.' }),
-  live_video_ms_per_month: z.object(usedOfMax).meta({
+  live_video_ms_per_month: z.object({
+    ...usedOfMax,
+    used: count.nullable().meta({ description: 'What was watched this month; `null` where the installation does not meter it.' }),
+  }).meta({
     description: 'Live video watched by app users in the current UTC calendar month, in milliseconds. Console sessions do not count.',
   }),
   collection_bytes: z.object(usedOfMax).meta({

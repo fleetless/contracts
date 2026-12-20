@@ -65,9 +65,10 @@ const running = (...names: string[]) => names.map((name) => ({ name, on: true })
 const HOUR_MS = 3_600_000
 const GB = 1_000_000_000
 
+/** An installation of one's own: nothing meters live video there, so `used` is `null`. */
 const noLimits: CapabilityLimits = {
   seats: { used: 15, max: null, open_invitations: 2 }, robots: { used: 27, max: null }, apps: { used: 4, max: null }, app_users: { used: 63, max: null },
-  live_video_ms_per_month: { used: 41 * HOUR_MS, max: null }, collection_bytes: { used: 620_000_000, max: null },
+  live_video_ms_per_month: { used: null, max: null }, collection_bytes: { used: 620_000_000, max: null },
 }
 /** 15 of 15 seats, two of them open invitations, and 27 of 33 robots. */
 const licensedLimits: CapabilityLimits = {

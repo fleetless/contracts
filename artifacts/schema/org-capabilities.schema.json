@@ -527,10 +527,17 @@
           "type": "object",
           "properties": {
             "used": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "What the organization uses now, counted the way the limit refuses against."
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What was watched this month; `null` where the installation does not meter it."
             },
             "max": {
               "anyOf": [
