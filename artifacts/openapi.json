@@ -35537,10 +35537,17 @@
                   "description": "The limit."
                 },
                 "used": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "What the org uses now, counted the way the limit refuses against."
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the org uses now, counted the way the limit refuses against. `null` where the installation does not meter it, which only `live_video_ms_per_month` can be; `percent` is `null` then, and `near` and `reached` are `false`."
                 },
                 "limit": {
                   "anyOf": [
@@ -35566,7 +35573,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "`used` as a share of `limit`, rounded down; `null` without a limit."
+                  "description": "`used` as a share of `limit`, rounded down; `null` without a limit or where `used` is `null`."
                 },
                 "near": {
                   "type": "boolean",
@@ -36595,10 +36602,17 @@
                 "type": "object",
                 "properties": {
                   "used": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "What the organization uses now, counted the way the limit refuses against."
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "What was watched this month; `null` where the installation does not meter it."
                   },
                   "max": {
                     "anyOf": [
