@@ -17,21 +17,27 @@ version.
   - `PLANS` gives each tier its limits, features, support and base fee.
     `planPrices` is `eur_month` and `eur_year`, in cents, per organization
     instead of per robot: Core costs 99 € a month, or 89 € a month billed
-    yearly; Team costs 598 €, or 488 €. Enterprise is sold by contract, so its
+    yearly; Team costs 209 €, or 189 €. Enterprise is sold by contract, so its
     `prices` and every limit but asset storage are `null`.
+  - Core and Team both include 5 robots and 3 developer seats. They differ in
+    features and in the other limits.
   - Core has every feature but `app_oidc`, `hosted_logo` and `deploy_tokens`,
     so `app_mcp`, `require_two_factor` and `audit_export` now come with it.
     `requiredPlanFor` names Team for those three and Core for the rest.
     `planSupport` is `community`, `email` or `contract`.
-  - Team takes two add-ons, listed in `ADD_ONS` by their `addOnId`: `seats`
-    (one developer seat each, 50 € a month) and `robot_packs` (ten robots
-    each, 100 € a month), at twelve months a year when billed yearly. A
-    request names them as `add_ons: { seats, robot_packs }`.
-    `planCatalogueEntry.add_ons` lists the ones a tier takes.
-    `addOnQuantities`, `addOnsAllowed`, `planLimitsFor(plan, addOns)` and
-    `periodNetCents` work with them.
+  - Core and Team take the same two add-ons, listed in `ADD_ONS` by their
+    `addOnId`: `robots` (22 € a month for each robot, or 20 € billed yearly)
+    and `seats` (33 € a month for each developer seat, or 30 €). A request
+    names them as `add_ons: { seats, robots }`. `planCatalogueEntry.add_ons`
+    lists the ones a tier takes. `addOnQuantities`, `addOnsAllowed`,
+    `planLimitsFor(plan, addOns)` and `periodNetCents` work with them. The
+    trial and Enterprise take none.
+  - An organization on Core or Team has at most 50 robots, the included ones
+    counted: `SELF_SERVICE_ROBOTS_MAX`, and `withinSelfService(plan, addOns)`
+    checks an order against it. Developer seats have no such number. An order
+    past it parses, and the cloud refuses it with rule `not_sold`.
   - `SELF_HOSTED`: Core is free and needs no licence, Team needs a licence
-    and is billed yearly (399 € a month), Enterprise goes by contract.
+    and is billed yearly (100 € a month), Enterprise goes by contract.
   - A new organization starts on a trial of `TRIAL_DAYS` (30) days with
     Core's limits and features (`TRIAL_PLAN`). `orgPlan.trial` is
     `{ ends_at, ended }` or `null`.
@@ -45,15 +51,17 @@ version.
   carry `add_ons` where they had `robots_paid` or `robots`.
 - **Breaking:** the checkout session, the tier preview and the tier change
   take `add_ons` (`checkoutSessionRequest` drops `robots`), and the preview
-  answers `add_ons` and `current_add_ons` instead of `robots`. A cycle change
-  keeps the add-ons, and a move from Team to Core drops them. `turns_off` is
+  answers `add_ons` and `current_add_ons` instead of `robots`. A change of tier
+  or cycle keeps the add-ons, up and down: a preview whose `add_ons` are not
+  `current_add_ons` does not parse. `turns_off` is
   set for Team to Core only, and `planTurnsOff` drops `require_two_factor`
   and `audit_export`, which Core keeps.
 - **Breaking:** `POST /api/billing/robots/preview` and `POST /api/billing/robots`
   are now `POST /api/billing/add-ons/preview` and `POST /api/billing/add-ons`,
   with `addOnsPreviewRequest`, `addOnsPreviewResponse`, `addOnsChangeRequest`
   and `addOnsChangeResponse`. One request either adds or removes; both at once
-  is rule `one_change_at_a_time`, and add-ons on Core are rule `not_sold`.
+  is rule `one_change_at_a_time`, and robots past the 50 of self-service are
+  rule `not_sold`.
   `below_in_use` (with `limit` and `used`) replaces `below_robots_in_use` (with
   `robots_in_use`).
 - **Breaking: a cancellation ends the tier and locks the organization** at the
@@ -100,15 +108,16 @@ version.
     `overdue`, `overdueDeveloper`, `overdueConsoleLocked` and `overdueLocked`,
     and the organization's plan adds `overdueWithoutStages`.
 - **Breaking:** `limitWayOut` is `tier`, `add_on`, `enterprise` or
-  `extension`; `add_robot` and `upgrade_pro` are gone. Core and the trial
-  point to a tier, Team's seats and robots to an add-on, Team's other limits
-  to Enterprise. `limitWayOutFor` takes the tier and the limit, no longer the
-  robots paid for.
+  `extension`; `add_robot` and `upgrade_pro` are gone. The seats and robots of
+  Core and Team point to an add-on, Core's other limits and every limit of the
+  trial to a tier, Team's other limits and the 50th robot to Enterprise.
+  `limitWayOutFor` takes the tier, the limit and a `LimitSituation`: whether
+  the organization is on the `trial`, and its limit now (`max`).
   - A fifth value, `release_change`, comes first while a change is scheduled:
     for every limit the change lowers but live video, and where the tier or
     add-on is refused until the change is released. For a scheduled
     cancellation it means taking the cancellation back. `limitWayOutFor` takes what the change does
-    to the limit (`lowers` or `keeps`) as a third argument.
+    to the limit (`lowers` or `keeps`) as `scheduled`.
   - `planLimitDetails` gains the optional `max_from`. It is set where `max` is
     the coming limit of a scheduled change, and says from when it holds.
 - **Breaking:** `PATCH /api/admin/orgs/:id/plan` takes Enterprise's limits as
@@ -124,8 +133,10 @@ version.
   organization is above Core's limits, and then the sentence says what is
   deleted and when. `c4Declaration` refuses an amount due now for a change
   that waits for the period's end.
+  A move from Team to Core orders Core with the add-ons the organization has.
+  `c4Declaration` refuses a change of tier or cycle that changes the add-ons.
   `orderPhrase(plan, addOns)` is the order as the sentences word it
-  (`Team with 2 more developer seats and 10 more robots`), for anything else
+  (`Team with 2 more developer seats and 3 more robots`), for anything else
   that names the same order.
 - **Breaking: a smaller order takes effect at the period's end.** Removing
   robots and moving to the smaller plan applied at once, with a credit.

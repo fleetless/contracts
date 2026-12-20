@@ -6,7 +6,7 @@ import { INSTALLATION_ERROR_CODES } from './installation.js'
 import { LICENCE_ERROR_CODES } from './installation-licence.js'
 import { MAIL_ERROR_CODES, SETUP_ERROR_CODES } from './setup.js'; import { TELEMETRY_ERROR_CODES } from './telemetry.js'
 import { isoDateTime } from './common.js'
-import { limitWayOut, planFeature, planId, planLimitKey } from './plans.js'
+import { SELF_SERVICE_ROBOTS_MAX, limitWayOut, planFeature, planId, planLimitKey } from './plans.js'
 import { checkOrgLock, orgLockFields } from './org-plan.js'
 import { bridgeCancelResultEntry } from './protocol.js'
 export { fileTooLargeDetails, type FileTooLargeDetails } from './file-too-large-details.js'
@@ -97,7 +97,7 @@ const planLimitShape = z.object({
   limit: planLimitKey.exclude(['history_days']).meta({ description: 'The limit the action would exceed.' }),
   used: z.number().int().nonnegative().meta({ description: 'How much of the limit the org uses now.' }),
   max: z.number().int().nonnegative().meta({
-    description: 'The limit. For `robots` and `seats` on Team, the tier\'s with the add-ons on top; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the tier\'s bytes per robot.',
+    description: 'The limit. For `robots` and `seats`, the tier\'s with the add-ons on top; for `asset_bytes_per_robot`, the org\'s whole pool: robots × the tier\'s bytes per robot.',
   }),
   max_from: isoDateTime().optional().meta({ description: 'From when `max` holds, where it is the coming limit of a scheduled change (fewer add-ons, or a move to Core): the period\'s end. Absent where `max` holds now, as for live video, which keeps Team\'s limit until Core holds.' }),
   plan: planId.optional().meta({ description: 'The tier whose limit refused, `core` on the trial; absent where a licence sets the limit.' }),
@@ -109,8 +109,9 @@ const planLimitShape = z.object({
     .meta({ description: 'The tier that would lift the limit.' }),
   way_out: limitWayOut.nullable().meta({
     description:
-      'What the console offers an owner: `tier` on Core and on the trial, `add_on` at Team\'s seats and robots, `enterprise` at Team\'s other ' +
-      'limits, `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes ' +
+      'What the console offers an owner: `add_on` at the seats and robots of Core and Team, `tier` at Core\'s other limits and on the trial, ' +
+      `\`enterprise\` at Team's other limits and at ${SELF_SERVICE_ROBOTS_MAX} robots, ` +
+      ' `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes ' +
       'first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back.',
   }),
 })

@@ -4,7 +4,8 @@ import { isoDateTime } from './common.js'
 import {
   addOnId,
   addOnQuantities,
-  addOnsAllowed,
+  NO_ADD_ONS,
+  SELF_SERVICE_ROBOTS_MAX,
   billingCycle,
   paidPlanId,
   planId,
@@ -27,8 +28,8 @@ export * from './billing-consent.js'
 
 /**
  * Billing through Stripe: one subscription per organization, made of a
- * base item (Core or Team, monthly or yearly) and, on Team, add-on items
- * with quantities (developer seats, robot packs of ten). Stripe computes
+ * base item (Core or Team, monthly or yearly) and add-on items with
+ * quantities (developer seats, robots). Stripe computes
  * every amount, period, proration and tax (Stripe Tax); these shapes carry
  * what Stripe answered. The cloud computes no money of its own, so nothing
  * here prices a period.
@@ -39,14 +40,14 @@ export * from './billing-consent.js'
 
 /*
  * ---------------------------------------------------------------------------
- * A subscription's items: one base item and, on Team, add-on items.
+ * A subscription's items: one base item and its add-on items.
  * ---------------------------------------------------------------------------
  */
 
 /**
  * One item of a subscription, an invoice or a preview line: the base item,
- * the tier's fee (always one), or an add-on with its quantity (seats one
- * each, robot packs ten robots each).
+ * the tier's fee (always one), or an add-on with its quantity (one seat or
+ * one robot each).
  */
 export const subscriptionItem = z.discriminatedUnion('kind', [
   z.object({
@@ -55,9 +56,9 @@ export const subscriptionItem = z.discriminatedUnion('kind', [
     quantity: z.literal(1).meta({ description: 'Always one.' }),
   }).strict(),
   z.object({
-    kind: z.literal('add_on').meta({ description: 'An add-on, on Team only.' }),
-    add_on: addOnId.meta({ description: '`seats` (one developer seat each) or `robot_packs` (ten robots each).' }),
-    quantity: z.number().int().positive().meta({ description: 'How many: seats, or packs of ten robots.' }),
+    kind: z.literal('add_on').meta({ description: 'An add-on.' }),
+    add_on: addOnId.meta({ description: '`seats` (developer seats) or `robots`.' }),
+    quantity: z.number().int().positive().meta({ description: 'How many seats or robots.' }),
   }).strict(),
 ])
 export type SubscriptionItem = z.infer<typeof subscriptionItem>
@@ -78,7 +79,7 @@ export type PricedSubscriptionItem = z.infer<typeof pricedSubscriptionItem>
 
 const sameAddOns = (a: AddOnQuantities, b: AddOnQuantities) => addOnId.options.every((id) => a[id] === b[id])
 
-/** One line of a Stripe invoice preview: `Team, Dec 18 to Jan 2`, `10 more robots, Dec 18 to Jan 2`, or a credit. */
+/** One line of a Stripe invoice preview: `Team, Dec 18 to Jan 2`, `3 more robots, Dec 18 to Jan 2`, or a credit. */
 export const billingPreviewLine = z.object({
   kind: z.enum(['charge', 'credit', 'period']).meta({
     description: '`charge`: a prorated charge for the rest of the period. `credit`: a prorated credit. `period`: a full period at the new price.',
@@ -115,11 +116,9 @@ export type BillingDue = z.infer<typeof billingDue>
 export const checkoutSessionRequest = z.object({
   plan: paidPlanId.meta({ description: 'The tier to buy: Core or Team. Enterprise is sold by contract.' }),
   cycle: billingCycle.meta({ description: 'Monthly, or yearly at the yearly price.' }),
-  add_ons: addOnQuantities.meta({ description: 'The add-ons bought with it: Team only, both `0` on Core.' }),
+  add_ons: addOnQuantities.meta({ description: `The add-ons bought with it. With the included robots at most ${SELF_SERVICE_ROBOTS_MAX} robots (\`withinSelfService\`); more is rule \`not_sold\`.` }),
   operation_key: purchaseOperationKey,
-}).strict().superRefine((value, ctx) => {
-  if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
-})
+}).strict()
 export type CheckoutSessionRequest = z.infer<typeof checkoutSessionRequest>
 
 /**
@@ -163,7 +162,7 @@ export type VatStatusResponse = z.infer<typeof vatStatusResponse>
 
 /** `POST /api/billing/add-ons/preview`: the add-ons after the change. */
 export const addOnsPreviewRequest = z.object({
-  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: more, or fewer, not both in one change; never below what is in use.' }),
+  add_ons: addOnQuantities.meta({ description: `The add-ons after the change: more, or fewer, not both in one change; never below what is in use, and no robots added past ${SELF_SERVICE_ROBOTS_MAX} in the org.` }),
   operation_key: purchaseOperationKey,
 }).strict()
 export type AddOnsPreviewRequest = z.infer<typeof addOnsPreviewRequest>
@@ -177,7 +176,7 @@ const effective = z.enum(['now', 'period_end'])
 
 /** Whether at least one add-on grows and none shrinks. */
 const onlyGrows = (before: AddOnQuantities, after: AddOnQuantities): boolean =>
-  after.seats >= before.seats && after.robot_packs >= before.robot_packs && !sameAddOns(before, after)
+  after.seats >= before.seats && after.robots >= before.robots && !sameAddOns(before, after)
 
 /** The day a sentence names (`from`) is the calendar day of the instant its change takes effect, in Europe/Berlin. */
 function checkDisplayDay(display: C4Display, at: string, ctx: z.RefinementCtx): void {
@@ -207,7 +206,7 @@ const paymentMethodLabel = z.string().min(1).nullable().meta({
  * change. Carries the C.4 display of `add_add_ons` or `remove_add_ons`.
  */
 export const addOnsPreviewResponse = z.object({
-  plan: paidPlanId.meta({ description: 'The org\'s tier: Team, the one that takes add-ons.' }),
+  plan: paidPlanId.meta({ description: 'The org\'s tier: Core or Team.' }),
   cycle: billingCycle.meta({ description: 'The org\'s billing period.' }),
   current_add_ons: addOnQuantities.meta({ description: 'Add-ons paid for now.' }),
   add_ons: addOnQuantities.meta({ description: 'Add-ons paid for after the change.' }),
@@ -225,9 +224,6 @@ export const addOnsPreviewResponse = z.object({
   payment_method_label: paymentMethodLabel,
   display: c4Display.meta({ description: 'The C.4 display of `add_add_ons` or `remove_add_ons`.' }),
 }).strict().superRefine((value, ctx) => {
-  if (!addOnsAllowed(value.plan, value.add_ons) || !addOnsAllowed(value.plan, value.current_add_ons)) {
-    ctx.addIssue({ code: 'custom', path: ['plan'], message: 'Only Team takes add-ons.' })
-  }
   const adding = onlyGrows(value.current_add_ons, value.add_ons)
   const removing = onlyGrows(value.add_ons, value.current_add_ons)
   if (!adding && !removing) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A preview adds add-ons or removes them, one direction at a time.' })
@@ -291,20 +287,18 @@ export type AddOnsChangeResponse = z.infer<typeof addOnsChangeResponse>
 
 /**
  * `POST /api/billing/plan/preview`: the tier, cycle and add-ons after the
- * change. A cycle change keeps the add-ons; a move to Core drops them. `keep`
- * is choose-what-stays for Team → Core over Core's limits.
+ * change. A change of tier or cycle keeps the add-ons. `keep` is
+ * choose-what-stays for Team → Core over Core's limits.
  */
 export const planPreviewRequest = z.object({
   plan: paidPlanId.meta({ description: 'The tier after the change.' }),
   cycle: billingCycle.meta({ description: 'The billing period after the change.' }),
-  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: both `0` on Core; on a cycle change, the ones the org has.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: the ones the org has, which a change of tier or cycle keeps. A change of add-ons is its own preview.' }),
   operation_key: purchaseOperationKey,
   keep: planChangeKeep.nullable().optional().meta({
     description: 'What stays when the org is over the target tier\'s limits (`over_limit`). Omitted or `null` when it fits.',
   }),
-}).strict().superRefine((value, ctx) => {
-  if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
-})
+}).strict()
 export type PlanPreviewRequest = z.infer<typeof planPreviewRequest>
 
 /** What a move from Team to Core turns off when it takes effect, with counts for the dialog. */
@@ -328,7 +322,7 @@ const planPreviewShape = z.object({
   current_add_ons: addOnQuantities.meta({ description: 'The add-ons now.' }),
   plan: paidPlanId.meta({ description: 'The tier after the change.' }),
   cycle: billingCycle.meta({ description: 'The billing period after the change.' }),
-  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons after the change: the same as `current_add_ons`.' }),
   effective: effective.meta({ description: '`now`, or `period_end` for Team → Core and yearly → monthly.' }),
   effective_at: isoDateTime().meta({ description: 'When the change takes effect.' }),
   proration_date: prorationDate.nullable().meta({ description: 'Stripe\'s proration date in Unix seconds; `null` for a change at the period\'s end.' }),
@@ -352,8 +346,8 @@ type PlanPreviewShape = z.infer<typeof planPreviewShape>
 function checkPlanPreviewChange(value: PlanPreviewShape, ctx: z.RefinementCtx): void {
   const samePlan = value.plan === value.current_plan
   if (samePlan && value.cycle === value.current_cycle) ctx.addIssue({ code: 'custom', path: ['plan'], message: 'A preview changes the tier or the cycle.' })
-  if (samePlan && !sameAddOns(value.add_ons, value.current_add_ons)) {
-    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A cycle change keeps the add-ons: a change of add-ons is its own preview.' })
+  if (!sameAddOns(value.add_ons, value.current_add_ons)) {
+    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A change of tier or cycle keeps the add-ons: a change of add-ons is its own preview.' })
   }
   const action = samePlan ? 'change_cycle' : 'change_plan'
   if (value.display.action !== action) ctx.addIssue({ code: 'custom', path: ['display', 'action'], message: `This change is ${action}.` })
@@ -366,11 +360,8 @@ function checkPlanPreviewChange(value: PlanPreviewShape, ctx: z.RefinementCtx): 
   if (later && value.due_today.gross_cents !== 0) ctx.addIssue({ code: 'custom', path: ['due_today'], message: 'A change at the period\'s end charges nothing today.' })
 }
 
-/** What the preview names: add-ons only on Team, what Team → Core turns off, the yearly saving, and the display's values. */
+/** What the preview names: what Team → Core turns off, the yearly saving, and the display's values. */
 function checkPlanPreviewNames(value: PlanPreviewShape, ctx: z.RefinementCtx): void {
-  if (!addOnsAllowed(value.plan, value.add_ons) || !addOnsAllowed(value.current_plan, value.current_add_ons)) {
-    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
-  }
   if ((value.turns_off !== null) !== (value.current_plan === 'team' && value.plan === 'core')) {
     ctx.addIssue({ code: 'custom', path: ['turns_off'], message: 'turns_off is set exactly for Team → Core.' })
   }
@@ -500,7 +491,7 @@ export const billingResumeResponse = z.object({
   released: scheduledChange.meta({
     description:
       '`cancellation`: the tier continues past the period\'s end. `switch_to_monthly`: the subscription stays yearly. `switch_to_core`: ' +
-      'Team and its add-ons continue, and nothing is deleted. `add_ons_removal`: the add-ons stay.',
+      'Team continues, and nothing is deleted. `add_ons_removal`: the add-ons stay.',
   }),
 }).strict()
 export type BillingResumeResponse = z.infer<typeof billingResumeResponse>
@@ -570,9 +561,6 @@ export const billingInvoice = z.object({
   }),
 }).strict().superRefine((value, ctx) => {
   if ((value.plan === null) !== (value.add_ons === null)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'A tier and its add-ons come together.' })
-  if (value.plan !== null && value.add_ons !== null && !addOnsAllowed(value.plan, value.add_ons)) {
-    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
-  }
 })
 export type BillingInvoice = z.infer<typeof billingInvoice>
 
@@ -663,7 +651,7 @@ export const billingBanner = z.discriminatedUnion('kind', [
     from: isoDateTime().meta({ description: 'When monthly billing starts.' }),
   }).strict(),
   z.object({
-    kind: z.literal('plan_scheduled').meta({ description: 'Core from the paid period\'s end; Team and its add-ons run until then.' }),
+    kind: z.literal('plan_scheduled').meta({ description: 'Core from the paid period\'s end, with the add-ons the org has; Team runs until then.' }),
     plan: z.literal('core').meta({ description: 'The tier from then.' }),
     cycle: billingCycle.meta({ description: 'How Core is billed from then: monthly or yearly.' }),
     from: isoDateTime().meta({ description: 'When Core starts.' }),
@@ -699,7 +687,7 @@ const billingViewShape = z.object({
   available: z.boolean().meta({ description: 'Whether this cloud sells through Stripe at all: `false` without a Stripe key.' }),
   plan: planId.meta({ description: 'The org\'s tier; `core` on the trial.' }),
   cycle: billingCycle.nullable().meta({ description: 'Monthly or yearly; `null` without a subscription.' }),
-  add_ons: addOnQuantities.meta({ description: 'The add-ons paid for: both `0` on every tier but Team.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons paid for: both `0` without a subscription.' }),
   robots_in_use: z.number().int().nonnegative().meta({ description: 'Robots registered.' }),
   items: z.array(pricedSubscriptionItem).meta({
     description: 'The subscription\'s items, the base item first, each with its net price per billing period; `[]` without a subscription.',
@@ -742,7 +730,7 @@ function checkBillingViewSubscription(value: BillingViewShape, ctx: z.Refinement
   const subscribed = value.status !== 'none'
   if (subscribed !== (value.cycle !== null)) ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A cycle exists exactly while a subscription does.' })
   if (subscribed !== (value.period_end !== null)) ctx.addIssue({ code: 'custom', path: ['period_end'], message: 'A period end exists exactly while a subscription does.' })
-  if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only Team takes add-ons.' })
+  if (!subscribed && !sameAddOns(value.add_ons, NO_ADD_ONS)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Add-ons exist only while a subscription does.' })
   if (!subscribed && value.items.length > 0) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Items exist only while a subscription does.' })
   if (subscribed) {
     const plan = paidPlanId.safeParse(value.plan)
@@ -775,8 +763,8 @@ function checkBillingViewSchedule(value: BillingViewShape, ctx: z.RefinementCtx)
   if (kinds.filter((kind) => SCHEDULED_BANNERS.includes(kind)).length > 1) {
     ctx.addIssue({ code: 'custom', path: ['banners'], message: 'One change is scheduled at a time.' })
   }
-  if (value.plan !== 'team' && kinds.some((kind) => kind === 'plan_scheduled' || kind === 'add_ons_scheduled')) {
-    ctx.addIssue({ code: 'custom', path: ['banners'], message: 'Only Team moves to Core or has add-ons to remove.' })
+  if (value.plan !== 'team' && kinds.includes('plan_scheduled')) {
+    ctx.addIssue({ code: 'custom', path: ['banners'], message: 'Only Team moves to Core.' })
   }
 }
 
@@ -828,7 +816,8 @@ export type BillingView = z.infer<typeof billingView>
  * `subscription_exists` (a checkout while subscribed), `no_subscription` (a
  * change or cancel without one), `no_customer` (the portal before the first
  * purchase), `below_in_use` (fewer seats or robots than are in use; remove
- * some first), `not_sold` (add-ons on a tier that takes none),
+ * some first), `not_sold` (robots added past `SELF_SERVICE_ROBOTS_MAX` in the
+ * organization: from there on it is Enterprise, by contract),
  * `unchanged` (the same add-ons, tier and cycle),
  * `preview_stale` (the proof expired, or the subscription changed since the
  * preview: preview again), `keep_required` (over the target tier's limits
@@ -840,7 +829,8 @@ export type BillingView = z.infer<typeof billingView>
  * `cancel_scheduled` (an add-ons change or a second cancellation while the
  * owner's cancellation stands; resume first), `one_change_at_a_time` (Core
  * yearly → Team monthly; adding one add-on and removing
- * another; a change of tier, cycle or add-ons, adding some included, while
+ * another; a change of tier or cycle with other add-ons than the organization
+ * has; a change of tier, cycle or add-ons, adding some included, while
  * another change is scheduled: resume first. Only a cancellation always
  * passes: it takes the place of the scheduled change; and, with `open_from`,
  * whatever charges at once while a switch to yearly whose debit failed or was

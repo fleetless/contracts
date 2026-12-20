@@ -261,7 +261,7 @@
         "kind": {
           "type": "string",
           "const": "plan_scheduled",
-          "description": "Core from the paid period's end; Team and its add-ons run until then."
+          "description": "Core from the paid period's end, with the add-ons the org has; Team runs until then."
         },
         "plan": {
           "type": "string",
@@ -308,16 +308,16 @@
               "maximum": 9007199254740991,
               "description": "Developer seats added, one each."
             },
-            "robot_packs": {
+            "robots": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991,
-              "description": "Robot packs added, ten robots each."
+              "description": "Robots added, one each."
             }
           },
           "required": [
             "seats",
-            "robot_packs"
+            "robots"
           ],
           "additionalProperties": false,
           "description": "The add-ons from then."

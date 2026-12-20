@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isoDateTime } from './common.js'
 import {
   TRIAL_PLAN,
+  addOnId,
   addOnQuantities,
   addOnsAllowed,
   billingCycle,
@@ -258,7 +259,7 @@ const orgPlanShape = {
   plan: planId.meta({ description: 'The org\'s tier: `core` on the trial; after a tier ended, the tier that ended.' }),
   currency: planCurrency.meta({ description: 'The currency the org\'s prices are shown and billed in: `eur` for every Stripe subscription.' }),
   cycle: billingCycle.nullable().meta({ description: 'Monthly or yearly; `null` without a Stripe subscription.' }),
-  add_ons: addOnQuantities.meta({ description: 'The add-ons the org pays for: both `0` on every tier but Team.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons the org pays for: both `0` on the trial and on Enterprise.' }),
   robots_in_use: usageCount.meta({ description: 'Robots registered in the org: `usage.robots`, named next to the robot limit.' }),
   billing_status: billingStatus.meta({ description: 'The Stripe subscription as the plan sees it: `none`, `active`, `past_due` or `unpaid`.' }),
   period_ends_at: isoDateTime().meta({
@@ -297,10 +298,10 @@ function checkOrgPlanSubscription(value: OrgPlanCheck, ctx: z.RefinementCtx): vo
     ctx.addIssue({ code: 'custom', path: ['cycle'], message: 'A cycle exists exactly while a subscription does.' })
   }
   if (!addOnsAllowed(value.plan, value.add_ons)) ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'Only a tier that sells add-ons has them.' })
-  if (value.plan === 'team') {
-    const expected = planLimitsFor('team', value.add_ons)
+  if (value.plan !== 'enterprise' && addOnsAllowed(value.plan, value.add_ons)) {
+    const expected = planLimitsFor(value.plan, value.add_ons)
     if (value.limits.seats !== expected.seats || value.limits.robots !== expected.robots) {
-      ctx.addIssue({ code: 'custom', path: ['limits'], message: 'Team\'s seats and robots are the tier\'s with the add-ons on top.' })
+      ctx.addIssue({ code: 'custom', path: ['limits'], message: 'Seats and robots are the tier\'s with the add-ons on top.' })
     }
   }
 }
@@ -325,10 +326,13 @@ function checkOrgPlanOverdueLock(value: OrgPlanCheck, ctx: z.RefinementCtx): voi
   }
 }
 
-/** The trial's side of `orgPlan`: Core without a subscription, and a lock once it ended. */
+/** The trial's side of `orgPlan`: Core without a subscription and without add-ons, and a lock once it ended. */
 function checkOrgPlanTrial(value: OrgPlanCheck, ctx: z.RefinementCtx): void {
   if (value.trial !== null && (value.plan !== TRIAL_PLAN || value.billing_status !== 'none')) {
     ctx.addIssue({ code: 'custom', path: ['trial'], message: 'A trial is Core without a subscription: buying a tier ends it.' })
+  }
+  if (value.trial !== null && addOnId.options.some((id) => value.add_ons[id] > 0)) {
+    ctx.addIssue({ code: 'custom', path: ['add_ons'], message: 'The trial takes no add-ons.' })
   }
   if (value.lock?.reason === 'trial_ended' && value.trial?.ended !== true) {
     ctx.addIssue({ code: 'custom', path: ['lock'], message: 'A trial_ended lock comes with the trial that ended.' })

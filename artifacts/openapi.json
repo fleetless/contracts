@@ -10701,7 +10701,7 @@
             }
           }
         },
-        "description": "One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `tier` on Core and on the trial, `add_on` for Team's seats and robots, `enterprise` for Team's other limits (`limitWayOutFor`). `limit` is the one that holds now; while a change is scheduled, the coming one follows from its banner in the billing view (`GET /api/billing`), and `way_out` is `release_change` where the change lowers the limit or where the tier or add-on is refused until it is released (`POST /api/billing/resume`); for a scheduled cancellation that means taking the cancellation back. On Core, while an end the VAT check set stands (banner `vat_unconfirmed`), the way out `tier` opens once the VAT ID is confirmed. `by_app` splits collection storage by app. Owners and developers read the same answer; nothing here requests or raises a limit."
+        "description": "One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `add_on` for the seats and robots of Core and Team, `tier` for Core's other limits and on the trial, `enterprise` for Team's other limits and at 50 robots (`limitWayOutFor`).  `limit` is the one that holds now; while a change is scheduled, the coming one follows from its banner in the billing view (`GET /api/billing`), and `way_out` is `release_change` where the change lowers the limit or where the tier or add-on is refused until it is released (`POST /api/billing/resume`); for a scheduled cancellation that means taking the cancellation back. On Core, while an end the VAT check set stands (banner `vat_unconfirmed`), the way out `tier` opens once the VAT ID is confirmed. `by_app` splits collection storage by app. Owners and developers read the same answer; nothing here requests or raises a limit."
       }
     },
     "/api/billing": {
@@ -10777,7 +10777,7 @@
             }
           }
         },
-        "description": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked from day 30 of an overdue payment (`overdue`) or by Fleetless (`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial, unless an invoice of the tier that ended is still open: that is rule `payment_open`, and it must be paid first (`GET /api/billing` lists it). `400 validation_error` for add-ons on Core. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the base item's Price and one item per add-on with its quantity, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, tier, add-ons and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`.",
+        "description": "On the console's origin, whose server forwards it to the cloud, a body above 16 KiB answers `413 payload_too_large` before the cloud is called. Refused `403 plan_purchase_closed` while tiers are closed for the org, on Enterprise (its contract lies outside Stripe) and while a contract end lies ahead; `409 target_state_conflict` (`billingConflictDetails`) with rule `subscription_exists` when it already has a subscription, and rule `locked` while it is locked from day 30 of an overdue payment (`overdue`) or by Fleetless (`operator`); a `plan_ended` or `trial_ended` lock is no refusal, the purchase lifts it and ends the trial, unless an invoice of the tier that ended is still open: that is rule `payment_open`, and it must be paid first (`GET /api/billing` lists it); and rule `not_sold` for more than 50 robots, the included ones counted. All of these before Stripe is called. Creates the Stripe Customer once (`metadata.org_id`, `metadata.fleetless_env`, English locale, the owner's address as the default email) and a Checkout Session with `ui_mode: embedded_page`, the base item's Price and one item per add-on with its quantity, Stripe Tax, the business name and billing address required, the VAT ID optional, and the terms consent with `c4Declaration('checkout', …)` as its text (org, tier, add-ons and cycle; Stripe's button reads `Subscribe with obligation to pay`); writes the C.4 acceptance record. Mount the answer with Stripe.js `createEmbeddedCheckoutPage({ fetchClientSecret })`, loaded with `publishable_key`. A retry with the same `operation_key` reuses the idempotency key: a Stripe timeout (`502 payment_provider_unavailable`) creates nothing twice. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. The session states `adaptive_pricing.enabled` by the same rule as `GET /api/billing/adaptive-pricing`; a call through `api.` states `false`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10869,7 +10869,7 @@
     "/api/billing/add-ons/preview": {
       "post": {
         "operationId": "post_api_billing_add_ons_preview",
-        "summary": "Previews a change of Team's add-ons, seats or robot packs: due today, the next invoice and its C.4 display.",
+        "summary": "Previews a change of the add-ons, seats or robots: due today, the next invoice and its C.4 display.",
         "tags": [
           "billing"
         ],
@@ -10901,7 +10901,7 @@
             }
           }
         },
-        "description": "More add-ons apply at once and charge the prorated rest of the period (Stripe's `invoices.createPreview` with the new quantities and a `proration_date`, `always_invoice`); fewer wait for the period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing. More and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` on Core, `unchanged` for the current add-ons, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, `payment_open` for more add-ons while an invoice of the org is open and must be paid first (fewer are still ordered), and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses no add-ons change by itself: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move to Core, fewer add-ons or the switch to monthly), an order kept beside an end the VAT check set included, every add-ons change, more as well as fewer, is rule `one_change_at_a_time`: release the scheduled change first (`POST /api/billing/resume`), and order it again afterwards if it is still wanted. While a switch to yearly whose debit failed or was returned is being undone, nothing that charges at once is taken until the old billing date: rule `one_change_at_a_time` with that date as `open_from`. A change for the period's end and a cancellation are taken.",
+        "description": "More add-ons apply at once and charge the prorated rest of the period (Stripe's `invoices.createPreview` with the new quantities and a `proration_date`, `always_invoice`); fewer wait for the period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing. More and fewer in one request is rule `one_change_at_a_time`. `409 target_state_conflict` with rule `below_in_use` (with `limit` and `used`) below the seats or robots in use, `not_sold` for robots added past 50 in the org, the included ones counted (fewer are still ordered), `unchanged` for the current add-ons, `no_subscription` without one, `cancel_scheduled` while the owner's cancellation stands, `payment_open` for more add-ons while an invoice of the org is open and must be paid first (fewer are still ordered), and `locked` while the org is locked or an operator's contract end is the end in force. A change that waits for its payment refuses nothing: the new change replaces it (Stripe voids the waiting invoice). An end the VAT check set (`vat_unconfirmed`) refuses no add-ons change by itself: the change never lifts or moves it, the amounts run up to it, and `next_invoice` is zero when no invoice comes before it. The display's proof binds this preview: send `add_ons`, `proration_date`, the same `operation_key` and `confirmation_proof` to `POST /api/billing/add-ons`. Fewer add-ons are never refused by `plan_purchase_closed`. While another change is scheduled (a move to Core, fewer add-ons or the switch to monthly), an order kept beside an end the VAT check set included, every add-ons change, more as well as fewer, is rule `one_change_at_a_time`: release the scheduled change first (`POST /api/billing/resume`), and order it again afterwards if it is still wanted. While a switch to yearly whose debit failed or was returned is being undone, nothing that charges at once is taken until the old billing date: rule `one_change_at_a_time` with that date as `open_from`. A change for the period's end and a cancellation are taken.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10917,7 +10917,7 @@
     "/api/billing/add-ons": {
       "post": {
         "operationId": "post_api_billing_add_ons",
-        "summary": "Changes Team's add-ons, as previewed: more at once, for the prorated difference, fewer at the period end.",
+        "summary": "Changes the add-ons, as previewed: more at once, for the prorated difference, fewer at the period end.",
         "tags": [
           "billing"
         ],
@@ -11035,7 +11035,7 @@
             }
           }
         },
-        "description": "Core → Team (with add-ons, if chosen) and monthly → yearly apply at once and charge the prorated difference (`always_invoice`). Team → Core and yearly → monthly wait for the paid period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing: the move to Core drops the add-ons then, and `turns_off` counts what goes with them, also when it is billed yearly from then; the switch to monthly keeps the add-ons. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period's end; Core yearly → Team monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click); a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Core's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), a `keep` where nothing is to be chosen (`not_needed`), and add-ons on Core. While a switch to yearly whose debit failed or was returned is being undone, nothing that charges at once is taken until the old billing date: rule `one_change_at_a_time` with that date as `open_from`. A change for the period's end and a cancellation are taken.",
+        "description": "Every change of tier or cycle keeps the add-ons as they are: `add_ons` other than the org's are a second change, rule `one_change_at_a_time`. Core → Team and monthly → yearly apply at once and charge the prorated difference (`always_invoice`). Team → Core and yearly → monthly wait for the paid period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing; `turns_off` counts what the move to Core turns off, also when it is billed yearly from then. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period's end; Core yearly → Team monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click); a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Core's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`). While a switch to yearly whose debit failed or was returned is being undone, nothing that charges at once is taken until the old billing date: rule `one_change_at_a_time` with that date as `open_from`. A change for the period's end and a cancellation are taken.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11083,7 +11083,7 @@
             }
           }
         },
-        "description": "Swaps the base item's Price and sets the add-on items (`pending_if_incomplete`, the `operation_key` as idempotency key), or orders Team → Core and yearly → monthly for the period's end (`scheduled`), with nothing charged or credited. A move to Core revokes deploy tokens and turns off app OIDC and hosted logos through the plan's apply path when the webhook lands at the period's end; with `keep`, what was not kept is deleted then. The move is stored first as the org's `pending_change` (`reason: downgrade`, its `cycle`, `effective_at: null`), also without a `keep`: no date applies it, only the webhook that reports the move to Core. From the order on, what is created is checked against Core's limits first, then Team's: `409 plan_limit` (`details.way_out: release_change`, with the coming limit as `max` and its start as `max_from`), and the way out is to release the change (`POST /api/billing/resume`). Live video keeps Team's limit until Core holds. Answers as `POST /api/billing/add-ons`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included. While an end the VAT check set stands (`vat_unconfirmed`), a tier or cycle change is refused, and add-ons can be added and removed only while no order for the period's end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and `POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it. Where the paid period is over before that end, the order starts with the next period and the tier runs on it until the end.",
+        "description": "Swaps the base item's Price and, on a change of cycle, the add-on items' too (`pending_if_incomplete`, the `operation_key` as idempotency key), or orders Team → Core and yearly → monthly for the period's end (`scheduled`), with nothing charged or credited. A move to Core revokes deploy tokens and turns off app OIDC and hosted logos through the plan's apply path when the webhook lands at the period's end; with `keep`, what was not kept is deleted then. The move is stored first as the org's `pending_change` (`reason: downgrade`, its `cycle`, `effective_at: null`), also without a `keep`: no date applies it, only the webhook that reports the move to Core. From the order on, what is created is checked against Core's limits first, then Team's: `409 plan_limit` (`details.way_out: release_change`, with the coming limit as `max` and its start as `max_from`), and the way out is to release the change (`POST /api/billing/resume`). Live video keeps Team's limit until Core holds. Answers as `POST /api/billing/add-ons`; `keep_required` when the preview listed `over_limit` and no `keep` came, `preview_stale` for an expired or foreign proof or a subscription changed since the preview, and otherwise refused as the preview, `one_change_at_a_time` included. While an end the VAT check set stands (`vat_unconfirmed`), a tier or cycle change is refused, and add-ons can be added and removed only while no order for the period's end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and `POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it. Where the paid period is over before that end, the order starts with the next period and the tier runs on it until the end.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11227,7 +11227,7 @@
             }
           }
         },
-        "description": "One change of the owner's is scheduled at a time, and this releases it. `Keep Team`: withdraws the owner's cancellation and sets `cancel_at_period_end: false` at Stripe unless the VAT check's end still stands (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly (`released: switch_to_monthly`). A scheduled move to Core (`released: switch_to_core`, which also drops the stored `keep`) and fewer add-ons (`released: add_ons_removal`) are released the same way: Team and its add-ons continue. A change that a cancellation replaced does not come back when the cancellation is released. No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when neither an order for the period's end nor an end of the owner's own is there. An order is released also while an end the VAT check set stands (`vat_unconfirmed`), and that end stays: a corrected and verified VAT ID lifts it, not a click. Rule `locked` while an operator's contract end is the end in force, and for a cancellation while the org is locked. Releasing the cancellation arms the next end that still stands, the VAT check's or an operator's contract end, whichever comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with the same `operation_key` answers the first result.",
+        "description": "One change of the owner's is scheduled at a time, and this releases it. `Keep Team`: withdraws the owner's cancellation and sets `cancel_at_period_end: false` at Stripe unless the VAT check's end still stands (`released: cancellation`). `Keep yearly`: releases the subscription schedule, so the subscription stays yearly (`released: switch_to_monthly`). A scheduled move to Core (`released: switch_to_core`, which also drops the stored `keep`) and fewer add-ons (`released: add_ons_removal`) are released the same way: the tier and its add-ons continue. A change that a cancellation replaced does not come back when the cancellation is released. No consent sentence: nothing new is ordered. `409 target_state_conflict` with rule `not_scheduled` when neither an order for the period's end nor an end of the owner's own is there. An order is released also while an end the VAT check set stands (`vat_unconfirmed`), and that end stays: a corrected and verified VAT ID lifts it, not a click. Rule `locked` while an operator's contract end is the end in force, and for a cancellation while the org is locked. Releasing the cancellation arms the next end that still stands, the VAT check's or an operator's contract end, whichever comes first. A synthetic organization answers `403 forbidden`, a support session `403 support_forbidden`. An exact replay with the same `operation_key` answers the first result.",
         "requestBody": {
           "required": true,
           "content": {
@@ -13854,16 +13854,16 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
             "description": "Add-ons after the change: the previewed `add_ons`."
@@ -14025,19 +14025,19 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
-            "description": "The add-ons after the change: more, or fewer, not both in one change; never below what is in use."
+            "description": "The add-ons after the change: more, or fewer, not both in one change; never below what is in use, and no robots added past 50 in the org."
           },
           "operation_key": {
             "type": "string",
@@ -14061,7 +14061,7 @@
               "core",
               "team"
             ],
-            "description": "The org's tier: Team, the one that takes add-ons."
+            "description": "The org's tier: Core or Team."
           },
           "cycle": {
             "type": "string",
@@ -14080,16 +14080,16 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
             "description": "Add-ons paid for now."
@@ -14103,16 +14103,16 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
             "description": "Add-ons paid for after the change."
@@ -14217,21 +14217,21 @@
                             "kind": {
                               "type": "string",
                               "const": "add_on",
-                              "description": "An add-on, on Team only."
+                              "description": "An add-on."
                             },
                             "add_on": {
                               "type": "string",
                               "enum": [
                                 "seats",
-                                "robot_packs"
+                                "robots"
                               ],
-                              "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                              "description": "`seats` (developer seats) or `robots`."
                             },
                             "quantity": {
                               "type": "integer",
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991,
-                              "description": "How many: seats, or packs of ten robots."
+                              "description": "How many seats or robots."
                             }
                           },
                           "required": [
@@ -14386,21 +14386,21 @@
                             "kind": {
                               "type": "string",
                               "const": "add_on",
-                              "description": "An add-on, on Team only."
+                              "description": "An add-on."
                             },
                             "add_on": {
                               "type": "string",
                               "enum": [
                                 "seats",
-                                "robot_packs"
+                                "robots"
                               ],
-                              "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                              "description": "`seats` (developer seats) or `robots`."
                             },
                             "quantity": {
                               "type": "integer",
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991,
-                              "description": "How many: seats, or packs of ten robots."
+                              "description": "How many seats or robots."
                             }
                           },
                           "required": [
@@ -14549,16 +14549,16 @@
                         "maximum": 9007199254740991,
                         "description": "Developer seats added, one each."
                       },
-                      "robot_packs": {
+                      "robots": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Robot packs added, ten robots each."
+                        "description": "Robots added, one each."
                       }
                     },
                     "required": [
                       "seats",
-                      "robot_packs"
+                      "robots"
                     ],
                     "additionalProperties": false,
                     "description": "Add-ons after the click."
@@ -14572,16 +14572,16 @@
                         "maximum": 9007199254740991,
                         "description": "Developer seats added, one each."
                       },
-                      "robot_packs": {
+                      "robots": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Robot packs added, ten robots each."
+                        "description": "Robots added, one each."
                       }
                     },
                     "required": [
                       "seats",
-                      "robot_packs"
+                      "robots"
                     ],
                     "additionalProperties": false,
                     "description": "Add-ons before the click."
@@ -17511,7 +17511,7 @@
               "switch_to_core",
               "add_ons_removal"
             ],
-            "description": "`cancellation`: the tier continues past the period's end. `switch_to_monthly`: the subscription stays yearly. `switch_to_core`: Team and its add-ons continue, and nothing is deleted. `add_ons_removal`: the add-ons stay."
+            "description": "`cancellation`: the tier continues past the period's end. `switch_to_monthly`: the subscription stays yearly. `switch_to_core`: Team continues, and nothing is deleted. `add_ons_removal`: the add-ons stay."
           }
         },
         "required": [
@@ -17559,19 +17559,19 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
-            "description": "The add-ons paid for: both `0` on every tier but Team."
+            "description": "The add-ons paid for: both `0` without a subscription."
           },
           "robots_in_use": {
             "type": "integer",
@@ -17621,21 +17621,21 @@
                         "kind": {
                           "type": "string",
                           "const": "add_on",
-                          "description": "An add-on, on Team only."
+                          "description": "An add-on."
                         },
                         "add_on": {
                           "type": "string",
                           "enum": [
                             "seats",
-                            "robot_packs"
+                            "robots"
                           ],
-                          "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                          "description": "`seats` (developer seats) or `robots`."
                         },
                         "quantity": {
                           "type": "integer",
                           "exclusiveMinimum": 0,
                           "maximum": 9007199254740991,
-                          "description": "How many: seats, or packs of ten robots."
+                          "description": "How many seats or robots."
                         }
                       },
                       "required": [
@@ -18036,16 +18036,16 @@
                           "maximum": 9007199254740991,
                           "description": "Developer seats added, one each."
                         },
-                        "robot_packs": {
+                        "robots": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991,
-                          "description": "Robot packs added, ten robots each."
+                          "description": "Robots added, one each."
                         }
                       },
                       "required": [
                         "seats",
-                        "robot_packs"
+                        "robots"
                       ],
                       "additionalProperties": false
                     },
@@ -18388,7 +18388,7 @@
                     "kind": {
                       "type": "string",
                       "const": "plan_scheduled",
-                      "description": "Core from the paid period's end; Team and its add-ons run until then."
+                      "description": "Core from the paid period's end, with the add-ons the org has; Team runs until then."
                     },
                     "plan": {
                       "type": "string",
@@ -18435,16 +18435,16 @@
                           "maximum": 9007199254740991,
                           "description": "Developer seats added, one each."
                         },
-                        "robot_packs": {
+                        "robots": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991,
-                          "description": "Robot packs added, ten robots each."
+                          "description": "Robots added, one each."
                         }
                       },
                       "required": [
                         "seats",
-                        "robot_packs"
+                        "robots"
                       ],
                       "additionalProperties": false,
                       "description": "The add-ons from then."
@@ -18674,16 +18674,16 @@
                         "maximum": 9007199254740991,
                         "description": "Developer seats added, one each."
                       },
-                      "robot_packs": {
+                      "robots": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Robot packs added, ten robots each."
+                        "description": "Robots added, one each."
                       }
                     },
                     "required": [
                       "seats",
-                      "robot_packs"
+                      "robots"
                     ],
                     "additionalProperties": false,
                     "description": "Add-ons after the click."
@@ -18697,16 +18697,16 @@
                         "maximum": 9007199254740991,
                         "description": "Developer seats added, one each."
                       },
-                      "robot_packs": {
+                      "robots": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Robot packs added, ten robots each."
+                        "description": "Robots added, one each."
                       }
                     },
                     "required": [
                       "seats",
-                      "robot_packs"
+                      "robots"
                     ],
                     "additionalProperties": false,
                     "description": "Add-ons before the click."
@@ -18951,19 +18951,19 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
-            "description": "The add-ons bought with it: Team only, both `0` on Core."
+            "description": "The add-ons bought with it. With the included robots at most 50 robots (`withinSelfService`); more is rule `not_sold`."
           },
           "operation_key": {
             "type": "string",
@@ -35490,19 +35490,19 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
-            "description": "The add-ons the org has: both `0` on every tier but Team."
+            "description": "The add-ons the org has: both `0` on the trial and on Enterprise."
           },
           "history_days": {
             "anyOf": [
@@ -37072,19 +37072,19 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
-            "description": "The add-ons the org pays for: both `0` on every tier but Team."
+            "description": "The add-ons the org pays for: both `0` on the trial and on Enterprise."
           },
           "robots_in_use": {
             "type": "integer",
@@ -37135,7 +37135,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Robots in the org. On Team, the tier's robots plus ten for each robot pack added."
+                "description": "Robots in the org: the tier's, plus the ones added."
               },
               "apps": {
                 "anyOf": [
@@ -38572,16 +38572,16 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
             "description": "The add-ons after the change: the previewed `add_ons`."
@@ -38817,19 +38817,19 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
-            "description": "The add-ons after the change: both `0` on Core; on a cycle change, the ones the org has."
+            "description": "The add-ons after the change: the ones the org has, which a change of tier or cycle keeps. A change of add-ons is its own preview."
           },
           "operation_key": {
             "type": "string",
@@ -38930,16 +38930,16 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
             "description": "The add-ons now."
@@ -38969,19 +38969,19 @@
                 "maximum": 9007199254740991,
                 "description": "Developer seats added, one each."
               },
-              "robot_packs": {
+              "robots": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "Robot packs added, ten robots each."
+                "description": "Robots added, one each."
               }
             },
             "required": [
               "seats",
-              "robot_packs"
+              "robots"
             ],
             "additionalProperties": false,
-            "description": "The add-ons after the change."
+            "description": "The add-ons after the change: the same as `current_add_ons`."
           },
           "effective": {
             "type": "string",
@@ -39083,21 +39083,21 @@
                             "kind": {
                               "type": "string",
                               "const": "add_on",
-                              "description": "An add-on, on Team only."
+                              "description": "An add-on."
                             },
                             "add_on": {
                               "type": "string",
                               "enum": [
                                 "seats",
-                                "robot_packs"
+                                "robots"
                               ],
-                              "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                              "description": "`seats` (developer seats) or `robots`."
                             },
                             "quantity": {
                               "type": "integer",
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991,
-                              "description": "How many: seats, or packs of ten robots."
+                              "description": "How many seats or robots."
                             }
                           },
                           "required": [
@@ -39252,21 +39252,21 @@
                             "kind": {
                               "type": "string",
                               "const": "add_on",
-                              "description": "An add-on, on Team only."
+                              "description": "An add-on."
                             },
                             "add_on": {
                               "type": "string",
                               "enum": [
                                 "seats",
-                                "robot_packs"
+                                "robots"
                               ],
-                              "description": "`seats` (one developer seat each) or `robot_packs` (ten robots each)."
+                              "description": "`seats` (developer seats) or `robots`."
                             },
                             "quantity": {
                               "type": "integer",
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991,
-                              "description": "How many: seats, or packs of ten robots."
+                              "description": "How many seats or robots."
                             }
                           },
                           "required": [
@@ -39486,16 +39486,16 @@
                         "maximum": 9007199254740991,
                         "description": "Developer seats added, one each."
                       },
-                      "robot_packs": {
+                      "robots": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Robot packs added, ten robots each."
+                        "description": "Robots added, one each."
                       }
                     },
                     "required": [
                       "seats",
-                      "robot_packs"
+                      "robots"
                     ],
                     "additionalProperties": false,
                     "description": "Add-ons after the click."
@@ -39509,16 +39509,16 @@
                         "maximum": 9007199254740991,
                         "description": "Developer seats added, one each."
                       },
-                      "robot_packs": {
+                      "robots": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Robot packs added, ten robots each."
+                        "description": "Robots added, one each."
                       }
                     },
                     "required": [
                       "seats",
-                      "robot_packs"
+                      "robots"
                     ],
                     "additionalProperties": false,
                     "description": "Add-ons before the click."

@@ -6,11 +6,12 @@ import { isoDateTime } from './common.js'
  * The tier catalogue (Stripe billing since 21.0.0, tiers since 25.0.0).
  *
  * Three tiers, cheapest first: `core`, `team` and `enterprise`. Core and Team
- * are bought through Stripe, each for a base fee, monthly or yearly; Team
- * takes two add-ons on top, more developer seats one at a time and more
- * robots in packs of ten. Enterprise is sold by contract, never self-service:
- * its limits are the contract's. A new organization in the cloud starts on a
- * trial with Core's limits and features (`TRIAL_DAYS`).
+ * are bought through Stripe, each for a base fee, monthly or yearly. Both
+ * include the same robots and developer seats, and both take two add-ons on
+ * top, one more robot and one more seat at a time; they differ in features and
+ * in the other limits. Enterprise is sold by contract, never self-service: its
+ * limits are the contract's. A new organization in the cloud starts on a trial
+ * with Core's limits and features and without add-ons (`TRIAL_DAYS`).
  *
  * The wire keeps the word `plan` in its field and schema names (`plan`,
  * `planId`, `PLANS`); their values are tiers.
@@ -69,7 +70,7 @@ const limit = z.number().int().positive().nullable()
 
 export const planLimits = z.object({
   seats: limit.meta({ description: 'Developer seats: developers, owners included, plus pending team invitations.' }),
-  robots: limit.meta({ description: 'Robots in the org. On Team, the tier\'s robots plus ten for each robot pack added.' }),
+  robots: limit.meta({ description: 'Robots in the org: the tier\'s, plus the ones added.' }),
   apps: limit.meta({ description: 'Apps in the org. `null` on Enterprise: no limit.' }),
   app_users: limit.meta({ description: 'App users across every app of the org, plus pending app-user invitations.' }),
   live_video_ms_per_month: limit.meta({
@@ -136,24 +137,24 @@ export const planPrices = z.object({
 export type PlanPrices = z.infer<typeof planPrices>
 
 /**
- * The two add-ons, sold on Team only: `seats` adds one developer seat per
- * unit, `robot_packs` ten robots per unit. The same prices hold self-hosted,
- * where an extension licence adds them.
+ * The two add-ons, sold on Core and on Team: `seats` adds one developer seat
+ * per unit, `robots` one robot. Self-hosted Team takes them too, at their
+ * yearly prices, where an extension licence adds them.
  */
-export const addOnId = z.enum(['seats', 'robot_packs'])
+export const addOnId = z.enum(['seats', 'robots'])
 export type AddOnId = z.infer<typeof addOnId>
 
 const addOnCount = z.number().int().nonnegative()
 
-/** How many of each add-on an organization has: `0` of both on every tier but Team. */
+/** How many of each add-on an organization has: `0` of both on the trial and on Enterprise. */
 export const addOnQuantities = z.object({
   seats: addOnCount.meta({ description: 'Developer seats added, one each.' }),
-  robot_packs: addOnCount.meta({ description: 'Robot packs added, ten robots each.' }),
+  robots: addOnCount.meta({ description: 'Robots added, one each.' }),
 }).strict()
 export type AddOnQuantities = z.infer<typeof addOnQuantities>
 
 /** No add-ons. */
-export const NO_ADD_ONS: Readonly<AddOnQuantities> = { seats: 0, robot_packs: 0 }
+export const NO_ADD_ONS: Readonly<AddOnQuantities> = { seats: 0, robots: 0 }
 
 export const addOnCatalogueEntry = z.object({
   id: addOnId.meta({ description: 'The add-on.' }),
@@ -164,11 +165,19 @@ export const addOnCatalogueEntry = z.object({
 }).strict()
 export type AddOnCatalogueEntry = z.infer<typeof addOnCatalogueEntry>
 
-/** The two add-ons: 50 € a developer seat and 100 € for ten robots, a month. */
+/** The two add-ons, at the same price in Core and in Team: a developer seat for 33 € a month, or 30 € billed yearly; a robot for 22 €, or 20 €. */
 export const ADD_ONS: Readonly<Record<AddOnId, AddOnCatalogueEntry>> = {
-  seats: { id: 'seats', name: 'More developer seats', limit: 'seats', per_unit: 1, prices: { eur_month: 5000, eur_year: 60000 } },
-  robot_packs: { id: 'robot_packs', name: 'More robots', limit: 'robots', per_unit: 10, prices: { eur_month: 10000, eur_year: 120000 } },
+  seats: { id: 'seats', name: 'More developer seats', limit: 'seats', per_unit: 1, prices: { eur_month: 3300, eur_year: 36000 } },
+  robots: { id: 'robots', name: 'More robots', limit: 'robots', per_unit: 1, prices: { eur_month: 2200, eur_year: 24000 } },
 }
+
+/**
+ * The most robots an organization on Core or Team has by self-service, the
+ * included ones counted. From the next one on it is Enterprise, by contract.
+ * The cloud holds it, at the checkout and in a change; what an operator or a
+ * contract sets may lie above it. Developer seats have no such number.
+ */
+export const SELF_SERVICE_ROBOTS_MAX = 50
 
 export const planSupport = z.enum(['community', 'email', 'contract'])
 export type PlanSupport = z.infer<typeof planSupport>
@@ -188,9 +197,9 @@ const HOUR_MS = 3_600_000
 const GB = 1_000_000_000
 
 /**
- * The catalogue: Core 99 € a month, or 89 € a
- * month billed yearly; Team 598 € a month, or 488 € a month billed yearly,
- * with seats and robot packs on top; Enterprise by contract. Prices are net.
+ * The catalogue: Core 99 € a month, or 89 € a month billed yearly; Team 209 €
+ * a month, or 189 € a month billed yearly; both with the add-ons on top;
+ * Enterprise by contract. Prices are net.
  *
  * **Asset storage is the same in every tier**, one gigabyte per robot:
  * what a robot's meshes need depends on its CAD, not on the tier, so it is
@@ -226,15 +235,15 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
       deploy_tokens: false,
     },
     prices: { eur_month: 9900, eur_year: 106800 },
-    add_ons: [],
+    add_ons: ['seats', 'robots'],
     support: 'community',
   },
   team: {
     id: 'team',
     name: 'Team',
     limits: {
-      seats: 10,
-      robots: 25,
+      seats: 3,
+      robots: 5,
       apps: 10,
       app_users: 1000,
       live_video_ms_per_month: 500 * HOUR_MS,
@@ -251,8 +260,8 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
       audit_export: true,
       deploy_tokens: true,
     },
-    prices: { eur_month: 59800, eur_year: 585600 },
-    add_ons: ['seats', 'robot_packs'],
+    prices: { eur_month: 20900, eur_year: 226800 },
+    add_ons: ['seats', 'robots'],
     support: 'email',
   },
   enterprise: {
@@ -287,8 +296,9 @@ export const PLANS: Readonly<Record<PlanId, PlanCatalogueEntry>> = {
  * A tier on a self-hosted installation, as the pricing page shows it. Core
  * is the Community Edition: no licence file, no limit and no price. Team
  * needs a licence file, is billed for a year at a time, on request, and
- * includes `seats` and `robots`; the add-ons of `ADD_ONS` raise them at the
- * same prices. Enterprise is by contract.
+ * includes `seats` and `robots`; the add-ons of `ADD_ONS` raise them at their
+ * yearly prices. How many robots it may have is the offer's matter:
+ * `SELF_SERVICE_ROBOTS_MAX` is the cloud's. Enterprise is by contract.
  */
 export const selfHostedEntry = z.object({
   plan: planId.meta({ description: 'The tier.' }),
@@ -303,12 +313,12 @@ export const selfHostedEntry = z.object({
 }).strict()
 export type SelfHostedEntry = z.infer<typeof selfHostedEntry>
 
-/** The self-hosted side of the pricing page: Core free, Team 399 € a month billed yearly, Enterprise by contract. */
+/** The self-hosted side of the pricing page: Core free, Team 100 € a month billed yearly, Enterprise by contract. */
 export const SELF_HOSTED: Readonly<Record<PlanId, SelfHostedEntry>> = {
   core: { plan: 'core', licence: false, prices: { eur_month: 0, eur_year: 0 }, billed: 'never', seats: null, robots: null, add_ons: [] },
   team: {
-    plan: 'team', licence: true, prices: { eur_month: 39900, eur_year: 478800 }, billed: 'yearly', seats: 10, robots: 25,
-    add_ons: ['seats', 'robot_packs'],
+    plan: 'team', licence: true, prices: { eur_month: 10000, eur_year: 120000 }, billed: 'yearly', seats: 3, robots: 5,
+    add_ons: ['seats', 'robots'],
   },
   enterprise: { plan: 'enterprise', licence: true, prices: null, billed: 'contract', seats: null, robots: null, add_ons: [] },
 }
@@ -316,6 +326,12 @@ export const SELF_HOSTED: Readonly<Record<PlanId, SelfHostedEntry>> = {
 /** Whether `plan` takes `addOns`: any add-on above zero needs a tier that sells it. */
 export function addOnsAllowed(plan: PlanId, addOns: AddOnQuantities): boolean {
   return addOnId.options.every((id) => addOns[id] === 0 || PLANS[plan].add_ons.includes(id))
+}
+
+/** Whether `plan` with `addOns` stays within `SELF_SERVICE_ROBOTS_MAX`: the included robots and the added ones together. */
+export function withinSelfService(plan: PaidPlanId, addOns: AddOnQuantities): boolean {
+  const robots = planLimitsFor(plan, addOns).robots
+  return robots === null || robots <= SELF_SERVICE_ROBOTS_MAX
 }
 
 /**
@@ -383,10 +399,11 @@ export function nextPlanRaising(plan: PlanId, key: PlanLimitKey): PlanId | null 
  */
 
 /**
- * What the console offers an owner when a limit is reached: `tier` (see the
- * tiers) on Core and on the trial, `add_on` at Team's seats and robots,
- * `enterprise` at Team's other limits, and `extension` (of the licence) at a
- * licensed number of seats or robots. `release_change` comes before any of
+ * What the console offers an owner when a limit is reached: `add_on` at the
+ * seats and robots of Core and Team, `tier` (see the tiers) at Core's other
+ * limits and at every limit of the trial, `enterprise` at Team's other limits
+ * and at `SELF_SERVICE_ROBOTS_MAX` robots, and `extension` (of the licence) at
+ * a licensed number of seats or robots. `release_change` comes before any of
  * them while a change waits for the period's end: release it first
  * (`POST /api/billing/resume`), since it brings the smaller limit, or since
  * a tier or an add-on is refused until then. For a scheduled cancellation it
@@ -396,25 +413,41 @@ export function nextPlanRaising(plan: PlanId, key: PlanLimitKey): PlanId | null 
 export const limitWayOut = z.enum(['tier', 'add_on', 'enterprise', 'extension', 'release_change'])
 export type LimitWayOut = z.infer<typeof limitWayOut>
 
+/** What `limitWayOutFor` reads off the organization, besides its tier. */
+export interface LimitSituation {
+  /** Whether the organization is on the trial: it takes no add-ons, so a tier is its way out of every limit. */
+  trial: boolean
+  /** The organization's limit for the key now, add-ons and overrides included; `null` without one. */
+  max: number | null
+  /** What the change that waits for the period's end does to this limit; `null` or absent without one. */
+  scheduled?: 'lowers' | 'keeps' | null
+}
+
 /**
- * The way out of `key`'s limit on `plan` in the cloud (the trial is `core`).
+ * The way out of `key`'s limit on `plan` in the cloud, where the organization
+ * stands as `situation` says.
  * `null` where nothing is offered: on Enterprise, for `history_days` (a
  * retention, never reached) and for `asset_bytes_per_robot` (the internal
  * goodwill exception of the catalogue, communicated nowhere).
  *
  * `scheduled` is what the change that waits for the period's end does to this
- * limit: `lowers` it (fewer add-ons, a move to Core), `keeps` it, or `null`
- * without one. A limit it lowers is lifted by releasing the change, whatever
+ * limit: `lowers` it (fewer add-ons, a move to Core), or `keeps` it.
+ * A limit it lowers is lifted by releasing the change, whatever
  * else is reached; one it keeps too, where a tier or an add-on is the way out.
  * Live video is never lowered ahead: the org keeps Team's limit until Core holds.
  */
-export function limitWayOutFor(plan: PlanId, key: PlanLimitKey, scheduled: 'lowers' | 'keeps' | null = null): LimitWayOut | null {
+export function limitWayOutFor(plan: PlanId, key: PlanLimitKey, { trial, max, scheduled = null }: LimitSituation): LimitWayOut | null {
   if (plan === 'enterprise' || key === 'history_days' || key === 'asset_bytes_per_robot') return null
-  const atEnterprise = plan === 'team' && key !== 'seats' && key !== 'robots'
+  const wayOut = unscheduledWayOut(plan, key, trial, max)
   const lowered = scheduled === 'lowers' && key !== 'live_video_ms_per_month'
-  if (lowered || (scheduled !== null && !atEnterprise)) return 'release_change'
-  if (plan === 'core') return 'tier'
-  return atEnterprise ? 'enterprise' : 'add_on'
+  return lowered || (scheduled !== null && wayOut !== 'enterprise') ? 'release_change' : wayOut
+}
+
+function unscheduledWayOut(plan: PaidPlanId, key: PlanLimitKey, trial: boolean, max: number | null): LimitWayOut {
+  if (trial) return 'tier'
+  if (key === 'robots' && max !== null && max >= SELF_SERVICE_ROBOTS_MAX) return 'enterprise'
+  if (key === 'seats' || key === 'robots') return 'add_on'
+  return plan === 'core' ? 'tier' : 'enterprise'
 }
 
 /** A limit's meter turns amber from this share of the limit on. */
@@ -456,7 +489,7 @@ export const limitMeter = z.object({
   near: z.boolean().meta({ description: `\`true\` from ${LIMIT_NEAR_PERCENT} % of the limit on: the meter turns amber.` }),
   reached: z.boolean().meta({ description: '`true` at the limit: the action that would pass it is refused `409 plan_limit`.' }),
   way_out: limitWayOut.nullable().meta({
-    description: 
+    description:
       'What lifts the limit for an owner: `tier`, `add_on`, `enterprise` or `extension` (of the licence); `release_change` while a scheduled ' +
       'change lowers it or refuses the other way out; `null` when nothing is offered.',
   }),
@@ -480,7 +513,7 @@ export type LimitMeter = z.infer<typeof limitMeter>
  */
 export const limitsResponse = z.object({
   plan: planId.meta({ description: 'The org\'s tier; `core` on the trial.' }),
-  add_ons: addOnQuantities.meta({ description: 'The add-ons the org has: both `0` on every tier but Team.' }),
+  add_ons: addOnQuantities.meta({ description: 'The add-ons the org has: both `0` on the trial and on Enterprise.' }),
   history_days: z.number().int().positive().nullable().meta({ description: 'Days of robot history and audit log kept; `null` by contract.' }),
   live_video_resets_at: isoDateTime().meta({ description: 'When this month\'s live video starts over: the next UTC calendar month.' }),
   meters: z.array(limitMeter).length(meteredLimitKey.options.length).meta({

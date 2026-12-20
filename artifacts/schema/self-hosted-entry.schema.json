@@ -86,7 +86,7 @@
         "type": "string",
         "enum": [
           "seats",
-          "robot_packs"
+          "robots"
         ]
       },
       "description": "The add-ons it takes; `[]` for none."

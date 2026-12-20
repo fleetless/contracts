@@ -27,19 +27,19 @@
           "maximum": 9007199254740991,
           "description": "Developer seats added, one each."
         },
-        "robot_packs": {
+        "robots": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Robot packs added, ten robots each."
+          "description": "Robots added, one each."
         }
       },
       "required": [
         "seats",
-        "robot_packs"
+        "robots"
       ],
       "additionalProperties": false,
-      "description": "The add-ons bought with it: Team only, both `0` on Core."
+      "description": "The add-ons bought with it. With the included robots at most 50 robots (`withinSelfService`); more is rule `not_sold`."
     },
     "operation_key": {
       "type": "string",

@@ -43,19 +43,19 @@
           "maximum": 9007199254740991,
           "description": "Developer seats added, one each."
         },
-        "robot_packs": {
+        "robots": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Robot packs added, ten robots each."
+          "description": "Robots added, one each."
         }
       },
       "required": [
         "seats",
-        "robot_packs"
+        "robots"
       ],
       "additionalProperties": false,
-      "description": "The add-ons the org pays for: both `0` on every tier but Team."
+      "description": "The add-ons the org pays for: both `0` on the trial and on Enterprise."
     },
     "robots_in_use": {
       "type": "integer",
@@ -106,7 +106,7 @@
               "type": "null"
             }
           ],
-          "description": "Robots in the org. On Team, the tier's robots plus ten for each robot pack added."
+          "description": "Robots in the org: the tier's, plus the ones added."
         },
         "apps": {
           "anyOf": [

@@ -16,7 +16,7 @@ import {
   legalOfferDecisionLookupQuery,
   legalOfferDecisionResult,
 } from '../legal-offers.js'
-import { limitsResponse } from '../plans.js'
+import { SELF_SERVICE_ROBOTS_MAX, limitsResponse } from '../plans.js'
 import { adminPlanChangeRequest, orgPlan } from '../org-plan.js'
 import { orgCapabilities } from '../capabilities.js'
 import { orgHealthQuery, orgLatencyQuery, orgLatencyResponse, orgQuotaUsage, orgUsageQuery, orgUsageResponse, resourceHealthListResponse } from '../rest.js'
@@ -392,8 +392,10 @@ export const orgPlanRoutes: readonly RouteEntry[] = [
     errors: [...DEVELOPER_GUARD], transport: 'http',
     notes:
       'One meter per limit the usage card shows (robots, app users, live video, collection storage, developer seats, ' +
-      'apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `tier` on Core and on the ' +
-      'trial, `add_on` for Team\'s seats and robots, `enterprise` for Team\'s other limits (`limitWayOutFor`). `limit` is the one that holds now; while a ' +
+      'apps), counted fresh. A meter is `near` from 80 % (`limitState`) and names its `way_out` for owners: `add_on` for the ' +
+      'seats and robots of Core and Team, `tier` for Core\'s other limits and on the trial, `enterprise` for Team\'s other limits and at ' +
+      `${SELF_SERVICE_ROBOTS_MAX} robots (\`limitWayOutFor\`). ` +
+      ' `limit` is the one that holds now; while a ' +
       'change is scheduled, the coming one follows from its banner in the billing view (`GET /api/billing`), and `way_out` is `release_change` where the change lowers the limit or where the tier or add-on is refused until it is released ' +
       '(`POST /api/billing/resume`); for a scheduled cancellation that means taking the cancellation back. On Core, while an end the VAT check set stands ' +
       '(banner `vat_unconfirmed`), the way out `tier` opens once the VAT ID is confirmed. `by_app` splits ' +
