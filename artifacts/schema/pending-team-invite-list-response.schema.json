@@ -25,7 +25,7 @@
               "owner",
               "developer"
             ],
-            "description": "The tier the invitee would hold. Visible so an owner can spot an owner-tier invitation they did not authorise."
+            "description": "The access level the invitee would hold. Visible so an owner can spot an invitation for an owner that they did not authorise."
           },
           "expires_at": {
             "type": "string",

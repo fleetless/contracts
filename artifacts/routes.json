@@ -174,7 +174,7 @@
         "validation_error"
       ],
       "transport": "http",
-      "notes": "No Owner tier: this can only ever touch the caller's own row, so there is nothing for a tier check to gate. Saving the name already held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event for a no-op would misreport that something changed."
+      "notes": "Not limited to Owners: this can only ever touch the caller's own row, so there is nothing for an access level check to gate. Saving the name already held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event for a no-op would misreport that something changed."
     },
     {
       "method": "POST",
@@ -2586,7 +2586,7 @@
         "rate_limited"
       ],
       "transport": "http",
-      "notes": "The old link stops resolving the instant this returns — the row is looked up by token hash and the previous hash is gone. Two live links to one invitation would reopen the door the listing's missing `accept_url` closes. Limited server-side to once a minute per invitation, answering `429 rate_limited` with `retry_after_ms`; a disabled button is a hint, this is the limit. Re-issuing an owner-tier invitation needs Owner tier, exactly as creating one does."
+      "notes": "The old link stops resolving the instant this returns — the row is looked up by token hash and the previous hash is gone. Two live links to one invitation would reopen the door the listing's missing `accept_url` closes. Limited server-side to once a minute per invitation, answering `429 rate_limited` with `retry_after_ms`; a disabled button is a hint, this is the limit. Re-issuing an invitation for an Owner needs the access level Owner, exactly as creating one does."
     },
     {
       "method": "POST",
@@ -2662,7 +2662,7 @@
         "validation_error"
       ],
       "transport": "http",
-      "notes": "Nothing here has a consequence a PATCH body cannot carry: the tier is its own route, because it is owner-only and has a last-owner guard, and the address is immutable. The audit event records which fields were addressed, never their values."
+      "notes": "Nothing here has a consequence a PATCH body cannot carry: the access level is its own route, because it is owner-only and has a last-owner guard, and the address is immutable. The audit event records which fields were addressed, never their values."
     },
     {
       "method": "DELETE",
@@ -2693,13 +2693,13 @@
         "last_owner"
       ],
       "transport": "http",
-      "notes": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and removing the last one is `409 last_owner`."
+      "notes": "Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs the access level Owner, and removing the last one is `409 last_owner`."
     },
     {
       "method": "PUT",
       "path": "/api/org/users/:id/tier",
       "section": "users",
-      "summary": "Promotes or demotes a team member between Owner and developer tier.",
+      "summary": "Promotes or demotes a team member between the access levels Owner and developer.",
       "audience": "developer",
       "auth": "developer",
       "rateLimited": false,
@@ -2725,7 +2725,7 @@
         "last_owner"
       ],
       "transport": "http",
-      "notes": "Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. Setting the tier already held changes nothing and writes no audit event. No session is revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it."
+      "notes": "Needs the access level Owner, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 last_owner`, decided by a row lock inside the writing transaction rather than by a read beforehand. Setting the access level already held changes nothing and writes no audit event. No session is revoked: the access level is re-read from the row on every request, so no issued token carries a stale copy of it."
     },
     {
       "method": "DELETE",
@@ -2756,7 +2756,7 @@
         "target_state_conflict"
       ],
       "transport": "http",
-      "notes": "Owner tier: the door for a member who lost every second factor and every recovery code. Every session of the member ends, and when the organisation requires two-factor they set one up again at their next sign-in. **An owner cannot reset their own** — `409 target_state_conflict` naming `user_id` with rule `self`; Settings › Profile is where they change it. A member with no second factor answers `204` too. Audited as `developer.two_factor_reset`, naming the owner who did it."
+      "notes": "Needs the access level Owner: the door for a member who lost every second factor and every recovery code. Every session of the member ends, and when the organisation requires two-factor they set one up again at their next sign-in. **An owner cannot reset their own** — `409 target_state_conflict` naming `user_id` with rule `self`; Settings › Profile is where they change it. A member with no second factor answers `204` too. Audited as `developer.two_factor_reset`, naming the owner who did it."
     },
     {
       "method": "PATCH",
@@ -2780,7 +2780,7 @@
         "validation_error"
       ],
       "transport": "http",
-      "notes": "Answers `{ \"org\": org }`. Owner tier, and the gate runs before the body is looked at, so a malformed patch and a forbidden one answer the same way — `403 tier_required` for a developer, whichever field they sent. An empty body is `400 validation_error`. Writing the values already held writes nothing and records no audit event. \n\n`require_two_factor` on signs nobody out: each member without a passkey or authenticator sets one up at their next sign-in, before any session exists, on the console and the central MCP endpoint alike. Server keys and robot bridges are not people and are not affected. Audited as `org.two_factor_required_changed`."
+      "notes": "Answers `{ \"org\": org }`. Needs the access level Owner, and the gate runs before the body is looked at, so a malformed patch and a forbidden one answer the same way — `403 tier_required` for a developer, whichever field they sent. An empty body is `400 validation_error`. Writing the values already held writes nothing and records no audit event. \n\n`require_two_factor` on signs nobody out: each member without a passkey or authenticator sets one up at their next sign-in, before any session exists, on the console and the central MCP endpoint alike. Server keys and robot bridges are not people and are not affected. Audited as `org.two_factor_required_changed`."
     },
     {
       "method": "GET",
@@ -7059,7 +7059,7 @@
         "token_revoked"
       ],
       "transport": "http",
-      "notes": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock after an end, and of an end that leads to one, names `kept_until`; the band of an overdue org (`overdue`, `overdue_console_locked`, `overdue_locked`) names nothing but `Pay now`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`. An order that is no longer smaller than what runs, because a change paid by debit was taken back, falls away with that change. While an end the VAT check set stands (`vat_unconfirmed`), a tier or cycle change is refused, and add-ons can be added and removed only while no order for the period's end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and `POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it. Where the paid period is over before that end, the order starts with the next period and the tier runs on it until the end."
+      "notes": "The Usage & billing page: owners and developers read it; a developer gets every `hosted_invoice_url` as `null` (invoices without `Pay`, banners without their buttons). Read from the mirror the webhook and the daily sync write (`billing_customers`, `stripe_invoices`), and `next_invoice` from Stripe's preview of it; while a cancellation is scheduled, `next_invoice_if_kept` is the preview with `cancel_at_period_end: false`, for the `Keep Team` dialog. When Stripe's preview fails, the view still answers `200` from the mirror, with `next_invoice`, `next_invoice_if_kept` and `yearly_saving_net_cents` `null`; the page shows the tile without an amount. `items` are the subscription's base item and add-ons with their net price per period; `yearly_saving_net_cents` is the saving of yearly billing on a monthly subscription, so no client prices it. Every banner of a lock after an end, and of an end that leads to one, names `kept_until`. What is owed is `open_invoice`, also after the tier ended; its stages are `orgPlan.overdue`. `available: false` when this cloud has no Stripe key. Step 3 of the tier dialog polls this route for up to 30 s after Checkout: `status` leaves `none` when the webhook has recorded the purchase (a SEPA mandate makes the subscription active at once). Usage and limits are `GET /api/limits`. An order that is no longer smaller than what runs, because a change paid by debit was taken back, falls away with that change. While an end the VAT check set stands (`vat_unconfirmed`), a tier or cycle change is refused, and add-ons can be added and removed only while no order for the period's end stands: beside one, every other change of add-ons, tier or cycle is rule `one_change_at_a_time`, and `POST /api/billing/resume` releases the order. The cloud keeps a smaller change as a record of its own, so one ordered before that end, or fewer add-ons ordered during it, is not lost: the end has precedence, and both banners may show. Once the VAT ID is confirmed, the order holds again and starts at the end of the current period; if the tier ends by the VAT check, the order falls away with it. Where the paid period is over before that end, the order starts with the next period and the tier runs on it until the end."
     },
     {
       "method": "POST",
@@ -7215,16 +7215,17 @@
       "status": 200,
       "params": [],
       "query": null,
-      "request": null,
+      "request": "robots-request-request",
       "response": "robots-request-response",
       "errors": [
         "unauthorized",
         "token_expired",
         "token_revoked",
-        "support_forbidden"
+        "support_forbidden",
+        "validation_error"
       ],
       "transport": "http",
-      "notes": "`Ask the owners`, at any limit of the tier. The owners get one mail per org and day (`robots-requested`); a second request that day answers `already_sent` and sends nothing. It asks; it changes nothing."
+      "notes": "`Ask the owners`, at any limit of the tier. The owners get one mail per org and day (`robots-requested`); a second request that day answers `already_sent` and sends nothing, whichever limit it names. A request without a body means robots. It asks; it changes nothing."
     },
     {
       "method": "POST",
@@ -7819,7 +7820,7 @@
         "validation_error"
       ],
       "transport": "http",
-      "notes": "**Owner tier**: an organization owner, not a developer and not an app user. A developer is answered `403 tier_required`. The body is the one the purge takes; this call never removes anything. It counts the revisions older than `before` and their size, and names the schema versions whose records could no longer be put back: those whose records could be put back today and could not afterwards, judged like `restore_with_data` of the version list, and for the purge of one collection only the versions whose restore touches it. `before` must be in the past (`400 validation_error`, field `before`, rule `not_in_past`), and a date that would remove nothing is refused as well (rule `nothing_to_purge`). A support session is answered `403 support_forbidden`. Current values of records are never touched. Purging history is not offered through MCP."
+      "notes": "**Needs the access level Owner**: an organization owner, not a developer and not an app user. A developer is answered `403 tier_required`. The body is the one the purge takes; this call never removes anything. It counts the revisions older than `before` and their size, and names the schema versions whose records could no longer be put back: those whose records could be put back today and could not afterwards, judged like `restore_with_data` of the version list, and for the purge of one collection only the versions whose restore touches it. `before` must be in the past (`400 validation_error`, field `before`, rule `not_in_past`), and a date that would remove nothing is refused as well (rule `nothing_to_purge`). A support session is answered `403 support_forbidden`. Current values of records are never touched. Purging history is not offered through MCP."
     },
     {
       "method": "POST",
@@ -7852,7 +7853,7 @@
         "confirmation_required"
       ],
       "transport": "http",
-      "notes": "**Owner tier.** Always confirmed: the `token` of the preview goes in `confirm`, and an outdated one is `409 confirmation_required` with the current preview. The purge is audited as `collection_history.purged` and recorded for good with the collection, independent of how long the audit log is kept: the history of every affected record starts with a note saying who removed what, which the history answers as `purged`. The refusals of the preview apply (`not_in_past`, `nothing_to_purge`), and a support session is answered `403 support_forbidden`."
+      "notes": "**Needs the access level Owner.** Always confirmed: the `token` of the preview goes in `confirm`, and an outdated one is `409 confirmation_required` with the current preview. The purge is audited as `collection_history.purged` and recorded for good with the collection, independent of how long the audit log is kept: the history of every affected record starts with a note saying who removed what, which the history answers as `purged`. The refusals of the preview apply (`not_in_past`, `nothing_to_purge`), and a support session is answered `403 support_forbidden`."
     },
     {
       "method": "GET",

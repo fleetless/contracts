@@ -125,6 +125,16 @@ export type PendingPlanChange = z.infer<typeof pendingPlanChange>
  */
 const EXCLUSIVE_END = 'Exclusive: the last day, the one a message names, is the calendar day of the instant just before it, in Europe/Berlin.'
 
+/** The days left of a trial, as the server counts them: no client works them out from `ends_at`. */
+export const trialDaysLeft = z.number().int().nonnegative().meta({
+  description: 'The days left, counted by the server by the calendar in Europe/Berlin; `0` once it has ended.',
+})
+
+/** Nothing is left of a trial that has ended. */
+export function checkTrialDaysLeft(value: { ended: boolean; days_left: number }, ctx: z.RefinementCtx): void {
+  if (value.ended && value.days_left !== 0) ctx.addIssue({ code: 'custom', path: ['days_left'], message: 'An ended trial has no days left.' })
+}
+
 /**
  * The trial of a new organization in the cloud: Core's limits and features
  * for `TRIAL_DAYS`, without a payment method. Buying a tier ends it, and the
@@ -133,7 +143,8 @@ const EXCLUSIVE_END = 'Exclusive: the last day, the one a message names, is the 
 export const orgTrial = z.object({
   ends_at: isoDateTime().meta({ description: `When the trial ends or ended. ${EXCLUSIVE_END}` }),
   ended: z.boolean().meta({ description: 'Whether it has ended, by the server\'s clock. An ended trial locks the org (`trial_ended`).' }),
-}).strict()
+  days_left: trialDaysLeft,
+}).strict().superRefine(checkTrialDaysLeft)
 export type OrgTrial = z.infer<typeof orgTrial>
 
 /**

@@ -145,7 +145,7 @@ export interface InstanceRouteEntry {
   readonly auth: InstanceRouteAuth
   /** A rate limiter is registered as an anonymous preHandler. */
   readonly rateLimited: boolean
-  /** The handler also requires the Owner tier of a developer. */
+  /** The handler also requires the access level Owner of a developer. */
   readonly ownerTier: boolean
   /** The success status the handler answers with. */
   readonly status: number
@@ -200,7 +200,7 @@ export const INSTANCE_ROUTES: readonly InstanceRouteEntry[] = [
     params: [], query: null, request: putInstanceRegistrationRequest, response: instanceResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error', 'not_found'], transport: 'http',
     notes: outsideNotes +
-      'Owner tier, checked before the body is looked at: a developer of the instance\'s organization gets `403 tier_required` ' +
+      'Needs the access level Owner, checked before the body is looked at: a developer of the instance\'s organization gets `403 tier_required` ' +
       'whatever they sent. Answers the instance, as `GET /api/instance` does. Open, a sign-up from an address without an account ' +
       'becomes a registration request an Owner decides; closed, the sign-in page offers no sign-up, and a newcomer can join only ' +
       'by invitation. Setting the value already held writes nothing and records no audit event; a change is audited as ' +
@@ -219,14 +219,14 @@ export const INSTANCE_ROUTES: readonly InstanceRouteEntry[] = [
   },
   {
     method: 'POST', path: '/api/instance/registration-requests/:id/approve',
-    summary: 'Approves a registration request, creating the account it asked for with the tier given.',
+    summary: 'Approves a registration request, creating the account it asked for with the access level given.',
     auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [{ name: 'id', description: "The registration request's uuid, as listed by `GET /api/instance/registration-requests`." }],
     query: null, request: approveRegistrationRequestRequest, response: approveRegistrationRequestResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'validation_error', 'not_found', 'plan_limit', 'target_state_conflict', 'email_taken'],
     transport: 'http',
     notes: outsideNotes +
-      'Owner tier, checked before the id and the body are looked at. ' + decidedNotes +
+      'Needs the access level Owner, checked before the id and the body are looked at. ' + decidedNotes +
       'Only a pending request reaches the seat check: the new member takes a seat, and with none left the answer is ' +
       '`409 plan_limit` and nothing is created. If the address got an account since it asked, the request is closed as rejected ' +
       '(audited as `org.registration_rejected`) and the answer is `409 email_taken`. On success, any pending team invitation to ' +
@@ -241,7 +241,7 @@ export const INSTANCE_ROUTES: readonly InstanceRouteEntry[] = [
     query: null, request: null, response: null,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'target_state_conflict'], transport: 'http',
     notes: outsideNotes +
-      'Owner tier, checked before the id is looked at. ' + decidedNotes +
+      'Needs the access level Owner, checked before the id is looked at. ' + decidedNotes +
       'The request is kept, as `rejected`, and leaves the list; audited as `org.registration_rejected`. **No mail**: a rejection ' +
       'must not confirm that an address asked. The address may ask again 24 hours after the rejection; a sign-up from it before ' +
       'then is answered as if it were recorded, and nothing is recorded.',

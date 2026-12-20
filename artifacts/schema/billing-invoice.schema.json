@@ -30,6 +30,34 @@
       ],
       "description": "Stripe's status of the invoice."
     },
+    "payment_state": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "processing",
+            "overdue"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How the payment stands where `status` does not say it: `processing` while a debit is on its way, `overdue` while an amount is owed, which can stand beside `paid` after a debit was returned. `null`: `status` says it all."
+    },
+    "overdue_from": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "With `processing`, from when the amount counts as overdue if the debit fails; `null` where a failure makes nothing overdue, as for the debit of a change, and always `null` without `processing`."
+    },
     "created_at": {
       "type": "string",
       "format": "date-time",
@@ -150,6 +178,8 @@
     "id",
     "number",
     "status",
+    "payment_state",
+    "overdue_from",
     "created_at",
     "period_start",
     "period_end",

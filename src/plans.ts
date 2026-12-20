@@ -364,6 +364,20 @@ export function periodNetCents(plan: PlanId, cycle: BillingCycle, addOns: AddOnQ
   return addOnId.options.reduce((sum, id) => sum + of(ADD_ONS[id].prices) * addOns[id], of(prices))
 }
 
+function monthNetCents(prices: PlanPrices, cycle: BillingCycle): number {
+  return cycle === 'monthly' ? prices.eur_month : prices.eur_year / 12
+}
+
+/** The net price of a tier per month, in cents: billed monthly, or a twelfth of the year. Without its add-ons. */
+export function planMonthNetCents(plan: PaidPlanId, cycle: BillingCycle): number {
+  return monthNetCents(PLANS[plan].prices!, cycle)
+}
+
+/** The net price of one more seat or robot per month, in cents: billed monthly, or a twelfth of the year. */
+export function addOnMonthNetCents(addOn: AddOnId, cycle: BillingCycle): number {
+  return monthNetCents(ADD_ONS[addOn].prices, cycle)
+}
+
 /** The cheapest tier that has the feature. */
 export function requiredPlanFor(feature: PlanFeature): PlanId {
   for (const plan of PLAN_ORDER) {

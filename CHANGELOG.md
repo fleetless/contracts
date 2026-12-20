@@ -56,7 +56,8 @@ version.
   or cycle keeps the add-ons, up and down: a preview whose `add_ons` are not
   `current_add_ons` does not parse. `turns_off` is
   set for Team to Core only, and `planTurnsOff` drops `require_two_factor`
-  and `audit_export`, which Core keeps.
+  and `audit_export`, which Core keeps, and counts in `app_user_invitations`
+  the open app user invitations that the move withdraws.
 - **Breaking: a change of tier deletes no robot and removes no developer.**
   `planChangeKeep` is `{ apps, app_users }`, and `over_limit` lists only
   `apps`, `app_users` and `collection_bytes`. The rule `owner` of a `keep` is
@@ -106,13 +107,14 @@ version.
     and must be paid first. It refuses a checkout and every change that
     charges at once: more add-ons, Core to Team and monthly to yearly. A
     cancellation and a smaller order are still accepted.
-  - The banners `past_due` and `locked` are gone. `overdue`,
-    `overdue_console_locked` and `overdue_locked` carry `hosted_invoice_url`
-    and nothing else, since the band above every console page names no
-    invoice, date or amount. A billing view shows at most one of them.
-  - The billing fixtures `pastDue`, `pastDueDeveloper` and `locked` become
-    `overdue`, `overdueDeveloper`, `overdueConsoleLocked` and `overdueLocked`,
-    and the organization's plan adds `overdueWithoutStages`.
+  - The banners `past_due` and `locked` of the billing view are gone.
+    `orgPlan.overdue` holds the stages, and the new `billingView.open_invoice`
+    what is owed: net, VAT, total, rate and the page to pay it, also after the
+    tier ended.
+  - The billing fixtures `pastDue`, `pastDueDeveloper` and `locked` are gone.
+    The view has `overdue`, `overdueDeveloper` and `planEndedOwed`, and the
+    organization's plan `overdue`, `overdueConsoleLocked`, `overdueLocked` and
+    `overdueWithoutStages`.
 - **Breaking:** `limitWayOut` is `tier`, `add_on`, `enterprise` or
   `extension`; `add_robot` and `upgrade_pro` are gone. The seats and robots of
   Core and Team point to an add-on, Core's other limits and every limit of the
@@ -205,6 +207,20 @@ version.
   `capabilitiesFixtures`, `licenceFixtures` and `CAPABILITIES_FIXTURE_CASES`
   are no longer exported from the package root, and the billing fixtures
   follow the tiers.
+- **Breaking:** new required fields. `billingView` has `add_ons_in_use` (the
+  seats and robots in use beyond the included ones, open invitations counted)
+  and `first_purchase` (the smallest tier that holds what is in use, `null`
+  where none can be bought). `billingInvoice` has `payment_state`
+  (`processing`, `overdue` or `null`) and `overdue_from`. `trial` has
+  `days_left` in the organization's plan and in its capabilities.
+- `planMonthNetCents` and `addOnMonthNetCents` give the net price per month of
+  a tier and of an add-on, for monthly and yearly billing.
+- `POST /api/billing/robots/request` takes a `limit` (`robots`, `seats`, `apps`
+  or `app_users`). Without one it means robots, as before.
+- The route texts and field descriptions say "access level" where they mean
+  Owner or developer, since a tier is now what an organization buys. The field
+  `tier`, the code `tier_required` and the path `/api/org/users/:id/tier` keep
+  their names.
 
 ### Removed
 

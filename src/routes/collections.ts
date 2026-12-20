@@ -245,7 +245,7 @@ export const collectionRoutes: readonly RouteEntry[] = [
     params: [COLLECTIONS_APP], query: null, request: collectionsPurgeRequest, response: collectionsPurgePreview,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'invalid_uuid', 'not_found', 'validation_error'], transport: 'http',
     notes:
-      "**Owner tier**: an organization owner, not a developer and not an app user. A developer is answered `403 tier_required`. The body is the one the purge " +
+      "**Needs the access level Owner**: an organization owner, not a developer and not an app user. A developer is answered `403 tier_required`. The body is the one the purge " +
       "takes; this call never removes anything. It counts the revisions older than `before` and their size, and names the schema versions whose " +
       "records could no longer be put back: those whose records could be put back today and could not afterwards, judged like `restore_with_data` of " +
       "the version list, and for the purge of one collection only the versions whose restore touches it. `before` must be in the past " +
@@ -260,7 +260,7 @@ export const collectionRoutes: readonly RouteEntry[] = [
     params: [COLLECTIONS_APP], query: null, request: collectionsPurgeRequest, response: collectionsPurgeResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'support_forbidden', 'invalid_uuid', 'not_found', 'validation_error', 'confirmation_required'], transport: 'http',
     notes:
-      "**Owner tier.** Always confirmed: the `token` of the preview goes in `confirm`, and an outdated one is `409 confirmation_required` with the " +
+      "**Needs the access level Owner.** Always confirmed: the `token` of the preview goes in `confirm`, and an outdated one is `409 confirmation_required` with the " +
       "current preview. The purge is audited as `collection_history.purged` and recorded for good with the collection, independent of how long the " +
       "audit log is kept: the history of every affected record starts with a note saying who removed what, which the history answers as `purged`. " +
       "The refusals of the preview apply (`not_in_past`, `nothing_to_purge`), and a support session is answered `403 support_forbidden`.",

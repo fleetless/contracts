@@ -60,7 +60,7 @@ export const developerAuthRoutes: readonly RouteEntry[] = [
     params: [], query: null, request: patchAuthMeRequest, response: authMeResponse,
     errors: [...DEVELOPER_GUARD, 'validation_error'], transport: 'http',
     notes:
-      'No Owner tier: this can only ever touch the caller\'s own row, so there is nothing for a tier check to gate. Saving the name already ' +
+      'Not limited to Owners: this can only ever touch the caller\'s own row, so there is nothing for an access level check to gate. Saving the name already ' +
       'held writes nothing and records no audit event — the org activity stream reaches every developer with the console open, and an event ' +
       'for a no-op would misreport that something changed.',
   },

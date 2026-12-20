@@ -124,8 +124,8 @@ export const capabilitiesFixtures = {
   },
   cloudTeam: cloud,
   cloudCore,
-  cloudTrial: { ...cloudCore, trial: { ends_at: '2028-02-12T10:00:00Z', ended: false } },
-  cloudTrialEnded: { ...cloudCore, trial: { ends_at: '2028-01-13T10:00:00Z', ended: true } },
+  cloudTrial: { ...cloudCore, trial: { ends_at: '2028-02-12T10:00:00Z', ended: false, days_left: 16 } },
+  cloudTrialEnded: { ...cloudCore, trial: { ends_at: '2028-01-13T10:00:00Z', ended: true, days_left: 0 } },
 } satisfies Record<string, OrgCapabilities>
 
 export interface CapabilitiesFixtureCase { name: string; schema: z.ZodType; value: unknown }

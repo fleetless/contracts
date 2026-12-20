@@ -39,7 +39,7 @@ export interface RouteEntry {
   readonly auth: RouteAuth
   /** A rate limiter is registered as an anonymous preHandler. */
   readonly rateLimited: boolean
-  /** The handler additionally requires the Owner tier of a developer. */
+  /** The handler additionally requires the access level Owner of a developer. */
   readonly ownerTier: boolean
   /** The success status the handler answers with. */
   readonly status: number

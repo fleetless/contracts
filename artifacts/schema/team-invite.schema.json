@@ -20,7 +20,7 @@
         "owner",
         "developer"
       ],
-      "description": "The tier the invitee holds on acceptance, fixed when the invitation was created."
+      "description": "The access level the invitee holds on acceptance, fixed when the invitation was created."
     },
     "expires_at": {
       "type": "string",

@@ -11,11 +11,18 @@
     "ended": {
       "type": "boolean",
       "description": "Whether it has ended, by the server's clock. An ended trial locks the org (`trial_ended`)."
+    },
+    "days_left": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "The days left, counted by the server by the calendar in Europe/Berlin; `0` once it has ended."
     }
   },
   "required": [
     "ends_at",
-    "ended"
+    "ended",
+    "days_left"
   ],
   "additionalProperties": false
 }

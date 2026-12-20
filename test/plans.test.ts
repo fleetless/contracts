@@ -18,7 +18,10 @@ import {
   meteredLimitKey,
   nextPlanRaising,
   paidPlanId,
+  addOnId,
   periodNetCents,
+  planMonthNetCents,
+  addOnMonthNetCents,
   planCatalogueEntry,
   planId,
   planLimitKey,
@@ -144,6 +147,18 @@ describe('add-ons and the limits they raise', () => {
       expect(withinSelfService(plan, { seats: 1000, robots: 0 }), plan).toBe(true)
     }
   })
+  it('the price per month is whole cents, and twelve of a yearly one are the year', () => {
+    for (const plan of paidPlanId.options) {
+      expect(planMonthNetCents(plan, 'monthly'), plan).toBe(PLANS[plan].prices!.eur_month)
+      expect(planMonthNetCents(plan, 'yearly') * 12, plan).toBe(PLANS[plan].prices!.eur_year)
+      expect(Number.isInteger(planMonthNetCents(plan, 'yearly')), plan).toBe(true)
+    }
+    for (const id of addOnId.options) {
+      expect(addOnMonthNetCents(id, 'monthly'), id).toBe(ADD_ONS[id].prices.eur_month)
+      expect(addOnMonthNetCents(id, 'yearly') * 12, id).toBe(ADD_ONS[id].prices.eur_year)
+      expect(Number.isInteger(addOnMonthNetCents(id, 'yearly')), id).toBe(true)
+    }
+  })
   it('a period costs the base fee plus every add-on, monthly or yearly', () => {
     const s = ADD_ONS.seats.prices
     const r = ADD_ONS.robots.prices
@@ -261,7 +276,7 @@ describe("the organization's plan", () => {
   it('the trial: Core without a subscription; its end locks the org', () => {
     const trial = billingFixtures.orgPlan.trial
     expect(orgPlan.safeParse(trial).success).toBe(true)
-    expect(trial.trial).toEqual({ ends_at: expect.any(String), ended: false })
+    expect(trial.trial).toEqual({ ends_at: expect.any(String), ended: false, days_left: 16 })
     const add_ons = { seats: 1, robots: 0 }
     expect(orgPlan.safeParse({ ...trial, add_ons, limits: planLimitsFor('core', add_ons) }).success, 'add-ons on the trial').toBe(false)
     expect(orgPlan.safeParse({ ...trial, plan: 'team', limits: planLimitsFor('team'), features: PLANS.team.features }).success).toBe(false)

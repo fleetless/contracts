@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "limit": {
+      "description": "The limit the mail to the owners names; `robots` when it is absent.",
+      "type": "string",
+      "enum": [
+        "robots",
+        "seats",
+        "apps",
+        "app_users"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

@@ -59,6 +59,61 @@
       "maximum": 9007199254740991,
       "description": "Robots registered."
     },
+    "add_ons_in_use": {
+      "type": "object",
+      "properties": {
+        "seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Developer seats added, one each."
+        },
+        "robots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Robots added, one each."
+        }
+      },
+      "required": [
+        "seats",
+        "robots"
+      ],
+      "additionalProperties": false,
+      "description": "The seats and robots in use beyond the included ones, open invitations counted, on the trial, on a tier and after a lock: the fewest add-ons an order can have. Above what is sold too: then the order is Enterprise."
+    },
+    "first_purchase": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "smallest_plan": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "core",
+                    "team"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The smallest tier that holds the apps, app users, app data and features in use. `null` where neither does, and with more than 50 robots in use, which only Enterprise takes, by contract."
+            }
+          },
+          "required": [
+            "smallest_plan"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The tier to offer where the org can buy one, for the first time or after a tier ended; `null` while a subscription runs, and where the org cannot buy at all (Enterprise, a tier by contract, or a lock that buying does not lift)."
+    },
     "items": {
       "type": "array",
       "items": {
@@ -456,6 +511,34 @@
             ],
             "description": "Stripe's status of the invoice."
           },
+          "payment_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "processing",
+                  "overdue"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the payment stands where `status` does not say it: `processing` while a debit is on its way, `overdue` while an amount is owed, which can stand beside `paid` after a debit was returned. `null`: `status` says it all."
+          },
+          "overdue_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `processing`, from when the amount counts as overdue if the debit fails; `null` where a failure makes nothing overdue, as for the debit of a change, and always `null` without `processing`."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -576,6 +659,8 @@
           "id",
           "number",
           "status",
+          "payment_state",
+          "overdue_from",
           "created_at",
           "period_start",
           "period_end",
@@ -604,91 +689,97 @@
       ],
       "description": "The open invoice of a change that waits for its payment; `null` when none waits. An applied change whose SEPA debit still runs is an ordinary open invoice and not this."
     },
+    "open_invoice": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amounts": {
+              "type": "object",
+              "properties": {
+                "net_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Excluding VAT, in integer cents. Negative only for a credit."
+                },
+                "vat_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "VAT, in integer cents, as Stripe Tax computed it."
+                },
+                "gross_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Net plus VAT, in integer cents."
+                }
+              },
+              "required": [
+                "net_cents",
+                "vat_cents",
+                "gross_cents"
+              ],
+              "additionalProperties": false,
+              "description": "What is owed, with its VAT: the invoice, or after a debit was returned the part of it that is owed."
+            },
+            "tax": {
+              "type": "object",
+              "properties": {
+                "treatment": {
+                  "type": "string",
+                  "enum": [
+                    "de_standard",
+                    "reverse_charge",
+                    "outside_eu"
+                  ],
+                  "description": "How Stripe Tax taxes this org's invoices."
+                },
+                "rate_percent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "The rate Stripe Tax applied, in percent."
+                }
+              },
+              "required": [
+                "treatment",
+                "rate_percent"
+              ],
+              "additionalProperties": false,
+              "description": "How it is taxed, and the rate."
+            },
+            "hosted_invoice_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Stripe's page for the invoice, where it is paid without a sign-in (`Pay now`); `null` for developers, and where Stripe has none."
+            }
+          },
+          "required": [
+            "amounts",
+            "tax",
+            "hosted_invoice_url"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The invoice that is owed, also after the tier ended, when it has to be paid before another is bought; `null` when nothing is owed."
+    },
     "banners": {
       "type": "array",
       "items": {
         "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "const": "overdue",
-                "description": "An invoice is unpaid; paying it keeps access (`orgPlan.overdue.stage: overdue`)."
-              },
-              "hosted_invoice_url": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "format": "uri"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "`Pay now`; `null` for everyone but owners."
-              }
-            },
-            "required": [
-              "kind",
-              "hosted_invoice_url"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "const": "overdue_console_locked",
-                "description": "An invoice is unpaid and the console and MCP are locked; paying it unlocks them (`orgPlan.overdue.stage: console_locked`)."
-              },
-              "hosted_invoice_url": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "format": "uri"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "`Pay now`; `null` for everyone but owners."
-              }
-            },
-            "required": [
-              "kind",
-              "hosted_invoice_url"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "const": "overdue_locked",
-                "description": "An invoice is unpaid and the org is locked (`lock.reason: overdue`); paying it unlocks the org."
-              },
-              "hosted_invoice_url": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "format": "uri"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "`Pay now`; `null` for everyone but owners."
-              }
-            },
-            "required": [
-              "kind",
-              "hosted_invoice_url"
-            ],
-            "additionalProperties": false
-          },
           {
             "type": "object",
             "properties": {
@@ -991,6 +1082,8 @@
     "cycle",
     "add_ons",
     "robots_in_use",
+    "add_ons_in_use",
+    "first_purchase",
     "items",
     "status",
     "cancel_at_period_end",
@@ -1003,6 +1096,7 @@
     "billed_to",
     "invoices",
     "waiting_change_invoice",
+    "open_invoice",
     "banners"
   ],
   "additionalProperties": false

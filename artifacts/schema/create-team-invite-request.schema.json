@@ -27,7 +27,7 @@
         "owner",
         "developer"
       ],
-      "description": "The tier the invitee holds on acceptance. **Required, not defaulted** — \"I did not think about it\" and \"I meant developer\" would otherwise be the same request, on the field that decides who can remove whom. Inviting an owner requires the owner tier."
+      "description": "The access level the invitee holds on acceptance. **Required, not defaulted** — \"I did not think about it\" and \"I meant developer\" would otherwise be the same request, on the field that decides who can remove whom. Inviting an owner requires the access level Owner."
     },
     "send_mail": {
       "type": "boolean",

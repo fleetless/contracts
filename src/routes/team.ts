@@ -81,7 +81,7 @@ export const teamRoutes: readonly RouteEntry[] = [
       'The old link stops resolving the instant this returns — the row is looked up by token hash and the previous hash is gone. Two live ' +
       'links to one invitation would reopen the door the listing\'s missing `accept_url` closes. Limited server-side to once a minute per ' +
       'invitation, answering `429 rate_limited` with `retry_after_ms`; a disabled button is a hint, this is the limit. Re-issuing an ' +
-      'owner-tier invitation needs Owner tier, exactly as creating one does.',
+      'invitation for an Owner needs the access level Owner, exactly as creating one does.',
   },
   {
     method: 'POST', path: '/api/org/invitations/accept', section: 'users',
@@ -116,7 +116,7 @@ export const teamRoutes: readonly RouteEntry[] = [
     query: null, request: patchFleetlessUserRequest, response: fleetlessUser,
     errors: [...DEVELOPER_GUARD, 'invalid_uuid', 'not_found', 'validation_error'], transport: 'http',
     notes:
-      'Nothing here has a consequence a PATCH body cannot carry: the tier is its own route, because it is owner-only and has a last-owner ' +
+      'Nothing here has a consequence a PATCH body cannot carry: the access level is its own route, because it is owner-only and has a last-owner ' +
       'guard, and the address is immutable. The audit event records which fields were addressed, never their values.',
   },
   {
@@ -130,24 +130,24 @@ export const teamRoutes: readonly RouteEntry[] = [
       'Sessions are revoked before the row is deleted: a still-existing user with a dead session is recoverable by retrying, a deleted user ' +
       'whose old token still works is not. Any team invitation still outstanding for that address is expired too — a link mailed before the ' +
       'removal is a standing re-admission ticket. **App accounts sharing the address are untouched**, in this org and in every other: they are ' +
-      'separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs Owner tier, and ' +
+      'separate identities in a separate space, and deleting a colleague must not delete a customer. Removing an Owner needs the access level Owner, and ' +
       'removing the last one is `409 last_owner`.',
   },
   {
     method: 'PUT', path: '/api/org/users/:id/tier', section: 'users',
-    summary: 'Promotes or demotes a team member between Owner and developer tier.',
+    summary: 'Promotes or demotes a team member between the access levels Owner and developer.',
     audience: 'developer', auth: 'developer', rateLimited: false, ownerTier: true, status: 200,
     params: [{ name: 'id', description: 'The Fleetless user\'s uuid, as listed by `GET /api/org/users`.' }],
     query: null, request: tierChangeRequest, response: fleetlessUser,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'validation_error', 'last_owner'],
     transport: 'http',
     notes:
-      'Owner tier, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this ' +
+      'Needs the access level Owner, unconditionally — this is the route the whole owner-exclusive list is about. A uuid that is not a Fleetless user of this ' +
       'org answers `404 not_found`, the same as one that does not exist anywhere: the `409 target_state_conflict` documented here until the ' +
       'two-space cut had exactly one producer, the Org Admins membership check, and went with it. Demoting the last Owner is `409 ' +
       'last_owner`, decided by a row lock inside the writing ' +
-      'transaction rather than by a read beforehand. Setting the tier already held changes nothing and writes no audit event. No session is ' +
-      'revoked: a tier is re-read from the row on every request, so no issued token carries a stale copy of it.',
+      'transaction rather than by a read beforehand. Setting the access level already held changes nothing and writes no audit event. No session is ' +
+      'revoked: the access level is re-read from the row on every request, so no issued token carries a stale copy of it.',
   },
 
   {
@@ -158,7 +158,7 @@ export const teamRoutes: readonly RouteEntry[] = [
     query: null, request: null, response: null,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'invalid_uuid', 'not_found', 'target_state_conflict'], transport: 'http',
     notes:
-      'Owner tier: the door for a member who lost every second factor and every recovery code. Every session of the member ends, and when ' +
+      'Needs the access level Owner: the door for a member who lost every second factor and every recovery code. Every session of the member ends, and when ' +
       'the organisation requires two-factor they set one up again at their next sign-in. **An owner cannot reset their own** — `409 ' +
       'target_state_conflict` naming `user_id` with rule `self`; Settings › Profile is where they change it. A member with no second factor ' +
       'answers `204` too. Audited as `developer.two_factor_reset`, naming the owner who did it.',
@@ -171,7 +171,7 @@ export const teamRoutes: readonly RouteEntry[] = [
     params: [], query: null, request: patchOrgRequest, response: patchOrgResponse,
     errors: [...DEVELOPER_GUARD, 'tier_required', 'validation_error'], transport: 'http',
     notes:
-      'Answers `{ "org": org }`. Owner tier, and the gate runs ' +
+      'Answers `{ "org": org }`. Needs the access level Owner, and the gate runs ' +
       'before the body is looked at, so a malformed patch and a forbidden one answer the same way — `403 tier_required` for a developer, ' +
       'whichever field they sent. An empty body is `400 validation_error`. Writing the values already held writes ' +
       'nothing and records no audit event. \n\n`require_two_factor` on signs nobody out: each member without a passkey or authenticator ' +

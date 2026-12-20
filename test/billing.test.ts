@@ -62,7 +62,7 @@ describe('every billing fixture', () => {
     const names = BILLING_FIXTURE_CASES.map((c) => c.name)
     expect(new Set(names).size).toBe(names.length)
     for (const state of [
-      'trial', 'core', 'team', 'teamDeveloper', 'enterprise', 'overdue', 'overdueDeveloper', 'overdueConsoleLocked', 'overdueLocked', 'planEnded',
+      'trial', 'core', 'team', 'teamDeveloper', 'enterprise', 'overdue', 'overdueDeveloper', 'planEnded', 'planEndedOwed',
       'trialEnded', 'vatUnconfirmed',
       'cancelScheduled', 'cycleScheduled', 'planScheduled', 'addOnsScheduled', 'unavailable', 'changeWaiting', 'sepaChangeSettling', 'changeTakenBack',
     ]) expect(names).toContain(`view.${state}`)
@@ -275,10 +275,13 @@ describe('tier and cycle: preview and change', () => {
   })
   it('the display says that something is deleted exactly when Core cannot hold what the org has', () => {
     const down = f.plan.previewDowngrade
-    const fits = { ...down, over_limit: [], display: fixtureDisplay('change_plan', { ...down.display.values, over_limit: false }) }
+    const turns_off = { ...down.turns_off!, app_user_invitations: 0 }
+    const fits = { ...down, over_limit: [], turns_off, display: fixtureDisplay('change_plan', { ...down.display.values, over_limit: false }) }
     expect(planPreviewResponse.safeParse(fits).success).toBe(true)
     expect(planPreviewResponse.safeParse({ ...down, over_limit: [] }).success).toBe(false)
     expect(planPreviewResponse.safeParse({ ...fits, over_limit: down.over_limit }).success).toBe(false)
+    expect(planPreviewResponse.safeParse({ ...fits, turns_off: down.turns_off }).success, 'invitations withdrawn without a choice').toBe(false)
+    expect(planPreviewResponse.safeParse({ ...down, turns_off }).success, 'a choice, and no open invitation').toBe(true)
   })
   it('names the yearly saving for monthly → yearly only', () => {
     expect(f.plan.previewYearly.yearly_saving_net_cents).toBe(38400)
@@ -422,9 +425,7 @@ describe('the billing view', () => {
     expect(billingInvoice.safeParse({ ...invoice, plan: null, add_ons: null }).success).toBe(true)
   })
   it('the banners of each state', () => {
-    expect(f.view.overdue.banners.map((b) => b.kind)).toEqual(['overdue'])
-    expect(f.view.overdueConsoleLocked.banners.map((b) => b.kind)).toEqual(['overdue_console_locked'])
-    expect(f.view.overdueLocked.banners.map((b) => b.kind)).toEqual(['overdue_locked'])
+    expect(f.view.overdue.banners).toEqual([])
     expect(f.view.planEnded.banners.map((b) => b.kind)).toEqual(['locked_plan_ended'])
     expect(f.view.trialEnded.banners.map((b) => b.kind)).toEqual(['locked_trial_ended'])
     expect(f.view.vatUnconfirmed.banners.map((b) => b.kind)).toEqual(['vat_unconfirmed'])

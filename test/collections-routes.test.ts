@@ -208,7 +208,7 @@ describe('the Owner tier', () => {
 
   it('says that purging is not offered through MCP', () => {
     for (const route of [`POST ${A}/history/purge`, `POST ${A}/history/purge-preview`]) {
-      expect(row(route).notes ?? '', route).toMatch(/Owner tier/)
+      expect(row(route).notes ?? '', route).toMatch(/access level Owner/)
     }
     expect(row(`POST ${A}/history/purge-preview`).notes ?? '').toMatch(/MCP/)
   })
