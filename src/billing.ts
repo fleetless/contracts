@@ -116,7 +116,7 @@ export type BillingDue = z.infer<typeof billingDue>
 export const checkoutSessionRequest = z.object({
   plan: paidPlanId.meta({ description: 'The tier to buy: Core or Team. Enterprise is sold by contract.' }),
   cycle: billingCycle.meta({ description: 'Monthly, or yearly at the yearly price.' }),
-  add_ons: addOnQuantities.meta({ description: `The add-ons bought with it. With the included robots at most ${SELF_SERVICE_ROBOTS_MAX} robots (\`withinSelfService\`); more is rule \`not_sold\`.` }),
+  add_ons: addOnQuantities.meta({ description: `The add-ons bought with it. With the included robots at most ${SELF_SERVICE_ROBOTS_MAX} robots (\`withinSelfService\`); more is rule \`not_sold\`. Fewer seats or robots than the organization uses is rule \`below_in_use\`.` }),
   operation_key: purchaseOperationKey,
 }).strict()
 export type CheckoutSessionRequest = z.infer<typeof checkoutSessionRequest>
@@ -815,8 +815,8 @@ export type BillingView = z.infer<typeof billingView>
  * Why a billing request does not fit the org's state, nothing changed:
  * `subscription_exists` (a checkout while subscribed), `no_subscription` (a
  * change or cancel without one), `no_customer` (the portal before the first
- * purchase), `below_in_use` (fewer seats or robots than are in use; remove
- * some first), `not_sold` (robots added past `SELF_SERVICE_ROBOTS_MAX` in the
+ * purchase), `below_in_use` (fewer seats or robots than are in use: order
+ * them or remove some first; after a lock only the order is left), `not_sold` (robots added past `SELF_SERVICE_ROBOTS_MAX` in the
  * organization: from there on it is Enterprise, by contract),
  * `unchanged` (the same add-ons, tier and cycle),
  * `preview_stale` (the proof expired, or the subscription changed since the

@@ -111,7 +111,7 @@ const planLimitShape = z.object({
     description:
       'What the console offers an owner: `add_on` at the seats and robots of Core and Team, `tier` at Core\'s other limits and on the trial, ' +
       `\`enterprise\` at Team's other limits and at ${SELF_SERVICE_ROBOTS_MAX} robots, ` +
-      ' `extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes ' +
+      '`extension` (of the licence) where a licence sets the limit; `null` for asset storage and on Enterprise. `release_change` comes ' +
       'first while a scheduled change lowers the limit or refuses the tier or add-on: `POST /api/billing/resume`, then the other way out. For a cancellation that means taking it back.',
   }),
 })

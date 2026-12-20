@@ -24,7 +24,8 @@ version.
   - Core has every feature but `app_oidc`, `hosted_logo` and `deploy_tokens`,
     so `app_mcp`, `require_two_factor` and `audit_export` now come with it.
     `requiredPlanFor` names Team for those three and Core for the rest.
-    `planSupport` is `community`, `email` or `contract`.
+    `planSupport` is `community`, `email` or `contract`; Core and Team have
+    `email`.
   - Core and Team take the same two add-ons, listed in `ADD_ONS` by their
     `addOnId`: `robots` (22 € a month for each robot, or 20 € billed yearly)
     and `seats` (33 € a month for each developer seat, or 30 €). A request
@@ -67,7 +68,8 @@ version.
   is rule `one_change_at_a_time`, and robots past the 50 of self-service are
   rule `not_sold`.
   `below_in_use` (with `limit` and `used`) replaces `below_robots_in_use` (with
-  `robots_in_use`).
+  `robots_in_use`). `POST /api/billing/checkout/session` answers it too, for
+  fewer seats or robots than the organization uses, for example after a lock.
 - **Breaking: a cancellation ends the tier and locks the organization** at the
   end of the period. Nothing is chosen and nothing is deleted then. The cancel
   requests lose `keep`, and `cancelPreviewResponse` loses `basic_limits`,
