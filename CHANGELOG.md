@@ -56,6 +56,10 @@ version.
   `current_add_ons` does not parse. `turns_off` is
   set for Team to Core only, and `planTurnsOff` drops `require_two_factor`
   and `audit_export`, which Core keeps.
+- **Breaking: a change of tier deletes no robot and removes no developer.**
+  `planChangeKeep` is `{ apps, app_users }`, and `over_limit` lists only
+  `apps`, `app_users` and `collection_bytes`. The rule `owner` of a `keep` is
+  gone.
 - **Breaking:** `POST /api/billing/robots/preview` and `POST /api/billing/robots`
   are now `POST /api/billing/add-ons/preview` and `POST /api/billing/add-ons`,
   with `addOnsPreviewRequest`, `addOnsPreviewResponse`, `addOnsChangeRequest`

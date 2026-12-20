@@ -2410,7 +2410,8 @@ describe('billing through Stripe', () => {
         expect(r(k).notes, `${k}: ${rule}`).toContain(`\`${rule}\``)
       }
     }
-    for (const rule of ['not_found', 'app_not_kept', 'owner', 'not_needed']) expect(r('POST /api/billing/plan/preview').notes).toContain(`\`${rule}\``)
+    for (const rule of ['not_found', 'app_not_kept', 'not_needed']) expect(r('POST /api/billing/plan/preview').notes).toContain(`\`${rule}\``)
+    expect(r('POST /api/billing/plan/preview').notes).not.toContain('`owner`')
   })
 
   it('names `locked` for an operator\'s contract end only where it is the end in force', () => {

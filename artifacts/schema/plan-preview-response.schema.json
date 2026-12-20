@@ -522,14 +522,12 @@
       "items": {
         "type": "string",
         "enum": [
-          "seats",
-          "robots",
           "apps",
           "app_users",
           "collection_bytes"
         ]
       },
-      "description": "The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video only warns and is never listed."
+      "description": "The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Robots and developer seats always fit, since the add-ons stay; live video only warns. Neither is ever listed."
     },
     "display": {
       "type": "object",

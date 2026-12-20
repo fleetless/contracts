@@ -310,10 +310,10 @@ export const planTurnsOff = z.object({
 }).strict()
 export type PlanTurnsOff = z.infer<typeof planTurnsOff>
 
-const overLimit = z.array(planLimitKey.exclude(['history_days', 'asset_bytes_per_robot', 'live_video_ms_per_month'])).meta({
+const overLimit = z.array(planLimitKey.extract(['apps', 'app_users', 'collection_bytes'])).meta({
   description:
-    'The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video ' +
-    'only warns and is never listed.',
+    'The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Robots and ' +
+    'developer seats always fit, since the add-ons stay; live video only warns. Neither is ever listed.',
 })
 
 const planPreviewShape = z.object({

@@ -11035,7 +11035,7 @@
             }
           }
         },
-        "description": "Every change of tier or cycle keeps the add-ons as they are: `add_ons` other than the org's are a second change, rule `one_change_at_a_time`. Core → Team and monthly → yearly apply at once and charge the prorated difference (`always_invoice`). Team → Core and yearly → monthly wait for the paid period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing; `turns_off` counts what the move to Core turns off, also when it is billed yearly from then. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period's end; Core yearly → Team monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click); a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Core's limits the org uses more of: send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), an owner among the developers (`owner`), and a `keep` where nothing is to be chosen (`not_needed`). While a switch to yearly whose debit failed or was returned is being undone, nothing that charges at once is taken until the old billing date: rule `one_change_at_a_time` with that date as `open_from`. A change for the period's end and a cancellation are taken.",
+        "description": "Every change of tier or cycle keeps the add-ons as they are: `add_ons` other than the org's are a second change, rule `one_change_at_a_time`. Core → Team and monthly → yearly apply at once and charge the prorated difference (`always_invoice`). Team → Core and yearly → monthly wait for the paid period's end (`effective: period_end`, no `proration_date`), charge nothing today and credit nothing; `turns_off` counts what the move to Core turns off, also when it is billed yearly from then. A change of add-ons alone is `POST /api/billing/add-ons/preview`. One change per request: Team yearly → Core monthly is one, at the period's end; Core yearly → Team monthly is two and is `409 target_state_conflict` with rule `one_change_at_a_time`, as is any change while a cancellation, the switch to monthly, a move to Core or fewer add-ons are scheduled (`POST /api/billing/resume` releases it), while an end the VAT check set stands (`vat_unconfirmed`; a corrected VAT ID lifts it, not a click); a change that waits for its payment is replaced by the new one; `unchanged` for the current plan and cycle; `locked` while the org is locked or an operator's contract end is the end in force; `payment_open` for Core → Team and monthly → yearly while an invoice of the org is open and must be paid first; `no_subscription` without one. A move down is never refused by `plan_purchase_closed`. `over_limit` names Core's limits the org uses more of, of apps, app users and app data (robots and developers always stay): send `keep` (choose what stays) and preview again; a `keep` that still exceeds one is `409 plan_limit`. `400 validation_error` names a `keep` entry that is not the org's (rule `not_found`), an app user of an app not kept (`app_not_kept`), and a `keep` where nothing is to be chosen (`not_needed`). While a switch to yearly whose debit failed or was returned is being undone, nothing that charges at once is taken until the old billing date: rule `one_change_at_a_time` with that date as `open_from`. A change for the period's end and a cancellation are taken.",
         "requestBody": {
           "required": true,
           "content": {
@@ -37371,15 +37371,6 @@
                       {
                         "type": "object",
                         "properties": {
-                          "robots": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            "description": "The robots that stay, by id. Every other robot is deleted when the change takes effect."
-                          },
                           "apps": {
                             "type": "array",
                             "items": {
@@ -37397,22 +37388,11 @@
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
                             "description": "The app users that stay, by id, across every app. Every other app user is deleted when the change takes effect."
-                          },
-                          "developers": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            "description": "The developers that stay, by user id, owners never among them: every owner stays. Every other developer is removed from the org when the change takes effect."
                           }
                         },
                         "required": [
-                          "robots",
                           "apps",
-                          "app_users",
-                          "developers"
+                          "app_users"
                         ],
                         "additionalProperties": false
                       },
@@ -38617,15 +38597,6 @@
               {
                 "type": "object",
                 "properties": {
-                  "robots": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "description": "The robots that stay, by id. Every other robot is deleted when the change takes effect."
-                  },
                   "apps": {
                     "type": "array",
                     "items": {
@@ -38643,22 +38614,11 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "description": "The app users that stay, by id, across every app. Every other app user is deleted when the change takes effect."
-                  },
-                  "developers": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "description": "The developers that stay, by user id, owners never among them: every owner stays. Every other developer is removed from the org when the change takes effect."
                   }
                 },
                 "required": [
-                  "robots",
                   "apps",
-                  "app_users",
-                  "developers"
+                  "app_users"
                 ],
                 "additionalProperties": false
               },
@@ -38843,15 +38803,6 @@
               {
                 "type": "object",
                 "properties": {
-                  "robots": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "description": "The robots that stay, by id. Every other robot is deleted when the change takes effect."
-                  },
                   "apps": {
                     "type": "array",
                     "items": {
@@ -38869,22 +38820,11 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "description": "The app users that stay, by id, across every app. Every other app user is deleted when the change takes effect."
-                  },
-                  "developers": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "description": "The developers that stay, by user id, owners never among them: every owner stays. Every other developer is removed from the org when the change takes effect."
                   }
                 },
                 "required": [
-                  "robots",
                   "apps",
-                  "app_users",
-                  "developers"
+                  "app_users"
                 ],
                 "additionalProperties": false
               },
@@ -39425,14 +39365,12 @@
             "items": {
               "type": "string",
               "enum": [
-                "seats",
-                "robots",
                 "apps",
                 "app_users",
                 "collection_bytes"
               ]
             },
-            "description": "The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Live video only warns and is never listed."
+            "description": "The limits of the target tier the org uses more of now: choose what stays (`keep`) before the change. `[]` when it fits. Robots and developer seats always fit, since the add-ons stay; live video only warns. Neither is ever listed."
           },
           "display": {
             "type": "object",
