@@ -111,12 +111,6 @@ version.
     to the limit (`lowers` or `keeps`) as a third argument.
   - `planLimitDetails` gains the optional `max_from`. It is set where `max` is
     the coming limit of a scheduled change, and says from when it holds.
-- **Breaking: live video that is not metered is `null`, not `0`.** `used` can
-  be `null` in the `live_video_ms_per_month` meter of `GET /api/limits`
-  (`limitMeter`) and in that limit of `GET /api/org/capabilities`, where the
-  installation does not count live video. The meter's `percent` is `null` then,
-  and `near` and `reached` are `false`. Every other `used` stays a number.
-  `limitState` takes `null` as well.
 - **Breaking:** `PATCH /api/admin/orgs/:id/plan` takes Enterprise's limits as
   `overrides` on every key; Core and Team take only the asset storage
   override. `robots` is gone from the request.

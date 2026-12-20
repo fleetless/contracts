@@ -164,8 +164,6 @@ describe('limits: the 80 % flag and the way out', () => {
     expect(limitState(4, 5)).toEqual({ percent: 80, near: true, reached: false })
     expect(limitState(799, 1000)).toEqual({ percent: 79, near: false, reached: false })
     expect(limitState(12, null)).toEqual({ percent: null, near: false, reached: false })
-    expect(limitState(null, 50)).toEqual({ percent: null, near: false, reached: false })
-    expect(limitState(null, null)).toEqual({ percent: null, near: false, reached: false })
   })
   it('see the tiers on Core and the trial; the add-on at Team\'s seats and robots; Enterprise at Team\'s other limits', () => {
     for (const key of ['seats', 'robots', 'apps', 'app_users', 'live_video_ms_per_month', 'collection_bytes'] as const) {
@@ -187,16 +185,6 @@ describe('limits: the 80 % flag and the way out', () => {
     const full = billingFixtures.limits.reached100.meters
     expect(full.filter((m) => m.reached).map((m) => [m.key, m.way_out])).toEqual([['robots', 'add_on'], ['seats', 'add_on'], ['apps', 'enterprise']])
     expect(billingFixtures.limits.reached100.meters[0]).toMatchObject({ key: 'robots', limit: 35 })
-  })
-  it('takes null for live video nobody meters, without a percent or a flag, and for no other use', () => {
-    const base = billingFixtures.limits.near80
-    const unmetered = (key: string, over: object = {}) => ({
-      ...base, meters: base.meters.map((m) => (m.key === key ? { ...m, used: null, percent: null, near: false, reached: false, ...over } : m)),
-    })
-    for (const { key } of base.meters) expect(limitsResponse.safeParse(unmetered(key)).success, key).toBe(key === 'live_video_ms_per_month')
-    for (const over of [{ percent: 0 }, { near: true }, { reached: true }]) {
-      expect(limitsResponse.safeParse(unmetered('live_video_ms_per_month', over)).success, JSON.stringify(over)).toBe(false)
-    }
   })
   it('refuses a meter whose flags do not follow from its numbers, meters out of order, or add-ons on Core', () => {
     const base = billingFixtures.limits.near80
