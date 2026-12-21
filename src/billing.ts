@@ -882,6 +882,9 @@ export type BillingView = z.infer<typeof billingView>
  * `payment_open` (a checkout, or a change that charges at once, while an invoice of
  * this organization is open and must be paid first; a change that waits for its
  * payment is no such invoice, nor is a first debit on its way),
+ * `payment_in_progress` (a switch to yearly while the payment of the running
+ * month is not in yet: its invoice is still a draft, or its debit is on its
+ * way; there is nothing to pay, and the switch passes once the payment is in),
  * `cancel_scheduled` (an add-ons change or a second cancellation while the
  * owner's cancellation stands; resume first), `one_change_at_a_time` (Core
  * yearly → Team monthly; adding one add-on and removing
@@ -898,7 +901,7 @@ export type BillingView = z.infer<typeof billingView>
  */
 export const billingConflictRule = z.enum([
   'subscription_exists', 'no_subscription', 'no_customer', 'below_in_use', 'not_sold', 'unchanged', 'preview_stale', 'keep_required', 'locked',
-  'payment_open', 'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'billed',
+  'payment_open', 'payment_in_progress', 'cancel_scheduled', 'one_change_at_a_time', 'not_scheduled', 'billed',
 ])
 export type BillingConflictRule = z.infer<typeof billingConflictRule>
 
