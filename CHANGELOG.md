@@ -107,6 +107,9 @@ version.
     and must be paid first. It refuses a checkout and every change that
     charges at once: more add-ons, Core to Team and monthly to yearly. A
     cancellation and a smaller order are still accepted.
+  - New conflict rule `payment_in_progress`: a switch to yearly while the
+    payment of the running month is not in yet (a draft invoice, or a debit on
+    its way). There is nothing to pay; the switch passes once the payment is in.
   - The banners `past_due` and `locked` of the billing view are gone.
     `orgPlan.overdue` holds the stages, and the new `billingView.open_invoice`
     what is owed: net, VAT, total, rate and the page to pay it, also after the
