@@ -9,6 +9,8 @@ version.
 
 ## [Unreleased]
 
+## [25.0.0] — 2026-12-23
+
 ### Changed
 
 - **Breaking: tiers replace the plans.** `planId` is `core`, `team` or
