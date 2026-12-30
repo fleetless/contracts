@@ -23,8 +23,8 @@ import { isoDateTime } from './common.js'
  *   `details.proof_valid_until` says when it ran out. Prove with `POST /api/installation/session/proof/options` and
  *   `POST /api/installation/session/proof`, then send the change again.
  * - `last_admin`: `409`, the change would leave the installation without an `admin`. From
- *   `DELETE /api/installation/administrators/:account_id`, from `DELETE /api/org/users/:id` for the last one, and from a
- *   plan change whose choice drops them. The host can always grant the role again.
+ *   `DELETE /api/installation/administrators/:account_id` and from `DELETE /api/org/users/:id` for the last one. The host
+ *   can always grant the role again.
  * - `passkey_assertion_required`: `403`, an account that holds an instance role and has a passkey changes its passkeys
  *   only after signing with one of them (`passkeyAssertionRequired`).
  * - `passkey_reset_required`: `403`, an account that holds an instance role lost every passkey it had. It adds a new one
