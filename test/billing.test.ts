@@ -97,7 +97,7 @@ describe('every billing fixture', () => {
 })
 
 describe('money and dates as the console writes them', () => {
-  it.each([[3451, '34,51 €'], [2900, '29 €'], [123456, '1.234,56 €'], [0, '0 €'], [5, '0,05 €'], [-1403, '-14,03 €'], [13412100, '134.121 €']])('%i → %s', (cents, text) => {
+  it.each([[3451, '34.51 €'], [2900, '29 €'], [123456, '1,234.56 €'], [106800, '1,068 €'], [11781, '117.81 €'], [0, '0 €'], [5, '0.05 €'], [-1403, '-14.03 €'], [13412100, '134,121 €'], [100000000, '1,000,000 €']])('%i → %s', (cents, text) => {
     expect(formatEur(cents)).toBe(text)
   })
   it('refuses a fraction of a cent', () => expect(() => formatEur(1.5)).toThrow())
@@ -322,7 +322,7 @@ describe('tier and cycle: preview and change', () => {
     expect(billingConflictRule.options).toContain('one_change_at_a_time')
     expect(f.plan.previewUpgrade).toMatchObject({ current_plan: 'core', plan: 'team', effective: 'now', add_ons: { seats: 2, robots: 3 } })
   })
-  it('the upgrade preview is Core with add-ons: the difference of the base fees for 15 days, 63,34 € today', () => {
+  it('the upgrade preview is Core with add-ons: the difference of the base fees for 15 days, 63.34 € today', () => {
     expect(f.plan.previewUpgrade.due_today.lines.map((l) => l.item.kind)).toEqual(['base', 'base'])
     expect(f.plan.previewUpgrade.due_today.gross_cents).toBe(6334)
     expect(f.plan.previewUpgrade.due_today.lines.reduce((sum, l) => sum + l.net_cents, 0)).toBe(f.plan.previewUpgrade.due_today.net_cents)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
-import { C4_ACTIONS, C4_TEXT_IDS, CHECKOUT_ACTION_LABEL, c4Declaration, orderPhrase, type C4Action, type C4Values } from '../src/index.js'
+import { C4_ACTIONS, C4_RETIRED_TEXT_IDS, C4_TEXT_IDS, CHECKOUT_ACTION_LABEL, c4Declaration, orderPhrase, type C4Action, type C4Values } from '../src/index.js'
 import { billingFixtures as f } from '../src/fixtures/index.js'
 
 /**
@@ -20,83 +20,83 @@ const CASES: Case[] = [
   {
     name: 'adding a robot',
     action: 'add_add_ons', values: values({ add_ons: { seats: 2, robots: 4 }, due_today_gross_cents: 1267, period_gross_cents: 43197 }),
-    text_id: 'C4-1494-add-add-ons', label: 'Add 1 robot and pay 12,67 €',
-    text: 'By selecting “Add 1 robot and pay 12,67 €”, you order Team with 2 more developer seats and 4 more robots for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 12,67 € now and 431,97 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-add-add-ons', label: 'Add 1 robot and pay 12.67 €',
+    text: 'By selecting “Add 1 robot and pay 12.67 €”, you order Team with 2 more developer seats and 4 more robots for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 12.67 € now and 431.97 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'adding the first robot on Core',
     action: 'add_add_ons',
     values: values({ plan: 'core', add_ons: { seats: 0, robots: 1 }, current_add_ons: NONE, due_today_gross_cents: 1267, period_gross_cents: 14399 }),
-    text_id: 'C4-1494-add-add-ons', label: 'Add 1 robot and pay 12,67 €',
-    text: 'By selecting “Add 1 robot and pay 12,67 €”, you order Core with 1 more robot for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 12,67 € now and 143,99 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-add-add-ons', label: 'Add 1 robot and pay 12.67 €',
+    text: 'By selecting “Add 1 robot and pay 12.67 €”, you order Core with 1 more robot for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 12.67 € now and 143.99 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'adding a seat, billed yearly',
     action: 'add_add_ons',
     values: values({ add_ons: { seats: 1, robots: 0 }, current_add_ons: NONE, cycle: 'yearly', due_today_gross_cents: 21420, period_gross_cents: 312732, from: '2027-11-02' }),
-    text_id: 'C4-1494-add-add-ons', label: 'Add 1 developer seat and pay 214,20 €',
-    text: 'By selecting “Add 1 developer seat and pay 214,20 €”, you order Team with 1 more developer seat for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 214,20 € now and 3.127,32 € every year from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-add-add-ons', label: 'Add 1 developer seat and pay 214.20 €',
+    text: 'By selecting “Add 1 developer seat and pay 214.20 €”, you order Team with 1 more developer seat for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 214.20 € now and 3,127.32 € every year from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'removing a seat',
     action: 'remove_add_ons', values: values({ add_ons: { seats: 1, robots: 3 }, period_gross_cents: 36652 }),
-    text_id: 'C4-1494-remove-add-ons', label: 'Remove 1 developer seat at period end',
-    text: 'By selecting “Remove 1 developer seat at period end”, you order Team with 1 more developer seat and 3 more robots for Northwind Robotics as a business from Jan 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 366,52 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-remove-add-ons', label: 'Remove 1 developer seat at period end',
+    text: 'By selecting “Remove 1 developer seat at period end”, you order Team with 1 more developer seat and 3 more robots for Northwind Robotics as a business from Jan 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 366.52 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'removing every add-on, billed yearly',
     action: 'remove_add_ons', values: values({ add_ons: NONE, cycle: 'yearly', period_gross_cents: 269892, from: '2027-11-02' }),
-    text_id: 'C4-1494-remove-add-ons', label: 'Remove 2 developer seats and 3 robots at period end',
-    text: 'By selecting “Remove 2 developer seats and 3 robots at period end”, you order Team for Northwind Robotics as a business from Nov 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 2.698,92 € every year from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-remove-add-ons', label: 'Remove 2 developer seats and 3 robots at period end',
+    text: 'By selecting “Remove 2 developer seats and 3 robots at period end”, you order Team for Northwind Robotics as a business from Nov 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 2,698.92 € every year from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'Core to Team with add-ons',
     action: 'change_plan', values: values({ due_today_gross_cents: 6334 }),
-    text_id: 'C4-1494-change-plan', label: 'Switch to Team and pay 63,34 €',
-    text: 'By selecting “Switch to Team and pay 63,34 €”, you order Team with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 63,34 € now and 405,79 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-change-plan', label: 'Switch to Team and pay 63.34 €',
+    text: 'By selecting “Switch to Team and pay 63.34 €”, you order Team with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 63.34 € now and 405.79 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'Core to Team without add-ons, billed yearly',
     action: 'change_plan',
     values: values({ add_ons: NONE, current_add_ons: NONE, cycle: 'yearly', due_today_gross_cents: 264192, period_gross_cents: 269892, from: '2027-12-18' }),
-    text_id: 'C4-1494-change-plan', label: 'Switch to Team and pay 2.641,92 €',
-    text: 'By selecting “Switch to Team and pay 2.641,92 €”, you order Team, billed every year, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 2.641,92 € now and 2.698,92 € every year from Dec 18, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-change-plan', label: 'Switch to Team and pay 2,641.92 €',
+    text: 'By selecting “Switch to Team and pay 2,641.92 €”, you order Team, billed every year, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 2,641.92 € now and 2,698.92 € every year from Dec 18, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'Team to Core, within Core\'s limits',
     action: 'change_plan', values: values({ plan: 'core', period_gross_cents: 27489 }),
-    text_id: 'C4-1494-change-plan', label: 'Switch to Core at period end',
-    text: 'By selecting “Switch to Core at period end”, you order Core with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from Jan 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 274,89 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-change-plan', label: 'Switch to Core at period end',
+    text: 'By selecting “Switch to Core at period end”, you order Core with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from Jan 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 274.89 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'Team to Core, above Core\'s limits',
     action: 'change_plan', values: values({ plan: 'core', period_gross_cents: 27489, over_limit: true }),
-    text_id: 'C4-1494-change-plan', label: 'Switch to Core at period end',
-    text: 'By selecting “Switch to Core at period end”, you order Core with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from Jan 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 274,89 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons. What you did not keep is deleted on Jan 2, 2027.',
+    text_id: 'C4-2027-01-change-plan', label: 'Switch to Core at period end',
+    text: 'By selecting “Switch to Core at period end”, you order Core with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from Jan 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 274.89 € every month from Jan 2, 2027 until you cancel or change the tier or the add-ons. What you did not keep is deleted on Jan 2, 2027.',
   },
   {
     name: 'Team to Core without add-ons, billed yearly',
     action: 'change_plan', values: values({ plan: 'core', add_ons: NONE, current_add_ons: NONE, cycle: 'yearly', period_gross_cents: 127092, from: '2027-11-02' }),
-    text_id: 'C4-1494-change-plan', label: 'Switch to Core at period end',
-    text: 'By selecting “Switch to Core at period end”, you order Core, billed every year, for Northwind Robotics as a business from Nov 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 1.270,92 € every year from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-change-plan', label: 'Switch to Core at period end',
+    text: 'By selecting “Switch to Core at period end”, you order Core, billed every year, for Northwind Robotics as a business from Nov 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 1,270.92 € every year from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'monthly to yearly',
     action: 'change_cycle', values: values({ cycle: 'yearly', due_today_gross_cents: 421616, period_gross_cents: 441252, from: '2027-12-18' }),
-    text_id: 'C4-1494-change-cycle', label: 'Switch to yearly and pay 4.216,16 €',
-    text: 'By selecting “Switch to yearly and pay 4.216,16 €”, you order Team with 2 more developer seats and 3 more robots, billed every year, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 4.216,16 € now and 4.412,52 € every year from Dec 18, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-change-cycle', label: 'Switch to yearly and pay 4,216.16 €',
+    text: 'By selecting “Switch to yearly and pay 4,216.16 €”, you order Team with 2 more developer seats and 3 more robots, billed every year, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 4,216.16 € now and 4,412.52 € every year from Dec 18, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'monthly to yearly with nothing due, on Core',
     action: 'change_cycle', values: values({ plan: 'core', add_ons: NONE, current_add_ons: NONE, cycle: 'yearly', period_gross_cents: 127092, from: '2027-12-18' }),
-    text_id: 'C4-1494-change-cycle', label: 'Switch to yearly',
-    text: 'By selecting “Switch to yearly”, you order Core, billed every year, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 1.270,92 € every year from Dec 18, 2027, less the credit for this period, until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-change-cycle', label: 'Switch to yearly',
+    text: 'By selecting “Switch to yearly”, you order Core, billed every year, for Northwind Robotics as a business from today, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 1,270.92 € every year from Dec 18, 2027, less the credit for this period, until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'yearly to monthly',
     action: 'change_cycle', values: values({ from: '2027-11-02' }),
-    text_id: 'C4-1494-change-cycle', label: 'Switch to monthly at period end',
-    text: 'By selecting “Switch to monthly at period end”, you order Team with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from Nov 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 405,79 € every month from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
+    text_id: 'C4-2027-01-change-cycle', label: 'Switch to monthly at period end',
+    text: 'By selecting “Switch to monthly at period end”, you order Team with 2 more developer seats and 3 more robots, billed every month, for Northwind Robotics as a business from Nov 2, 2027, agree to the Terms of Service and the Data Processing Agreement, and authorise Fleetless to charge 405.79 € every month from Nov 2, 2027 until you cancel or change the tier or the add-ons.',
   },
   {
     name: 'a cancellation',
@@ -132,9 +132,18 @@ describe('the C.4 sentences, letter for letter', () => {
   it('every action has a sentence here and one text id', () => {
     expect(C4_ACTIONS).toEqual(['checkout', 'add_add_ons', 'remove_add_ons', 'change_plan', 'change_cycle', 'cancel'])
     expect(C4_TEXT_IDS).toEqual([
-      'C4-1494-checkout', 'C4-1494-add-add-ons', 'C4-1494-remove-add-ons', 'C4-1494-change-plan', 'C4-1494-change-cycle', 'C4-1494-cancel',
+      'C4-1494-checkout', 'C4-2027-01-add-add-ons', 'C4-2027-01-remove-add-ons', 'C4-2027-01-change-plan', 'C4-2027-01-change-cycle', 'C4-1494-cancel',
     ])
     expect(new Set(['checkout', ...CASES.map((c) => c.action)])).toEqual(new Set(C4_ACTIONS))
+  })
+
+  it('names no retired id and writes no German digits', () => {
+    expect(C4_RETIRED_TEXT_IDS).toEqual(['C4-1494-add-add-ons', 'C4-1494-remove-add-ons', 'C4-1494-change-plan', 'C4-1494-change-cycle'])
+    expect(C4_TEXT_IDS.filter((id) => (C4_RETIRED_TEXT_IDS as readonly string[]).includes(id))).toEqual([])
+    for (const c of CASES) {
+      const words = c4Declaration(c.action, c.values)
+      expect(`${words.action_label} ${words.text}`).not.toMatch(/\d,\d{2} €|\d\.\d{3}\b/)
+    }
   })
 })
 
@@ -159,9 +168,9 @@ describe('orderPhrase', () => {
 
 describe('the sentences in the fixtures', () => {
   it.each([
-    ['reverse charge', f.addOns.previewAddReverseCharge, '10,65 €', '363 €'],
-    ['outside the EU', f.addOns.previewAddOutsideEu, '10,65 €', '363 €'],
-    ['German VAT', f.addOns.previewAddDe, '12,67 €', '431,97 €'],
+    ['reverse charge', f.addOns.previewAddReverseCharge, '10.65 €', '363 €'],
+    ['outside the EU', f.addOns.previewAddOutsideEu, '10.65 €', '363 €'],
+    ['German VAT', f.addOns.previewAddDe, '12.67 €', '431.97 €'],
   ] as const)('name the gross amounts: %s', (_case, preview, due, monthly) => {
     expect(preview.display.declaration.action_label).toBe(`Add 1 robot and pay ${due}`)
     expect(preview.display.declaration.text).toContain(`to charge ${due} now and ${monthly} every month from Jan 2, 2027`)

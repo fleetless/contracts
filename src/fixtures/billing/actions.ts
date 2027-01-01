@@ -95,7 +95,7 @@ const line = (kind: BillingPreviewLine['kind'], item: SubscriptionItem, start: s
   kind, item, period_start: start, period_end: end, net_cents: net,
 })
 
-/** Each item for the 15 days left, as Stripe prorates it: Team 101,13 €, two seats 31,94 €, three robots 31,94 €, one robot 10,65 €, Core 47,90 €. */
+/** Each item for the 15 days left, as Stripe prorates it: Team 101.13 €, two seats 31.94 €, three robots 31.94 €, one robot 10.65 €, Core 47.90 €. */
 const TEAM_REST = 10113
 const SEATS_2_REST = 3194
 const ROBOTS_3_REST = 3194
@@ -157,7 +157,7 @@ function addOneRobot(tax: TaxLine, vat: { due: number; period: number }): AddOns
   }
 }
 
-/** Germany, 19 %: `Add 1 robot and pay 12,67 €`. */
+/** Germany, 19 %: `Add 1 robot and pay 12.67 €`. */
 export const addOnsPreviewAddDe = addOneRobot(DE, { due: 202, period: 6897 })
 /** A Belgian company with a VAT ID: reverse charge, no VAT. */
 export const addOnsPreviewAddReverseCharge = addOneRobot(REVERSE_CHARGE, { due: 0, period: 0 })
@@ -234,7 +234,7 @@ const coreMonthLines = (start: string, end: string): BillingPreviewLine[] => [
   line('period', BASE_CORE, start, end, 9900), line('period', seats(2), start, end, 6600), line('period', robots(3), start, end, 6600),
 ]
 
-/** Core → Team, the 2 more seats and 3 more robots kept (the world of `view.coreAddOns`): the difference of the two base fees for 15 days now, `Switch to Team and pay 63,34 €`. */
+/** Core → Team, the 2 more seats and 3 more robots kept (the world of `view.coreAddOns`): the difference of the two base fees for 15 days now, `Switch to Team and pay 63.34 €`. */
 export const planPreviewUpgrade: PlanPreviewResponse = {
   ...common,
   current_plan: 'core', current_cycle: 'monthly', current_add_ons: { ...ADD_ONS_NOW }, plan: 'team', cycle: 'monthly', add_ons: { ...ADD_ONS_NOW },

@@ -163,10 +163,10 @@
               "type": "string",
               "enum": [
                 "C4-1494-checkout",
-                "C4-1494-add-add-ons",
-                "C4-1494-remove-add-ons",
-                "C4-1494-change-plan",
-                "C4-1494-change-cycle",
+                "C4-2027-01-add-add-ons",
+                "C4-2027-01-remove-add-ons",
+                "C4-2027-01-change-plan",
+                "C4-2027-01-change-cycle",
                 "C4-1494-cancel"
               ],
               "description": "The sentence this display shows, one per action."

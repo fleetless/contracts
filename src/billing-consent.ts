@@ -20,6 +20,10 @@ import { purchaseOperationKey } from './purchase-operation-key.js'
  *
  * The sentences are approved word for word. A changed word is a new text,
  * with an id of its own. `billing.ts` re-exports all of it.
+ *
+ * A record of a consent keeps the sentence and the id it was given under:
+ * nothing here writes an older sentence again, and a record is never
+ * rewritten in the words of a newer one.
  * ---------------------------------------------------------------------------
  */
 
@@ -36,11 +40,26 @@ export const C4_ACTIONS = ['checkout', 'add_add_ons', 'remove_add_ons', 'change_
 export type C4Action = (typeof C4_ACTIONS)[number]
 export const c4Action = z.enum(C4_ACTIONS)
 
-/** The sentence of each action, by id, in the order of `C4_ACTIONS`. */
+/**
+ * The sentence of each action, by id, in the order of `C4_ACTIONS`. The four
+ * sentences that name an amount have new ids since 26.0.0, when the amounts
+ * took the website's digits; the checkout and the cancellation name none and
+ * keep theirs.
+ */
 export const C4_TEXT_IDS = [
-  'C4-1494-checkout', 'C4-1494-add-add-ons', 'C4-1494-remove-add-ons', 'C4-1494-change-plan', 'C4-1494-change-cycle', 'C4-1494-cancel',
+  'C4-1494-checkout', 'C4-2027-01-add-add-ons', 'C4-2027-01-remove-add-ons', 'C4-2027-01-change-plan', 'C4-2027-01-change-cycle', 'C4-1494-cancel',
 ] as const
 export type C4TextId = (typeof C4_TEXT_IDS)[number]
+
+/**
+ * The ids of sentences no longer shown, in the order they were retired. A
+ * record of a consent given under one of them keeps it with its sentence;
+ * `c4Declaration` never answers one. Up to 25.0.0 the add-ons change, the
+ * change of tier and the change of cycle wrote their amounts with German
+ * digits (`2.641,92 €`) under these ids.
+ */
+export const C4_RETIRED_TEXT_IDS = ['C4-1494-add-add-ons', 'C4-1494-remove-add-ons', 'C4-1494-change-plan', 'C4-1494-change-cycle'] as const
+export type C4RetiredTextId = (typeof C4_RETIRED_TEXT_IDS)[number]
 
 /** The words of one decision display. */
 export interface C4DeclarationText {

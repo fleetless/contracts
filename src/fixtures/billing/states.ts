@@ -229,12 +229,12 @@ function pricedItems(plan: PaidPlanId, cycle: BillingCycle, addOns: AddOnQuantit
   }))
 }
 
-/** Team with 2 more seats and 3 more robots: 341 € a month net, 405,79 € with 19 % VAT. */
+/** Team with 2 more seats and 3 more robots: 341 € a month net, 405.79 € with 19 % VAT. */
 const TEAM_MONTH_NET = 34100
 const TEAM_MONTH_VAT = 6479
-/** The same items billed yearly: 3.708 € a year, so 384 € a year saved. */
+/** The same items billed yearly: 3,708 € a year, so 384 € a year saved. */
 const TEAM_YEAR_NET = 370800
-/** Core with the same add-ons: 231 € a month net, 274,89 € with 19 % VAT; 2.508 € billed yearly. */
+/** Core with the same add-ons: 231 € a month net, 274.89 € with 19 % VAT; 2,508 € billed yearly. */
 const CORE_ADD_ONS_MONTH_NET = 23100
 const CORE_ADD_ONS_MONTH_VAT = 4389
 const CORE_ADD_ONS_YEAR_NET = 250800
@@ -404,7 +404,7 @@ export const billingViewVatUnconfirmed: BillingView = {
   banners: [{ kind: 'vat_unconfirmed', vat_id: VAT_ID_BE, plan: 'team', ends_at: PERIOD_END, kept_until: PLAN_ENDED_KEPT_UNTIL }],
 }
 
-/** Team cancelled at the period's end: `Keep Team` until Jan 2, which would bring the Jan 2 invoice over 405,79 €. */
+/** Team cancelled at the period's end: `Keep Team` until Jan 2, which would bring the Jan 2 invoice over 405.79 €. */
 export const billingViewCancelScheduled: BillingView = {
   ...billingViewTeam,
   cancel_at_period_end: true,
@@ -424,7 +424,7 @@ export const billingViewCycleScheduled: BillingView = {
   banners: [{ kind: 'cycle_scheduled', cycle: 'monthly', from: '2027-11-02T00:00:00Z' }],
 }
 
-/** Team until Jan 2, Core with the same add-ons from then: the next invoice is 274,89 €. */
+/** Team until Jan 2, Core with the same add-ons from then: the next invoice is 274.89 €. */
 export const billingViewPlanScheduled: BillingView = {
   ...billingViewTeam,
   next_invoice: { at: PERIOD_END, amounts: amounts(CORE_ADD_ONS_MONTH_NET, CORE_ADD_ONS_MONTH_VAT) },

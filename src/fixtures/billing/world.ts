@@ -59,7 +59,7 @@ export const TRIAL_ENDS_AT = '2027-01-03T23:00:00Z'
  */
 export const OVERDUE_SINCE = PERIOD_END
 export const OVERDUE_INVOICE = 'FL-2027-0003'
-/** 341 € net and 19 % VAT: 405,79 €. */
+/** 341 € net and 19 % VAT: 405.79 €. */
 export const OVERDUE_AMOUNT_CENTS = 40579
 export const OVERDUE_CONSOLE_LOCK_AT = '2027-01-11T23:00:00Z'
 export const OVERDUE_LOCK_AT = '2027-01-31T23:00:00Z'

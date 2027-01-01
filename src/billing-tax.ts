@@ -102,16 +102,17 @@ export type TaxLine = z.infer<typeof taxLine>
  */
 
 /**
- * Euro cents the way the console writes money: `de-DE` digits, whole euros
- * without `,00`, a plain space before the sign — `34,51 €`, `29 €`,
- * `1.234,56 €`. Throws for anything but a safe integer.
+ * Euro cents the way the console writes money, which is the website's way:
+ * a comma between thousands, whole euros without decimals, otherwise two
+ * decimals after a point, and a plain space before the sign. `34.51 €`,
+ * `29 €`, `1,234.56 €`. Throws for anything but a safe integer.
  */
 export function formatEur(cents: number): string {
   if (!Number.isSafeInteger(cents)) throw new Error(`formatEur: ${cents} is not a whole number of cents`)
   const abs = Math.abs(cents)
-  const euros = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  const euros = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
   const rest = abs % 100
-  return `${cents < 0 ? '-' : ''}${euros}${rest === 0 ? '' : `,${String(rest).padStart(2, '0')}`} €`
+  return `${cents < 0 ? '-' : ''}${euros}${rest === 0 ? '' : `.${String(rest).padStart(2, '0')}`} €`
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
