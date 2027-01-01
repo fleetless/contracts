@@ -9,6 +9,28 @@ version.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: amounts have the website's digits.** `formatEur` writes a
+  comma between thousands and a point before the cents, as the website, the
+  documentation and the Terms of Service do: `1,068 €`, `117.81 €`,
+  `-14.03 €`. Whole euros still have no decimals (`29 €`), and a plain space
+  still stands before the sign.
+- **Breaking: new consent sentences for the four actions that name an
+  amount.** The sentences and button labels of `add_add_ons`,
+  `remove_add_ons`, `change_plan` and `change_cycle` write their amounts with
+  `formatEur`, so their words changed, and each has a new id in
+  `C4_TEXT_IDS`: `C4-2027-01-add-add-ons`, `C4-2027-01-remove-add-ons`,
+  `C4-2027-01-change-plan` and `C4-2027-01-change-cycle`. A display with an
+  old id or an old sentence does not parse. The checkout and the cancellation
+  name no amount, so their sentences and ids stay.
+
+### Added
+
+- `C4_RETIRED_TEXT_IDS` and `C4RetiredTextId` name the four ids of 25.0.0
+  that are no longer shown. A record of a consent given under one of them
+  keeps that id and its sentence.
+
 ## [25.0.0] — 2026-12-23
 
 ### Changed
